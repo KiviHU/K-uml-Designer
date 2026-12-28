@@ -72,6 +72,7 @@ tx.commit(stack, "edit.create");
 
 A `DiagramType` kötelező függvényein felül:
 
+- **Rajzolás:** a `diagrams/common/node_drawing.h` minden alakzatot kirajzol a `describe()` eredményéből, a szöveggel együtt. Csak a `Fixed` jelek maradnak a típusra. Tesztben a `tests/diagrams/recording_painter.h` rögzíti a rajzolást.
 - **Méret:** a `describe()` `minSize` mezője egyben az új elem kezdő mérete, mert a vászon létrehozás után a tartalomhoz igazítja. Konténer magától csak nő, ezért a `createNode()` adhat neki nagyobb kezdő méretet.
 - **Vonal létrehozása:** a `canConnect()` és a `createEdge()` `EdgeRequest`-et kap, benne a két csomóponttal és az egér két helyével.
 - **Laza vég:** a `Tool::looseEnds` eszközzel a vonal üres helyen is kezdődhet vagy végződhet (talált és elveszett üzenet). Ilyen vonal csak akkor látszik, ha a `fixedRoute()` megadja az útját.
@@ -113,6 +114,7 @@ Egy diagramhoz kötött hibánál a szabály a `Diagnostic::diagram` és `views`
 ## Új fájl, új típus, új szabály
 
 - Új `.cpp` felvételéhez nem kell CMake-et módosítani, a modul mappájában automatikusan bekerül.
+- Szabad függvény neve ne egyezzen `std`-beli függvényével (`format`, `find`…): a windowsos fordító összetévesztheti.
 - Diagramtípus: `src/diagrams/<típus>/register.cpp`. Szabályok: `src/validate/rules/<típus>/register.cpp`. A közös listák már hívják ezeket.
 - Teszt: `tests/<modul>/*.cpp`, doctesttel.
 
