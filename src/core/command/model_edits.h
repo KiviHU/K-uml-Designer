@@ -12,6 +12,7 @@
 #include "core/command/transaction.h"
 
 #include <set>
+#include <string>
 
 namespace kuml {
 
@@ -50,6 +51,9 @@ void clearLifelineClass(Transaction& tx, ElementId lifeline);
 // the same classifier. Throws std::invalid_argument if one is not a classifier.
 ElementId createAssociation(Transaction& tx, ElementId owner, ElementId first, ElementId second,
                             std::string name = {});
+
+// `base`, or `base` with the first number from 2 that no child of `owner` has.
+std::string freeChildName(const Project& project, ElementId owner, const std::string& base);
 
 // A new diagram for `place`, any existing element. Class and use case diagrams
 // belong to the nearest package. The others show a behavior: `place` itself or

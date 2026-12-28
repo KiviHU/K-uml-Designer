@@ -3,28 +3,14 @@
 // Changes shared by the quick fixes of the class rules and the class diagram.
 // Header only, because the diagram module does not link the validator.
 
-#include "core/command/transaction.h"
+#include "core/command/model_edits.h"
 #include "validate/rules/common/references.h"
 
 #include <set>
-#include <string>
 #include <type_traits>
 #include <vector>
 
 namespace kuml {
-
-// `base`, or `base` with the first number from 2 that no child of `owner` has.
-inline std::string freeChildName(const Project& project, ElementId owner, const std::string& base) {
-    std::set<std::string> used;
-    if (const Element* element = project.find(owner))
-        for (const ElementId id : element->children)
-            if (const Element* child = project.find(id))
-                used.insert(child->name);
-    std::string name = base;
-    for (int i = 2; used.contains(name); ++i)
-        name = base + std::to_string(i);
-    return name;
-}
 
 // A class cannot inherit from an interface, but it can realize it.
 inline bool canBecomeRealization(const Project& project, ElementId generalization) {
