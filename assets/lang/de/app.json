@@ -1,0 +1,14 @@
+{
+  "title": "K-uml Designer",
+  "menu.file": "Datei",
+  "menu.file.quit": "Beenden",
+  "menu.edit": "Bearbeiten",
+  "menu.edit.undo": "Rückgängig",
+  "menu.edit.redo": "Wiederholen",
+  "menu.view": "Ansicht",
+  "menu.view.reset_layout": "Layout zurücksetzen",
+  "menu.view.theme": "Design",
+  "theme.dark": "Dunkel",
+  "theme.light": "Hell",
+  "menu.language": "Sprache"
+}

@@ -1,0 +1,7 @@
+{
+  "create": "Create {name}",
+  "delete": "Delete",
+  "rename": "Rename",
+  "move": "Move",
+  "create_sample": "Create sample"
+}
