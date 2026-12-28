@@ -1,0 +1,18 @@
+{
+  "edit.resize": "Átméretezés",
+  "edit.line": "Vonal módosítása",
+  "edit.line_style": "Vonalstílus módosítása",
+  "edit.line_end": "Vonal átkötése",
+  "edit.label": "Címke áthelyezése",
+  "edit.reset_label": "Címke helyének visszaállítása",
+  "edit.create_node": "Elem létrehozása",
+  "edit.create_edge": "Kapcsolat létrehozása",
+  "menu.reset_label": "Címke helyének visszaállítása",
+  "menu.reset_all_labels": "Minden címke visszaállítása",
+  "menu.orthogonal": "Derékszögű vonal",
+  "menu.free": "Szabad vonal",
+  "menu.zoom_to_fit": "Teljes diagram megjelenítése",
+  "menu.zoom_100": "Nagyítás 100%-ra",
+  "menu.show_grid": "Rács megjelenítése",
+  "menu.snap_to_grid": "Rácshoz igazítás"
+}

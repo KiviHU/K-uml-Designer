@@ -1,0 +1,18 @@
+{
+  "edit.resize": "Größe ändern",
+  "edit.line": "Linie ändern",
+  "edit.line_style": "Linienstil ändern",
+  "edit.line_end": "Linie neu verbinden",
+  "edit.label": "Beschriftung verschieben",
+  "edit.reset_label": "Beschriftung zurücksetzen",
+  "edit.create_node": "Element erstellen",
+  "edit.create_edge": "Verbindung erstellen",
+  "menu.reset_label": "Beschriftung zurücksetzen",
+  "menu.reset_all_labels": "Alle Beschriftungen zurücksetzen",
+  "menu.orthogonal": "Rechtwinklige Linie",
+  "menu.free": "Freie Linie",
+  "menu.zoom_to_fit": "Alles anzeigen",
+  "menu.zoom_100": "Zoom auf 100 %",
+  "menu.show_grid": "Raster anzeigen",
+  "menu.snap_to_grid": "Am Raster ausrichten"
+}
