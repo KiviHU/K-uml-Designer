@@ -50,7 +50,7 @@ public:
         std::vector<Rect> bounds(tree_.size());
         for (const int i : tree_.topDown) {
             const int parent = tree_.parent[i];
-            bounds[i] = {offset_[i] + (parent == Hierarchy::kNone ? kOrigin : bounds[parent].pos), size_[i]};
+            bounds[i] = {offset_[i] + (parent == NodeTree::kNone ? kOrigin : bounds[parent].pos), size_[i]};
             if (bounds[i] != tree_.nodes[i]->bounds)
                 result.nodes.emplace(tree_.nodes[i]->id, bounds[i]);
         }
@@ -86,7 +86,7 @@ private:
     };
 
     int top() const { return static_cast<int>(tree_.size()); }
-    int levelOf(int node) const { return tree_.parent[node] == Hierarchy::kNone ? top() : tree_.parent[node]; }
+    int levelOf(int node) const { return tree_.parent[node] == NodeTree::kNone ? top() : tree_.parent[node]; }
     const std::vector<int>& childrenOf(int level) const { return level == top() ? tree_.roots : tree_.children[level]; }
 
     void addEdge(const EdgeView& view) {
@@ -103,7 +103,7 @@ private:
         // Walk up from both ends to the innermost common container.
         const auto path = [&](int node) {
             std::vector<int> up;
-            for (; node != Hierarchy::kNone; node = tree_.parent[node])
+            for (; node != NodeTree::kNone; node = tree_.parent[node])
                 up.push_back(node);
             return up;
         };
@@ -248,7 +248,7 @@ private:
             const Edge& edge = edges_[i];
             const int upper = childOfLane(edge.upper, edge.upperChild);
             const int lower = childOfLane(edge.lower, edge.lowerChild);
-            if (upper != Hierarchy::kNone && lower != Hierarchy::kNone)
+            if (upper != NodeTree::kNone && lower != NodeTree::kNone)
                 all.edges.push_back({{vertexOf[upper]}, {vertexOf[lower]}, edge.strong});
         }
 
@@ -301,7 +301,7 @@ private:
 
     int childOfLane(int node, int lane) const {
         if (node == lane)
-            return Hierarchy::kNone;
+            return NodeTree::kNone;
         while (tree_.parent[node] != lane)
             node = tree_.parent[node];
         return node;
@@ -310,7 +310,7 @@ private:
     void routeBetweenLanes(Edge& edge, const std::vector<Rect>& bounds) const {
         const int upper = childOfLane(edge.upper, edge.upperChild);
         const int lower = childOfLane(edge.lower, edge.lowerChild);
-        if (upper == Hierarchy::kNone || lower == Hierarchy::kNone || edge.view->style != RouteStyle::Orthogonal)
+        if (upper == NodeTree::kNone || lower == NodeTree::kNone || edge.view->style != RouteStyle::Orthogonal)
             return;
         const Rows& rows = laneRows_[edge.level];
         const int from = rows.rowOf[upper];
@@ -325,7 +325,7 @@ private:
 
     const Diagram& diagram_;
     const ArrangeOptions& options_;
-    Hierarchy tree_;
+    NodeTree tree_;
     std::vector<Vec2> size_;
     std::vector<Vec2> offset_; // from the corner of the parent
     std::vector<bool> lane_;
@@ -340,7 +340,7 @@ private:
 // Only the horizontal positions change. The vertical ones follow from the time
 // order and belong to the sequence diagram itself.
 ArrangeResult arrangeSequence(const Diagram& diagram, const Project* project) {
-    const Hierarchy tree(diagram);
+    const NodeTree tree(diagram);
     const auto kindOf = [&](int i) {
         const Element* element = elementOf(project, tree.nodes[i]->element);
         return element ? std::optional(element->kind) : std::nullopt;
@@ -420,7 +420,7 @@ ArrangeResult arrangeSequence(const Diagram& diagram, const Project* project) {
         const int parent = tree.parent[i];
         if (const auto it = moved.find(on); it != moved.end()) {
             bool nested = false; // already moved together with the lifeline
-            for (int up = parent; up != Hierarchy::kNone; up = tree.parent[up])
+            for (int up = parent; up != NodeTree::kNone; up = tree.parent[up])
                 nested = nested || up == viewOf.at(on);
             if (!nested)
                 bounds[i].pos = bounds[i].pos + it->second;
@@ -436,7 +436,7 @@ ArrangeResult arrangeSequence(const Diagram& diagram, const Project* project) {
                 bounds[i].pos.x = left - kContainerPadding;
                 bounds[i].size.x = right - left + 2 * kContainerPadding;
             }
-        } else if (element->kind == ElementKind::InteractionOperand && parent != Hierarchy::kNone) {
+        } else if (element->kind == ElementKind::InteractionOperand && parent != NodeTree::kNone) {
             bounds[i].pos.x = bounds[parent].pos.x;
             bounds[i].size.x = bounds[parent].size.x;
         }

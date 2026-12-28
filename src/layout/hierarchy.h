@@ -10,7 +10,7 @@
 
 namespace kuml {
 
-struct Hierarchy {
+struct NodeTree {
     static constexpr int kNone = -1;
 
     std::vector<const NodeView*> nodes; // in the order of their ids
@@ -21,7 +21,7 @@ struct Hierarchy {
     std::vector<int> topDown; // every parent comes before its children
 
     // A missing parent, or one that would close a cycle, counts as none.
-    explicit Hierarchy(const Diagram& diagram);
+    explicit NodeTree(const Diagram& diagram);
 
     std::size_t size() const { return nodes.size(); }
 };

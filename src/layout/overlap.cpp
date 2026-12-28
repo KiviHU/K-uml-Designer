@@ -113,7 +113,7 @@ NodeBounds resolveOverlaps(const Diagram& diagram, float gap) {
         return {};
     gap = std::isfinite(gap) ? std::max(gap, 0.0f) : 0.0f;
 
-    const Hierarchy tree(diagram);
+    const NodeTree tree(diagram);
     std::vector<Rect> before;
     for (const NodeView* node : tree.nodes)
         before.push_back(saneRect(node->bounds));
@@ -152,7 +152,7 @@ NodeBounds resolveOverlaps(const Diagram& diagram, float gap) {
 
     NodeBounds result;
     for (const int i : tree.topDown) {
-        if (const int parent = tree.parent[i]; parent != Hierarchy::kNone) {
+        if (const int parent = tree.parent[i]; parent != NodeTree::kNone) {
             bounds[i].pos = bounds[i].pos + shift[parent];
             shift[i] = shift[i] + shift[parent];
         }

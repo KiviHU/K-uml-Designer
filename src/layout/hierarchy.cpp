@@ -5,7 +5,7 @@
 
 namespace kuml {
 
-Hierarchy::Hierarchy(const Diagram& diagram) {
+NodeTree::NodeTree(const Diagram& diagram) {
     for (const auto& [id, node] : diagram.nodes) {
         index.emplace(id, static_cast<int>(nodes.size()));
         nodes.push_back(&node);
