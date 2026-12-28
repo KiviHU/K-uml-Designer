@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Eclipse UML2 form of a class model, with the kind of annotations that Modelio adds. Hand-written. -->
+<uml:Model xmi:version="20131001" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML" xmi:id="_shop" name="Shop">
+  <eAnnotations xmi:id="_a1" source="Objing">
+    <contents xmi:type="uml:Property" xmi:id="_a2" name="isRoundTrip">
+      <defaultValue xmi:type="uml:LiteralString" xmi:id="_a3" value="true"/>
+    </contents>
+  </eAnnotations>
+  <packagedElement xmi:type="uml:Class" xmi:id="_order" name="Order">
+    <eAnnotations xmi:id="_a4" source="Objing">
+      <contents xmi:type="uml:Property" xmi:id="_a5" name="Stereotype">
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_a6" value="Shop:entity"/>
+      </contents>
+    </eAnnotations>
+    <ownedAttribute xmi:id="_number" name="number" visibility="private">
+      <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Integer"/>
+    </ownedAttribute>
+    <ownedOperation xmi:id="_pay" name="pay"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Class" xmi:id="_customer" name="Customer"/>
+  <packagedElement xmi:type="uml:Association" xmi:id="_places" name="places" memberEnd="_ends1 _ends2">
+    <ownedEnd xmi:id="_ends1" name="customer" type="_customer" association="_places"/>
+    <ownedEnd xmi:id="_ends2" name="orders" type="_order" association="_places">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_l"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_u" value="*"/>
+    </ownedEnd>
+  </packagedElement>
+</uml:Model>
