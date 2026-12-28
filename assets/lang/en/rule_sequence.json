@@ -1,0 +1,22 @@
+{
+  "SEQ-01.title": "Lifeline without a class",
+  "SEQ-01.message": "The lifeline “{lifeline}” has no class.",
+  "SEQ-02.title": "Called operation is not accessible",
+  "SEQ-02.message": "“{caller}” may not call “{operation}” on an object of class “{class}”.",
+  "SEQ-02.unknown_caller": "The operation “{operation}” of class “{class}” cannot be called from outside.",
+  "SEQ-03.title": "Message does not fit its operation or signal",
+  "SEQ-03.kind": "The kind of the message “{message}” does not fit “{signature}”: calls and replies need an operation, signal messages a signal, all others neither.",
+  "SEQ-03.name": "The message is called “{message}”, but its operation or signal is called “{signature}”.",
+  "SEQ-03.reply": "The reply “{message}” names another operation than the call it answers.",
+  "SEQ-04.title": "Arguments do not match the parameters",
+  "SEQ-04.count": "The message “{message}” has {actual} arguments instead of {expected}.",
+  "SEQ-04.type": "The argument “{argument}” of the message “{message}” does not have the type “{type}”.",
+  "SEQ-04.name": "The message “{message}” has no parameter called “{argument}”.",
+  "SEQ-04.mixed": "The message “{message}” names only some of its arguments. Name all of them or none.",
+  "SEQ-05.title": "Message crosses the border of a fragment",
+  "SEQ-05.message": "The message “{message}” is sent and received in different fragments or operands.",
+  "SEQ-06.title": "Message received before it is sent",
+  "SEQ-06.message": "“{lifeline}” receives the message “{message}” from itself before sending it.",
+  "SEQ-07.title": "Event after the destruction",
+  "SEQ-07.message": "Something still happens on the lifeline “{lifeline}” after its destruction."
+}
