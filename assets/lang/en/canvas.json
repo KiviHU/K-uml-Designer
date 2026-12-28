@@ -1,0 +1,18 @@
+{
+  "edit.resize": "Resize",
+  "edit.line": "Change line",
+  "edit.line_style": "Change line style",
+  "edit.line_end": "Reconnect line",
+  "edit.label": "Move label",
+  "edit.reset_label": "Reset label position",
+  "edit.create_node": "Create element",
+  "edit.create_edge": "Create connection",
+  "menu.reset_label": "Reset label position",
+  "menu.reset_all_labels": "Reset all label positions",
+  "menu.orthogonal": "Right-angled line",
+  "menu.free": "Free line",
+  "menu.zoom_to_fit": "Zoom to fit",
+  "menu.zoom_100": "Zoom to 100%",
+  "menu.show_grid": "Show grid",
+  "menu.snap_to_grid": "Snap to grid"
+}
