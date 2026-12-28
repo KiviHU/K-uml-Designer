@@ -34,7 +34,7 @@ void erase(AppContext& context, std::set<ElementId> elements, const std::set<Vie
         eraseElements(tx, elements);
         if (context.project.find(context.selection.diagram))
             eraseViews(tx, context.selection.diagram, views);
-        refitNodes(tx, context.diagramTypes, kMeasurer); // for the class that lost an attribute
+        updateDiagrams(tx, context.diagramTypes, kMeasurer); // e.g. the class that lost an attribute
         return true;
     });
     context.selection.clear();
@@ -85,6 +85,7 @@ bool runEditCommand(AppContext& context, Command command) {
         if (diagram)
             commit(context, "query.edit.remove_view", [&](Transaction& tx) {
                 eraseViews(tx, id, context.selection.views);
+                updateDiagrams(tx, context.diagramTypes, kMeasurer);
                 return true;
             });
         context.selection.clear();

@@ -88,6 +88,7 @@ public:
     const Project& project() const { return project_; }
     // Every element created, changed or erased so far.
     std::set<ElementId> touchedElements() const;
+    std::set<DiagramId> touchedDiagrams() const;
 
     // Adds an element as the last child of owner, or before position `index`.
     // The reference stays valid until the element is erased.

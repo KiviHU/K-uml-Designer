@@ -1,0 +1,22 @@
+{
+  "SEQ-01.title": "Életvonal osztály nélkül",
+  "SEQ-01.message": "A(z) „{lifeline}” életvonalhoz nem tartozik osztály.",
+  "SEQ-02.title": "A hívott függvény nem érhető el",
+  "SEQ-02.message": "„{caller}” nem hívhatja a(z) „{operation}” függvényt a(z) „{class}” osztály objektumán.",
+  "SEQ-02.unknown_caller": "A(z) „{class}” osztály „{operation}” függvénye kívülről nem hívható.",
+  "SEQ-03.title": "Az üzenet nem illik a függvényéhez vagy szignáljához",
+  "SEQ-03.kind": "A(z) „{message}” üzenet fajtája nem illik ehhez: „{signature}”. Híváshoz és válaszhoz függvény, szignálüzenethez szignál tartozik, a többihez egyik sem.",
+  "SEQ-03.name": "Az üzenet neve „{message}”, a függvényé vagy szignálé viszont „{signature}”.",
+  "SEQ-03.reply": "A(z) „{message}” válasz nem annak a hívásnak a függvényét nevezi meg, amelyre felel.",
+  "SEQ-04.title": "Az argumentumok nem felelnek meg a paramétereknek",
+  "SEQ-04.count": "A(z) „{message}” üzenetnek {expected} helyett {actual} argumentuma van.",
+  "SEQ-04.type": "A(z) „{message}” üzenet „{argument}” argumentuma nem „{type}” típusú.",
+  "SEQ-04.name": "A(z) „{message}” üzenetnek nincs „{argument}” nevű paramétere.",
+  "SEQ-04.mixed": "A(z) „{message}” üzenetnek csak néhány argumentuma van megnevezve. Mindet vagy egyiket sem kell megnevezni.",
+  "SEQ-05.title": "Az üzenet átlépi egy fragmens határát",
+  "SEQ-05.message": "A(z) „{message}” üzenet küldése és fogadása más-más fragmensben vagy operandusban van.",
+  "SEQ-06.title": "A fogadás megelőzi a küldést",
+  "SEQ-06.message": "„{lifeline}” előbb fogadja a saját magának szóló „{message}” üzenetet, mint ahogy elküldi.",
+  "SEQ-07.title": "Esemény a megszüntetés után",
+  "SEQ-07.message": "A(z) „{lifeline}” életvonalon a megszüntetése után is történik valami."
+}

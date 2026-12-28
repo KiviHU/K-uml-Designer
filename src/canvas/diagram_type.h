@@ -100,8 +100,9 @@ public:
                                Vec2 position) const = 0;
     // Offered in the context menu when only this node or edge is selected.
     virtual std::vector<MenuAction> menuActions(const Project&, const Diagram&, ViewId) const { return {}; }
-    // Called before the commit of every change made on the canvas, for diagrams
-    // whose positions carry meaning (the time order of a sequence diagram).
+    // Called before the commit of every change made on the canvas, and by
+    // updateDiagrams() for all others. For diagrams whose positions carry meaning
+    // (the time order of a sequence diagram). A second call must change nothing.
     virtual void normalize(Transaction&, DiagramId) const {}
 };
 

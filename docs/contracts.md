@@ -49,7 +49,7 @@ tx.commit(stack, "edit.create");
 - A `tx.edit(id)` elemén az `id`, `kind`, `owner` és `children` nem írható; ezekre a `create`, `move` és `eraseSubtree` való.
 - Húzás közben képkockánként egy tranzakció, azonos `mergeKey`-jel. Az egér felengedésekor `stack.breakMerge()`.
 - Az `eraseSubtree` csak az elemet és gyerekeit törli. Rendes törléshez az `eraseElements()` való, amely a hivatkozásokat és a nézeteket is rendezi.
-- Ami szöveget változtathat, az a `commit()` előtt hívja meg a `refitNodes(tx, context.diagramTypes, ImGuiTextMeasurer())` függvényt. Így az automatikus méretű csomópontok ugyanabban az undo-lépésben igazodnak.
+- Ami szöveget változtathat, az a `commit()` előtt hívja meg az `updateDiagrams(tx, context.diagramTypes, ImGuiTextMeasurer())` függvényt. Így az automatikus méretű csomópontok ugyanabban az undo-lépésben igazodnak, és az érintett diagramok újrarendeződnek (`normalize()`). A törlés, a Properties és a gyorsjavítás is ezt használja.
 - Változás észleléséhez a `stack.revision()` értékét kell figyelni.
 
 ## Modell
@@ -72,6 +72,7 @@ tx.commit(stack, "edit.create");
 
 A `DiagramType` kötelező függvényein felül:
 
+- **Rajzolás:** a `diagrams/common/node_drawing.h` minden alakzatot kirajzol a `describe()` eredményéből, a szöveggel együtt. Csak a `Fixed` jelek maradnak a típusra. Tesztben a `tests/diagrams/recording_painter.h` rögzíti a rajzolást.
 - **Méret:** a `describe()` `minSize` mezője egyben az új elem kezdő mérete, mert a vászon létrehozás után a tartalomhoz igazítja. Konténer magától csak nő, ezért a `createNode()` adhat neki nagyobb kezdő méretet.
 - **Vonal létrehozása:** a `canConnect()` és a `createEdge()` `EdgeRequest`-et kap, benne a két csomóponttal és az egér két helyével.
 - **Laza vég:** a `Tool::looseEnds` eszközzel a vonal üres helyen is kezdődhet vagy végződhet (talált és elveszett üzenet). Ilyen vonal csak akkor látszik, ha a `fixedRoute()` megadja az útját.
@@ -79,7 +80,7 @@ A `DiagramType` kötelező függvényein felül:
 - **Áthelyezés másik konténerbe:** `reparent()`. Alapból nem történik semmi.
 - **Áthúzás a modellfából:** `dropElement()`. Üres id azt jelenti: itt nem jeleníthető meg.
 - **Helyi menü:** `menuActions()`, egyetlen kijelölt elemhez.
-- **Sorrend és idő:** a `normalize()` minden vászonbeli módosítás commitja előtt lefut.
+- **Sorrend és idő:** a `normalize()` minden vászonbeli módosítás commitja előtt lefut, a többinél az `updateDiagrams()` hívja. Másodszorra már nem változtathat semmit.
 - Saját elem nélküli vonal (például megjegyzés horgonya) `EdgeView::element` mezője üres. A Delete ilyenkor csak a vonal nézetét törli.
 
 Egy diagramhoz kötött hibánál a szabály a `Diagnostic::diagram` és `views` mezőt is kitölti; kattintásra a program oda ugrik.
@@ -113,6 +114,8 @@ Egy diagramhoz kötött hibánál a szabály a `Diagnostic::diagram` és `views`
 ## Új fájl, új típus, új szabály
 
 - Új `.cpp` felvételéhez nem kell CMake-et módosítani, a modul mappájában automatikusan bekerül.
+- Két `kuml` típusnak ne legyen azonos a neve, belső fejlécben sem: a linker nem jelzi, de futáskor összeomlást okoz. Csak egy `.cpp`-ben használt típus névtelen névtérbe kerül.
+- Szabad függvény neve ne egyezzen `std`-beli függvényével (`format`, `find`…): a windowsos fordító összetévesztheti.
 - Diagramtípus: `src/diagrams/<típus>/register.cpp`. Szabályok: `src/validate/rules/<típus>/register.cpp`. A közös listák már hívják ezeket.
 - Teszt: `tests/<modul>/*.cpp`, doctesttel.
 

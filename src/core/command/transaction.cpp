@@ -249,4 +249,11 @@ std::set<ElementId> Transaction::touchedElements() const {
     return ids;
 }
 
+std::set<DiagramId> Transaction::touchedDiagrams() const {
+    std::set<DiagramId> ids;
+    for (const auto& [id, change] : edit_.diagrams_)
+        ids.insert(id);
+    return ids;
+}
+
 } // namespace kuml

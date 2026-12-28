@@ -120,13 +120,13 @@ TextPlacement placeText(const NodeContent& content, const Rect& bounds, const IT
 
 NodeBounds fitToContent(const Diagram& diagram, const std::vector<ViewId>& nodes,
                         const DescribeNode& describe, const ITextMeasurer& measurer) {
-    const Hierarchy tree(diagram);
+    const NodeTree tree(diagram);
     enum class Mode { Keep, Grow, Fit };
     std::vector<Mode> mode(tree.size(), nodes.empty() ? Mode::Fit : Mode::Keep);
     for (const ViewId id : nodes)
         if (const auto it = tree.index.find(id); it != tree.index.end()) {
             mode[it->second] = Mode::Fit;
-            for (int up = tree.parent[it->second]; up != Hierarchy::kNone; up = tree.parent[up])
+            for (int up = tree.parent[it->second]; up != NodeTree::kNone; up = tree.parent[up])
                 if (mode[up] == Mode::Keep)
                     mode[up] = Mode::Grow;
         }

@@ -1,0 +1,21 @@
+{
+  "default.class": "Class",
+  "default.interface": "Interface",
+  "default.enumeration": "Enumeration",
+  "default.datatype": "DataType",
+  "default.signal": "Signal",
+  "default.package": "Package",
+  "default.comment": "Comment",
+  "default.attribute": "attribute",
+  "default.operation": "operation",
+  "default.literal": "literal",
+  "tool.aggregation": "Aggregation",
+  "tool.composition": "Composition",
+  "tool.anchor": "Comment link",
+  "menu.new_attribute": "New attribute",
+  "menu.new_operation": "New operation",
+  "menu.new_literal": "New enumeration literal",
+  "menu.show_lines": "Show missing relationships",
+  "menu.to_realization": "Change to interface realization",
+  "menu.detach_comment": "Detach comment"
+}

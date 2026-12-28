@@ -2,6 +2,9 @@
 
 #include "core/command/transaction.h"
 
+#include <map>
+#include <utility>
+
 namespace kuml {
 
 namespace {
@@ -101,6 +104,17 @@ Project makeSampleProject() {
     tx.addNode(states, open, {{120, 45}, {120, 50}});
     tx.addNode(states, paid, {{360, 45}, {120, 50}});
 
+    // Lines for all relationships between the nodes of a diagram.
+    const auto connect = [&](DiagramId diagram, auto ends) {
+        std::map<ElementId, ViewId> views;
+        for (const auto& [view, node] : project.get(diagram).nodes)
+            views[node.element] = view;
+        for (const auto& [id, element] : project.elements())
+            if (const auto* line = ends(element))
+                tx.addEdge(diagram, id, views.at(line->source), views.at(line->target));
+    };
+    connect(states, [](const Element& e) { return e.tryAs<TransitionData>(); });
+
     // --- Activity that elaborates the use case ---
     const ElementId activity = tx.create(K::Activity, root, "Checkout").id;
     tx.edit(activity).as<BehaviorData>() = {order, buy};
@@ -117,6 +131,7 @@ Project makeSampleProject() {
     tx.addNode(activities, start, {{100, 40}, {20, 20}});
     tx.addNode(activities, call, {{50, 100}, {120, 50}});
     tx.addNode(activities, end, {{100, 190}, {24, 24}});
+    connect(activities, [](const Element& e) { return e.tryAs<ActivityEdgeData>(); });
 
     // --- Interaction: a customer calls Order::addItem ---
     const ElementId interaction = tx.create(K::Interaction, root, "Add item").id;

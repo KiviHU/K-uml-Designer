@@ -1,0 +1,133 @@
+// The real canvas with a simulated mouse, on a sequence diagram.
+
+#include "canvas/canvas.h"
+#include "canvas/canvas_fonts.h"
+#include "editor.h"
+
+#include <imgui.h>
+
+#include <filesystem>
+
+using namespace kuml;
+using namespace kuml::test;
+
+namespace {
+
+struct Mouse : SequenceEditor {
+    Selection selection;
+    DiagramColors colors;
+    Canvas canvas;
+    std::string tool;
+
+    Mouse() {
+        ImGui::CreateContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.DisplaySize = {1000, 800};
+        io.DeltaTime = 1.0f / 60.0f;
+        io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+        io.ConfigInputTrickleEventQueue = false;
+        loadCanvasFonts(std::filesystem::path(KUML_ASSETS_DIR) / "fonts");
+    }
+    ~Mouse() {
+        for (ImTextureData* texture : ImGui::GetPlatformIO().Textures) {
+            texture->SetTexID(ImTextureID_Invalid);
+            texture->SetStatus(ImTextureStatus_Destroyed);
+        }
+        setCanvasFonts({});
+        ImGui::DestroyContext();
+    }
+    Mouse(const Mouse&) = delete;
+    Mouse& operator=(const Mouse&) = delete;
+
+    void frame() {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({1000, 800});
+        ImGui::Begin("test", nullptr, ImGuiWindowFlags_NoDecoration);
+        canvas.draw(diagram, {project, stack, selection, type, colors, tool, {}});
+        ImGui::End();
+        ImGui::Render();
+        for (ImTextureData* texture : ImGui::GetPlatformIO().Textures) {
+            if (texture->Status == ImTextureStatus_WantCreate)
+                texture->SetTexID(1);
+            if (texture->Status == ImTextureStatus_WantDestroy) {
+                texture->SetTexID(ImTextureID_Invalid);
+                texture->SetStatus(ImTextureStatus_Destroyed);
+            } else {
+                texture->SetStatus(ImTextureStatus_OK);
+            }
+        }
+    }
+    void moveTo(Vec2 world) {
+        const Vec2 p = canvas.viewport().toScreen(world);
+        ImGui::GetIO().AddMousePosEvent(p.x, p.y);
+        frame();
+    }
+    void button(bool down) {
+        ImGui::GetIO().AddMouseButtonEvent(0, down);
+        frame();
+    }
+    void grab(Vec2 from, Vec2 to) {
+        for (int i = 0; i < 30; ++i) // not a double click
+            frame();
+        moveTo(from);
+        button(true);
+        for (int i = 1; i <= 5; ++i)
+            moveTo(from + (to - from) * (static_cast<float>(i) / 5.0f));
+    }
+    void pull(Vec2 from, Vec2 to) {
+        grab(from, to);
+        button(false);
+        checkConsistent();
+    }
+};
+
+} // namespace
+
+TEST_CASE_FIXTURE(Mouse, "drawing and dragging messages with the mouse") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    frame();
+    tool = "sequence.async";
+    pull({axis(a), 140}, {axis(b), 140});
+    pull({axis(b), 200}, {axis(a), 200});
+    tool.clear();
+    REQUIRE(view().edges.size() == 3); // and the record
+    std::vector<ViewId> lines;
+    for (const auto& [id, line] : view().edges)
+        if (!sequence::isRecord(line))
+            lines.push_back(id);
+    REQUIRE(lines.size() == 2);
+    CHECK(time(lines[0]) < time(lines[1]));
+
+    const Project before = project;
+    const float x = axis(a) + 60; // beside the label
+    grab({x, height(lines[0])}, {x, height(lines[1]) + 60});
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Escape, true);
+    frame();
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Escape, false);
+    button(false);
+    CHECK((project == before));
+
+    pull({x, height(lines[0])}, {x, height(lines[1]) + 60});
+    CHECK(time(lines[1]) < time(lines[0]));
+    stack.undo(project);
+    CHECK((project == before));
+}
+
+TEST_CASE_FIXTURE(Mouse, "dragging and resizing a fragment with the mouse") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    const ViewId line = connect("async", a, b, 140);
+    tool = "sequence.opt";
+    frame();
+    moveTo({90, 240});
+    button(true);
+    button(false);
+    tool.clear();
+    REQUIRE(all(ElementKind::CombinedFragment).size() == 1);
+    const ViewId box = viewOf(all(ElementKind::CombinedFragment)[0]);
+    const Vec2 tab = bounds(box).min() + Vec2{12, 12};
+    pull(tab, {tab.x, 100});
+    CHECK(bounds(box).min().y < height(line)); // now it comes first
+    CHECK(time(elementOf(box)) < time(line));
+}

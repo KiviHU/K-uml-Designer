@@ -1,0 +1,283 @@
+#include "editor.h"
+
+using namespace kuml;
+using namespace kuml::test;
+using K = ElementKind;
+
+TEST_CASE_FIXTURE(SequenceEditor, "lifelines share a top edge and do not overlap") {
+    const ViewId a = node("lifeline", {100, 90});
+    const ViewId b = node("lifeline", {130, 200});
+    CHECK(bounds(a).min().y == bounds(b).min().y);
+    CHECK_FALSE((bounds(a).max().x > bounds(b).min().x && bounds(b).max().x > bounds(a).min().x));
+    CHECK(project.get(elementOf(a)).name != project.get(elementOf(b)).name);
+    drag(b, {-400, 70});
+    CHECK(axis(b) < axis(a));
+    CHECK(bounds(a).min().y == bounds(b).min().y);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a synchronous call comes with an execution and a reply") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("sync", a, b, 140);
+    REQUIRE(call);
+    const ViewId reply = replyTo(call);
+    REQUIRE(reply);
+    CHECK(message(reply).sort == MessageSort::Reply);
+    CHECK(height(reply) > height(call));
+    const auto bars = all(K::ExecutionSpecification);
+    REQUIRE(bars.size() == 1);
+    const auto& bar = project.get(bars[0]).as<ExecutionData>();
+    CHECK(bar.covered == elementOf(b));
+    CHECK(bar.start == message(call).receiveEvent);
+    CHECK(bar.finish == message(reply).sendEvent);
+    CHECK(bounds(viewOf(bars[0])).min().y == doctest::Approx(height(call)));
+    CHECK(bounds(viewOf(bars[0])).max().y == doctest::Approx(height(reply)));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "dragging a message changes the time order") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId first = connect("async", a, b, 130);
+    const ViewId second = connect("async", b, a, 180);
+    const ViewId third = connect("signal", a, b, 230);
+    CHECK(time(first) < time(second));
+    const Project before = project;
+    drag(first, {0, 80});
+    CHECK(time(second) < time(first));
+    CHECK(time(first) < time(third));
+    stack.undo(project);
+    CHECK(project == before);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "cancelling a drag returns to the exact state") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("sync", a, b, 140);
+    const ViewId box = node("alt", {90, 260});
+    connect("async", a, b, 320);
+    for (const ViewId id : {call, box, b}) {
+        const Project original = project;
+        Transaction tx(project);
+        const Diagram start = view();
+        for (const float by : {30.0f, 200.0f, -150.0f, 60.0f}) { // like the frames of a drag
+            Diagram& d = tx.edit(diagram);
+            d.nodes = start.nodes;
+            d.edges = start.edges;
+            shift(tx, id, {by, by});
+            type.normalize(tx, diagram);
+        }
+        Diagram& d = tx.edit(diagram);
+        d.nodes = start.nodes;
+        d.edges = start.edges;
+        type.normalize(tx, diagram);
+        CHECK((tx.project() == original));
+    }
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "fragments take up messages and let them go") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId alt = node("alt", {90, 140});
+    const auto operands = sequence::operandsOf(project, elementOf(alt));
+    REQUIRE(operands.size() == 2);
+    CHECK(project.get(operands[1]).as<OperandData>().guard == "else");
+    CHECK(project.get(elementOf(alt)).as<CombinedFragmentData>().covered.size() == 2);
+
+    const Rect second = bounds(viewOf(operands[1]));
+    const ViewId inside = connect("async", a, b, second.center().y);
+    REQUIRE(inside);
+    CHECK(project.get(message(inside).sendEvent).owner == operands[1]);
+
+    const ViewId nested = node("loop", {90, bounds(viewOf(operands[0])).center().y});
+    CHECK(project.get(elementOf(nested)).owner == operands[0]);
+    CHECK(bounds(nested).max().y <= bounds(viewOf(operands[0])).max().y);
+
+    drag(inside, {0, 600});
+    CHECK(project.get(message(inside).sendEvent).owner == interaction);
+    CHECK(height(inside) > bounds(alt).max().y);
+    drag(alt, {0, 600}); // over the message, or below it
+    checkConsistent();
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a created lifeline starts at its message") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    connect("async", a, a, 130);
+    const ViewId create = connect("create", a, b, 230);
+    REQUIRE(create);
+    CHECK(bounds(b).min().y > bounds(a).min().y);
+    CHECK(height(create) > bounds(b).min().y);
+    CHECK(height(create) < bounds(b).min().y + 33);
+    CHECK_FALSE(canConnect(request("create", a, b, 400)));      // only once
+    CHECK_FALSE(canConnect(request("async", a, b, 100)));       // not before it exists
+    CHECK_FALSE(canConnect(request("create", a, a, 400)));      // not itself
+    CHECK(canConnect(request("async", a, b, 400)));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "nothing can follow a destruction") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId del = connect("delete", a, b, 180);
+    REQUIRE(del);
+    CHECK(sequence::findKind(project, message(del).receiveEvent, K::DestructionOccurrence));
+    CHECK_FALSE(canConnect(request("async", a, b, 300)));
+    CHECK_FALSE(canConnect(request("delete", a, b, 120)));
+    CHECK(canConnect(request("async", a, b, 120)));
+    const ViewId cross = node("destruction", {axis(a), 320});
+    CHECK(cross);
+    CHECK_FALSE(node("destruction", {axis(a), 420}));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "lost, found and self messages") {
+    const ViewId a = lifeline(200);
+    const ViewId lost = connect("lost", a, {}, 130);
+    const ViewId found = connect("found", {}, a, 180);
+    const ViewId self = connect("sync", a, a, 230);
+    REQUIRE(lost);
+    REQUIRE(found);
+    REQUIRE(self);
+    CHECK_FALSE(message(lost).receiveEvent);
+    CHECK_FALSE(message(found).sendEvent);
+    CHECK(type.edgeAppearance(project, edge(lost)).target == EdgeEnd::Circle);
+    CHECK(type.edgeAppearance(project, edge(found)).source == EdgeEnd::Circle);
+    const auto route = type.fixedRoute(project, view(), edge(self));
+    REQUIRE(route);
+    CHECK(route->size() == 4);
+    CHECK_FALSE(canConnect(request("lost", {}, a, 300)));
+    CHECK_FALSE(canConnect(request("found", a, {}, 300)));
+
+    const ViewId b = lifeline(500);
+    CHECK(type.canReconnect(project, diagram, lost, EdgeSide::Target, b));
+    edit([&](Transaction& tx) { return type.reconnect(tx, diagram, lost, EdgeSide::Target, b); });
+    CHECK(sequence::lifelineOf(project, message(lost).receiveEvent) == elementOf(b));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a new self message encloses nothing") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("sync", a, b, 140);
+    const ViewId self = connect("sync", a, a, height(call) + 20); // before the reply
+    REQUIRE(self);
+    CHECK(time(message(self).receiveEvent) < time(replyTo(call)));
+    CHECK(height(replyTo(call)) > edge(self).bends.back().y);
+    CHECK(edge(self).bends.back().y - height(self) >= 40);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a reply needs a call") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    CHECK_FALSE(canConnect(request("reply", b, a, 300)));
+    const ViewId call = connect("sync", a, b, 140);
+    CHECK_FALSE(canConnect(request("reply", a, b, 400)));
+    erase(replyTo(call));
+    const ViewId reply = connect("reply", b, a, 300);
+    REQUIRE(reply);
+    CHECK(message(reply).replyTo == elementOf(call));
+    REQUIRE(all(K::ExecutionSpecification).size() == 1);
+    CHECK(project.get(all(K::ExecutionSpecification)[0]).as<ExecutionData>().finish == message(reply).sendEvent);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "only accessible operations are offered") {
+    const ElementId client = cls("Client"), server = cls("Server");
+    const ElementId open = op(server, "open");
+    op(server, "secret", Visibility::Private);
+    const ViewId a = lifeline(100, client), b = lifeline(300, server);
+    const ViewId call = connect("sync", a, b, 140);
+    CHECK(hasMenu(call, toUmlText(project, open)));
+    for (const MenuAction& action : type.menuActions(project, view(), call))
+        CHECK(action.labelKey.find("secret") == std::string::npos);
+    CHECK(menu(call, toUmlText(project, open), false));
+    CHECK(message(call).signature == open);
+    CHECK(message(replyTo(call)).signature == open);
+    CHECK(project.get(elementOf(call)).name == "open");
+
+    // The new receiver has no such operation.
+    const ViewId c = lifeline(600, client);
+    REQUIRE(type.canReconnect(project, diagram, call, EdgeSide::Target, c));
+    edit([&](Transaction& tx) { return type.reconnect(tx, diagram, call, EdgeSide::Target, c); });
+    CHECK_FALSE(message(call).signature);
+    CHECK_FALSE(message(replyTo(call)).signature);
+    CHECK(sequence::lifelineOf(project, message(replyTo(call)).sendEvent) == elementOf(c));
+    CHECK(project.get(all(K::ExecutionSpecification)[0]).as<ExecutionData>().covered == elementOf(c));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "the menu of messages") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("sync", a, b, 140);
+    CHECK_FALSE(hasMenu(call, "diagram_sequence.menu.add_reply"));
+    CHECK(menu(call, "to_async"));
+    CHECK_FALSE(sequence::replyOf(project, elementOf(call)));
+    CHECK(menu(call, "to_sync"));
+    CHECK(menu(call, "add_reply"));
+    CHECK(replyTo(call));
+    CHECK(menu(call, "in_loop"));
+    REQUIRE(all(K::CombinedFragment).size() == 1);
+    const auto operands = sequence::operandsOf(project, all(K::CombinedFragment)[0]);
+    REQUIRE(operands.size() == 1);
+    CHECK(project.get(message(call).sendEvent).owner == operands[0]);
+    CHECK(project.get(message(replyTo(call)).sendEvent).owner == operands[0]);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "the menu of fragments") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId alt = node("alt", {90, 140});
+    const auto operands = sequence::operandsOf(project, elementOf(alt));
+    const ViewId line = connect("async", a, b, bounds(viewOf(operands[0])).center().y);
+    CHECK_FALSE(hasMenu(alt, "diagram_sequence.menu.to_opt")); // it has two operands
+    CHECK(menu(viewOf(operands[0]), "operand_down"));
+    CHECK(sequence::operandsOf(project, elementOf(alt)).front() == operands[1]);
+    CHECK(project.get(message(line).sendEvent).owner == operands[0]);
+    CHECK(menu(alt, "add_operand"));
+    CHECK(sequence::operandsOf(project, elementOf(alt)).size() == 3);
+    CHECK(menu(alt, "to_par"));
+    CHECK(menu(alt, "dissolve"));
+    CHECK(all(K::CombinedFragment).empty());
+    CHECK(project.get(message(line).sendEvent).owner == interaction);
+    menu(a, "compact");
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "dropping elements") {
+    const ElementId order = cls("Order");
+    const ElementId actor = add(K::Actor, root(), "Customer");
+    const auto drop = [&](ElementId id, Vec2 at) {
+        return edit([&](Transaction& tx) { return type.dropElement(tx, diagram, id, at); });
+    };
+    const ViewId a = drop(order, {100, 40}), b = drop(actor, {400, 40});
+    REQUIRE(a);
+    REQUIRE(b);
+    CHECK(lifelineClass(project, elementOf(a)) == order);
+    CHECK(lifelineClass(project, elementOf(b)) == actor);
+    CHECK(drop(elementOf(a), {700, 40}) == a);
+
+    const ViewId call = connect("sync", b, a, 140);
+    const ElementId callElement = elementOf(call), lineElement = elementOf(a);
+    change([&](Transaction& tx) {
+        eraseViews(tx, diagram, {a});
+        return true;
+    });
+    CHECK_FALSE(viewOf(callElement));
+    CHECK(drop(lineElement, {100, 40}));
+    CHECK(viewOf(callElement)); // comes back with its lifeline
+
+    const ElementId other = add(K::Interaction, root(), "Pay");
+    const ViewId use = drop(other, {90, 400});
+    REQUIRE(use);
+    CHECK(project.get(elementOf(use)).as<InteractionUseData>().refersTo == other);
+    CHECK_FALSE(drop(interaction, {90, 400}));
+    CHECK_FALSE(drop(add(K::Package, root(), "P"), {90, 400}));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "two diagrams of one interaction agree") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId first = connect("async", a, b, 130);
+    const ViewId second = connect("async", b, a, 180);
+    const ElementId one = elementOf(first), two = elementOf(second);
+    const DiagramId other = change([&](Transaction& tx) {
+        const DiagramId id = tx.createDiagram(DiagramKind::Sequence, interaction, "Copy").id;
+        type.dropElement(tx, id, elementOf(a), {100, 40});
+        type.dropElement(tx, id, elementOf(b), {300, 40});
+        return id;
+    });
+    const auto heightIn = [&](ElementId m) {
+        for (const auto& [id, line] : project.get(other).edges)
+            if (line.element == m)
+                return line.bends.at(0).y;
+        FAIL("not shown");
+        return 0.0f;
+    };
+    CHECK(heightIn(one) < heightIn(two));
+    drag(first, {0, 200});
+    CHECK(heightIn(two) < heightIn(one));
+}
