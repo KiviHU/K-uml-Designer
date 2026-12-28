@@ -1,0 +1,23 @@
+{
+  "initial": "Kezdőállapot",
+  "choice": "Választás",
+  "junction": "Csomópont",
+  "fork": "Elágazás (fork)",
+  "join": "Egyesítés (join)",
+  "shallow_history": "Sekély előzmény",
+  "deep_history": "Mély előzmény",
+  "entry_point": "Belépési pont",
+  "exit_point": "Kilépési pont",
+  "terminate": "Megszakítás",
+  "entry_name": "Belépés",
+  "exit_name": "Kilépés",
+  "menu.add_region": "Régió hozzáadása",
+  "menu.remove_region": "Régió eltávolítása",
+  "menu.remove_empty_regions": "Üres régiók eltávolítása",
+  "menu.detach_submachine": "Alállapotgép leválasztása",
+  "menu.show_internal": "Belső átmenetek vonallá alakítása",
+  "menu.rotate": "Sáv elforgatása",
+  "menu.external": "Külső átmenet",
+  "menu.local": "Helyi átmenet",
+  "menu.internal": "Belső átmenet"
+}

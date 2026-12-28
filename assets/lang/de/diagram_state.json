@@ -1,0 +1,23 @@
+{
+  "initial": "Startzustand",
+  "choice": "Entscheidung",
+  "junction": "Kreuzung",
+  "fork": "Gabelung",
+  "join": "Vereinigung",
+  "shallow_history": "Flache Historie",
+  "deep_history": "Tiefe Historie",
+  "entry_point": "Eintrittspunkt",
+  "exit_point": "Austrittspunkt",
+  "terminate": "Terminierung",
+  "entry_name": "Eintritt",
+  "exit_name": "Austritt",
+  "menu.add_region": "Region hinzufügen",
+  "menu.remove_region": "Region entfernen",
+  "menu.remove_empty_regions": "Leere Regionen entfernen",
+  "menu.detach_submachine": "Unterautomat lösen",
+  "menu.show_internal": "Interne Transitionen als Linien zeigen",
+  "menu.rotate": "Balken drehen",
+  "menu.external": "Externe Transition",
+  "menu.local": "Lokale Transition",
+  "menu.internal": "Interne Transition"
+}
