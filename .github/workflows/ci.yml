@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [master, "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [release, asan]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libsdl2-dev libgl-dev libx11-dev libdbus-1-dev xvfb libgl1-mesa-dri
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+      - name: Start the application
+        env:
+          ASAN_OPTIONS: detect_leaks=0 # graphics drivers leak
+        run: >
+          xvfb-run -a build/${{ matrix.preset }}/bin/k-uml-designer
+          --sample --lang hu --screenshot screenshot.bmp
+      - uses: actions/upload-artifact@v4
+        if: matrix.preset == 'release'
+        with:
+          name: screenshot
+          path: screenshot.bmp
+
+  windows:
+    # Not started here: the runners have no OpenGL 3.3 driver.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k-uml-designer-windows
+          path: |
+            build/bin/k-uml-designer.exe
+            build/bin/assets

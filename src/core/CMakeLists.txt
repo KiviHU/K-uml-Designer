@@ -1,0 +1,1 @@
+kuml_module(core)

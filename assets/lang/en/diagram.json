@@ -1,0 +1,7 @@
+{
+  "kind.Class": "Class diagram",
+  "kind.UseCase": "Use case diagram",
+  "kind.StateMachine": "State machine diagram",
+  "kind.Activity": "Activity diagram",
+  "kind.Sequence": "Sequence diagram"
+}

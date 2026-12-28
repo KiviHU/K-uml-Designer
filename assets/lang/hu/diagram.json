@@ -1,0 +1,7 @@
+{
+  "kind.Class": "Osztálydiagram",
+  "kind.UseCase": "Használatieset-diagram",
+  "kind.StateMachine": "Állapotgép-diagram",
+  "kind.Activity": "Aktivitásdiagram",
+  "kind.Sequence": "Szekvenciadiagram"
+}

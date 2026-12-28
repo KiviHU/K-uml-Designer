@@ -1,0 +1,14 @@
+{
+  "title": "K-uml Designer",
+  "menu.file": "Fájl",
+  "menu.file.quit": "Kilépés",
+  "menu.edit": "Szerkesztés",
+  "menu.edit.undo": "Visszavonás",
+  "menu.edit.redo": "Mégis",
+  "menu.view": "Nézet",
+  "menu.view.reset_layout": "Elrendezés visszaállítása",
+  "menu.view.theme": "Téma",
+  "theme.dark": "Sötét",
+  "theme.light": "Világos",
+  "menu.language": "Nyelv"
+}

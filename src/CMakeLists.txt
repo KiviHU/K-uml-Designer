@@ -1,0 +1,10 @@
+# Order follows the layers in PLAN.md 2.1, lowest first.
+add_subdirectory(core)
+add_subdirectory(i18n)
+add_subdirectory(io)
+add_subdirectory(layout)
+add_subdirectory(validate)
+add_subdirectory(canvas)
+add_subdirectory(diagrams)
+add_subdirectory(ui)
+add_subdirectory(app)

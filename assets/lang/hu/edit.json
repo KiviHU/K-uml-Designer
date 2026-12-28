@@ -1,0 +1,7 @@
+{
+  "create": "{name} létrehozása",
+  "delete": "Törlés",
+  "rename": "Átnevezés",
+  "move": "Áthelyezés",
+  "create_sample": "Minta létrehozása"
+}

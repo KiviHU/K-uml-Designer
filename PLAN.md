@@ -4,7 +4,7 @@ Asztali UML-modellező Linuxra és Windowsra, C++, SDL2 és Dear ImGui alapon. A
 
 - **Szabvány:** OMG UML 2.5.1 (`formal-17-12-05 (1).pdf`, a repó gyökerében).
 - **Oldalszámok:** a tervben a PDF oldalszáma szerepel. A nyomtatott oldalszám ennél 42-vel kisebb.
-- **Állapot:** terv, kód még nincs.
+- **Állapot:** az F0 elkészült a `feat/F0-alap` ágon. Az interfészeket a `docs/contracts.md` írja le.
 
 ---
 
@@ -83,7 +83,7 @@ struct LabelView {
 
 ### 2.3 Parancsok
 
-A modellt és a nézetet csak `Command` módosíthatja, a `CommandStack`-en keresztül. Ebből következik az undo/redo, a „módosítva” jelzés és az élő ellenőrzés. Húzás közben a parancsok egyetlen undo lépéssé olvadnak össze.
+A modellt és a nézetet csak `Transaction` módosíthatja; a `commit()` egy undo lépést tesz a `CommandStack`-re. Ebből következik az undo/redo, a „módosítva” jelzés és az élő ellenőrzés. Húzás közben a parancsok egyetlen undo lépéssé olvadnak össze.
 
 ### 2.4 Szálkezelés a programban
 
@@ -297,7 +297,7 @@ docs/contracts.md  docs/xmi-modelio.md
 src/core/       model/  view/  command/  query/
 src/i18n/
 src/io/         kuml/  xmi/
-src/validate/   rules/{class,usecase,state,activity,sequence}/
+src/validate/   rules/{common,class,usecase,state,activity,sequence}/
 src/layout/
 src/canvas/
 src/diagrams/   common/ class/ usecase/ state/ activity/ sequence/
@@ -347,7 +347,7 @@ Az F0-t **egy** agent végzi. Az X0 futhat mellette, mert külön fájlokat ír.
 
 | ID | Feladat | Saját fájlok | Kész, ha |
 |---|---|---|---|
-| **A** | Modellműveletek, parancsok, undo/redo, `accessibleOperations`, `.kuml` mentés és betöltés | `src/core`, `src/io/kuml`, `tests/core` | véletlen parancssor undo után az eredeti állapotot adja; mentés-betöltés azonos |
+| **A** | Modellműveletek (átnevezés, törlés a hivatkozásokkal együtt, típusváltás), lekérdezések (`core/query`), köztük az `accessibleOperations`, `.kuml` mentés és betöltés | `src/core`, `src/io/kuml`, `tests/core` | véletlen parancssor undo után az eredeti állapotot adja; mentés-betöltés azonos |
 | **B** | Vászon: nagyítás, kijelölés, rács, vonalak sarok- és középponttal, mozgatható címkék | `src/canvas`, `tests/canvas` | a vonalgeometria tesztelt, demódiagramon minden fogópont működik |
 | **C** | Panelek, alapelrendezés, két téma, accent, nyelvválasztó, beállítások, menü, gyorsbillentyűk | `src/app`, `src/ui/{panels,theme,settings}` | az elrendezés, az accent és a nyelv újraindítás után megmarad; nyelvváltás nem bontja fel az elrendezést |
 | **D** | XMI-olvasó és -író váza, osztálydiagram elemei | `src/io/xmi`, `tests/io` | osztálymodell oda-vissza azonos, hibás fájl nem okoz összeomlást |
@@ -387,8 +387,8 @@ Az R a P után jön, mert a felhasználónak futtatható program kell hozzá.
 1. **A `master`-en senki nem dolgozik.** Minden feladat, az F0 is, saját ágon (`feat/<ID>-<név>`) és külön worktree-ben készül, saját `build/` könyvtárral. A `master`-re közvetlenül commitolni vagy pusholni tilos.
 2. **Csak a saját fájlok** módosíthatók. Ha közös interfészt kell változtatni, az agent megáll, leírja az igényt, és a koordinátor külön kis PR-ben vezeti át.
 3. **Fordítás legfeljebb `-j4`**: négy agent így tölti ki a gép 16 szálát.
-4. A függőségek egy közös, csak olvasható mappából jönnek (`FETCHCONTENT_SOURCE_DIR_*`).
-5. **A PDF nincs gitben**, ezért a worktree-kben nem látszik. Az agentek az eredeti mappából, abszolút úton olvassák.
+4. A függőségek egy közös, csak olvasható mappából jönnek (`KUML_DEPS_DIR` környezeti változó).
+5. A PDF a repó része, ezért minden worktree-ben elérhető.
 6. Jelöléshez és szabályhoz a spec fejezetét kell elolvasni, nem emlékezetből dolgozni.
 7. **Beadás előtt:** figyelmeztetés nélküli fordítás, zöld tesztek, ASan/UBSan futás, UI-nál képernyőkép. Új felirat mindhárom nyelven, a saját modul nyelvi fájljában.
 8. Kész munka csak pull requesttel, zöld CI-vel és a felhasználó jóváhagyásával kerülhet a `master`-be. Merge előtt az ág a friss `master`-re épül. Egyszerre egy ág kerül be.

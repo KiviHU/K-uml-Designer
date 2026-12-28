@@ -1,0 +1,7 @@
+{
+  "kind.Class": "Klassendiagramm",
+  "kind.UseCase": "Anwendungsfalldiagramm",
+  "kind.StateMachine": "Zustandsdiagramm",
+  "kind.Activity": "Aktivitätsdiagramm",
+  "kind.Sequence": "Sequenzdiagramm"
+}
