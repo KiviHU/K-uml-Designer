@@ -1,0 +1,18 @@
+{
+  "title": "Einstellungen",
+  "language": "Sprache",
+  "language.system": "System ({language})",
+  "theme": "Design",
+  "accent": "Akzentfarbe",
+  "accent.reset": "Zurücksetzen",
+  "rules": "Regeln",
+  "rules.empty": "Noch keine Regeln verfügbar",
+  "rules.id": "ID",
+  "rules.title": "Regel",
+  "rules.reference": "UML 2.5.1",
+  "rules.severity": "Schweregrad",
+  "severity.error": "Fehler",
+  "severity.warning": "Warnung",
+  "severity.info": "Hinweis",
+  "severity.off": "Aus"
+}

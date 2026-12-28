@@ -1,0 +1,100 @@
+#include "ui/panels/commands.h"
+
+#include "i18n/translator.h"
+
+#include <imgui.h>
+
+#include <array>
+
+namespace kuml {
+
+namespace {
+
+struct Entry {
+    Command command;
+    const char* labelKey;
+    ImGuiKeyChord chord = 0;
+    ImGuiKeyChord alternative = 0;
+    bool repeats = false; // while the keys are held down
+};
+
+constexpr ImGuiKeyChord kCtrl = ImGuiMod_Ctrl;
+constexpr ImGuiKeyChord kCtrlShift = ImGuiMod_Ctrl | ImGuiMod_Shift;
+
+// In the order of Command.
+constexpr std::array<Entry, 10> kEntries{{
+    {Command::NewProject, "app.menu.file.new", kCtrl | ImGuiKey_N},
+    {Command::Open, "app.menu.file.open", kCtrl | ImGuiKey_O},
+    {Command::Save, "app.menu.file.save", kCtrl | ImGuiKey_S},
+    {Command::SaveAs, "app.menu.file.save_as", kCtrlShift | ImGuiKey_S},
+    {Command::ImportXmi, "app.menu.file.import_xmi"},
+    {Command::ExportXmi, "app.menu.file.export_xmi"},
+    {Command::Settings, "app.menu.file.settings"},
+    {Command::Quit, "app.menu.file.quit"},
+    {Command::Undo, "app.menu.edit.undo", kCtrl | ImGuiKey_Z, 0, true},
+    {Command::Redo, "app.menu.edit.redo", kCtrl | ImGuiKey_Y, kCtrlShift | ImGuiKey_Z, true},
+}};
+
+const Entry& entry(Command command) { return kEntries[static_cast<std::size_t>(command)]; }
+
+} // namespace
+
+bool isAvailable(const AppContext& context, Command command) {
+    switch (command) {
+    case Command::NewProject: case Command::Settings: case Command::Quit:
+        return true;
+    case Command::Undo: return context.stack.canUndo();
+    case Command::Redo: return context.stack.canRedo();
+    case Command::Open: case Command::Save: case Command::SaveAs: // TODO(A): loadKuml, saveKuml
+    case Command::ImportXmi: case Command::ExportXmi:             // TODO(D): io/xmi
+        return false;
+    }
+    return false;
+}
+
+bool commandMenuItem(const AppContext& context, Command command) {
+    const std::string shortcut = shortcutText(command);
+    return ImGui::MenuItem(tr(entry(command).labelKey), shortcut.empty() ? nullptr : shortcut.c_str(), false,
+                           isAvailable(context, command));
+}
+
+std::optional<Command> pressedShortcut(const AppContext& context) {
+    // An active item is a text field, or something that is being dragged.
+    if (ImGui::IsAnyItemActive() ||
+        ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+        return std::nullopt;
+    std::optional<Command> result;
+    for (const Entry& e : kEntries) {
+        const ImGuiInputFlags flags = ImGuiInputFlags_RouteGlobal | (e.repeats ? ImGuiInputFlags_Repeat : 0);
+        // No early exit: every shortcut must be announced to ImGui in every frame.
+        for (const ImGuiKeyChord chord : {e.chord, e.alternative})
+            if (chord != 0 && ImGui::Shortcut(chord, flags) && isAvailable(context, e.command))
+                result = e.command;
+    }
+    return result;
+}
+
+std::string shortcutText(Command command) {
+    const ImGuiKeyChord chord = entry(command).chord;
+    if (chord == 0)
+        return {};
+    std::string text;
+    if (chord & ImGuiMod_Ctrl)
+        text += std::string(tr("app.key.ctrl")) + "+";
+    if (chord & ImGuiMod_Shift)
+        text += std::string(tr("app.key.shift")) + "+";
+    return text + ImGui::GetKeyName(static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_));
+}
+
+std::string projectName(const AppContext& context) {
+    if (context.projectFile.empty())
+        return tr("app.untitled");
+    const std::u8string name = context.projectFile.stem().u8string();
+    return {name.begin(), name.end()};
+}
+
+std::string windowTitle(const AppContext& context) {
+    return projectName(context) + (context.stack.isModified() ? "* – " : " – ") + tr("app.title");
+}
+
+} // namespace kuml

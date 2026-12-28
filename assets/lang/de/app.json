@@ -1,6 +1,14 @@
 {
   "title": "K-uml Designer",
+  "untitled": "Unbenannt",
   "menu.file": "Datei",
+  "menu.file.new": "Neues Projekt",
+  "menu.file.open": "Öffnen…",
+  "menu.file.save": "Speichern",
+  "menu.file.save_as": "Speichern unter…",
+  "menu.file.import_xmi": "XMI importieren…",
+  "menu.file.export_xmi": "XMI exportieren…",
+  "menu.file.settings": "Einstellungen…",
   "menu.file.quit": "Beenden",
   "menu.edit": "Bearbeiten",
   "menu.edit.undo": "Rückgängig",
@@ -8,7 +16,14 @@
   "menu.view": "Ansicht",
   "menu.view.reset_layout": "Layout zurücksetzen",
   "menu.view.theme": "Design",
+  "menu.language": "Sprache",
   "theme.dark": "Dunkel",
   "theme.light": "Hell",
-  "menu.language": "Sprache"
+  "key.ctrl": "Strg",
+  "key.shift": "Umschalt",
+  "unsaved.title": "Nicht gespeicherte Änderungen",
+  "unsaved.question": "„{project}“ enthält nicht gespeicherte Änderungen. Wenn Sie ohne Speichern fortfahren, gehen sie verloren.",
+  "unsaved.save": "Speichern",
+  "unsaved.discard": "Nicht speichern",
+  "unsaved.cancel": "Abbrechen"
 }

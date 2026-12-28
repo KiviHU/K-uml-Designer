@@ -5,5 +5,16 @@
   "properties": "Eigenschaften",
   "problems": "Probleme",
   "minimap": "Übersicht",
-  "placeholder": "Noch nicht verfügbar"
+  "placeholder": "Noch nicht verfügbar",
+  "toolbox.select": "Auswählen und verschieben",
+  "toolbox.elements": "Elemente",
+  "toolbox.relationships": "Beziehungen",
+  "toolbox.no_diagram": "Kein Diagramm geöffnet.",
+  "toolbox.no_tools": "Für dieses Diagramm gibt es noch keine Werkzeuge.",
+  "problems.empty": "Keine bekannten Probleme",
+  "problems.summary": "Fehler: {errors}, Warnungen: {warnings}, Hinweise: {infos}",
+  "problems.severity": "Schweregrad",
+  "problems.message": "Meldung",
+  "problems.element": "Element",
+  "problems.rule": "Regel"
 }

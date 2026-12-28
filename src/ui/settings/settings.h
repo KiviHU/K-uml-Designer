@@ -5,22 +5,36 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <set>
 #include <string>
 
 namespace kuml {
 
 enum class ThemeId : std::uint8_t { Dark, Light };
 
+inline constexpr Color kDefaultAccentDark{0.20f, 0.60f, 1.0f, 1.0f};
+inline constexpr Color kDefaultAccentLight{0.0f, 0.40f, 0.80f, 1.0f};
+
 struct Settings {
     std::string language; // empty: follow the system
     ThemeId theme = ThemeId::Dark;
-    Color accentDark{0.26f, 0.59f, 0.98f, 1.0f};
-    Color accentLight{0.10f, 0.42f, 0.80f, 1.0f};
+    Color accentDark = kDefaultAccentDark; // each theme keeps its own
+    Color accentLight = kDefaultAccentLight;
     RuleSettings rules;
+    std::set<std::string> hiddenPanels; // ids; ImGui's layout file does not store this
+
+    Color& accent() { return theme == ThemeId::Dark ? accentDark : accentLight; }
+    const Color& accent() const { return theme == ThemeId::Dark ? accentDark : accentLight; }
+    friend bool operator==(const Settings&, const Settings&) = default;
 };
 
-// Implemented by task C. Loading never fails: broken values become defaults.
+constexpr Color defaultAccent(ThemeId theme) {
+    return theme == ThemeId::Dark ? kDefaultAccentDark : kDefaultAccentLight;
+}
+
+// Never fails: missing or broken values become defaults, one by one.
 Settings loadSettings(const std::filesystem::path& file);
+// Replaces the file in one step. Throws std::runtime_error if it cannot be written.
 void saveSettings(const Settings& settings, const std::filesystem::path& file);
 
 } // namespace kuml

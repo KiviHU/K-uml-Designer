@@ -21,8 +21,16 @@ public:
 
 std::vector<std::unique_ptr<Panel>> createPanels();
 
+std::unique_ptr<Panel> createToolboxPanel();
+std::unique_ptr<Panel> createExplorerPanel();
+std::unique_ptr<Panel> createProblemsPanel();
+
 // "Translated title###id". The part after ### is the identity of the window,
 // so changing the language keeps the layout.
 std::string windowName(const std::string& panelId);
+
+// ImGui drag and drop payload of an element dragged from the Model Explorer.
+// The data is one ElementId, copied by value.
+inline constexpr const char* kElementPayload = "KUML_ELEMENT";
 
 } // namespace kuml
