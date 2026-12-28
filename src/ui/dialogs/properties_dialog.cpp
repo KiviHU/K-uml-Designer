@@ -145,7 +145,7 @@ private:
             return true;
         try {
             const bool applied = draft_.apply(context.project, context.stack, "properties.edit", [&](Transaction& tx) {
-                refitNodes(tx, context.diagramTypes, ImGuiTextMeasurer());
+                updateDiagrams(tx, context.diagramTypes, ImGuiTextMeasurer());
             });
             conflict_ = !applied;
             if (!applied)

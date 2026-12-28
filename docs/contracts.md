@@ -49,7 +49,7 @@ tx.commit(stack, "edit.create");
 - A `tx.edit(id)` elemén az `id`, `kind`, `owner` és `children` nem írható; ezekre a `create`, `move` és `eraseSubtree` való.
 - Húzás közben képkockánként egy tranzakció, azonos `mergeKey`-jel. Az egér felengedésekor `stack.breakMerge()`.
 - Az `eraseSubtree` csak az elemet és gyerekeit törli. Rendes törléshez az `eraseElements()` való, amely a hivatkozásokat és a nézeteket is rendezi.
-- Ami szöveget változtathat, az a `commit()` előtt hívja meg a `refitNodes(tx, context.diagramTypes, ImGuiTextMeasurer())` függvényt. Így az automatikus méretű csomópontok ugyanabban az undo-lépésben igazodnak.
+- Ami szöveget változtathat, az a `commit()` előtt hívja meg az `updateDiagrams(tx, context.diagramTypes, ImGuiTextMeasurer())` függvényt. Így az automatikus méretű csomópontok ugyanabban az undo-lépésben igazodnak, és az érintett diagramok újrarendeződnek (`normalize()`). A törlés, a Properties és a gyorsjavítás is ezt használja.
 - Változás észleléséhez a `stack.revision()` értékét kell figyelni.
 
 ## Modell
@@ -80,7 +80,7 @@ A `DiagramType` kötelező függvényein felül:
 - **Áthelyezés másik konténerbe:** `reparent()`. Alapból nem történik semmi.
 - **Áthúzás a modellfából:** `dropElement()`. Üres id azt jelenti: itt nem jeleníthető meg.
 - **Helyi menü:** `menuActions()`, egyetlen kijelölt elemhez.
-- **Sorrend és idő:** a `normalize()` minden vászonbeli módosítás commitja előtt lefut.
+- **Sorrend és idő:** a `normalize()` minden vászonbeli módosítás commitja előtt lefut, a többinél az `updateDiagrams()` hívja. Másodszorra már nem változtathat semmit.
 - Saját elem nélküli vonal (például megjegyzés horgonya) `EdgeView::element` mezője üres. A Delete ilyenkor csak a vonal nézetét törli.
 
 Egy diagramhoz kötött hibánál a szabály a `Diagnostic::diagram` és `views` mezőt is kitölti; kattintásra a program oda ugrik.

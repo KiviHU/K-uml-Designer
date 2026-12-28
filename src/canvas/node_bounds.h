@@ -27,6 +27,11 @@ bool fitNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, const
 bool refitNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, const ITextMeasurer& measurer);
 bool refitNodes(Transaction& tx, const DiagramTypeRegistry& types, const ITextMeasurer& measurer);
 
+// For changes made outside the canvas (deleting, properties, quick fixes): call
+// it once before the commit. Refits all diagrams, then tidies those the change
+// concerns with DiagramType::normalize(). The others stay as they are.
+void updateDiagrams(Transaction& tx, const DiagramTypeRegistry& types, const ITextMeasurer& measurer);
+
 // Places nodes and lines anew.
 bool arrangeNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, const ITextMeasurer& measurer);
 

@@ -106,7 +106,7 @@ void Form::finish() {
             Transaction tx(project_);
             queued.change(tx);
             if (refit_)
-                refitNodes(tx, context_.diagramTypes, ImGuiTextMeasurer());
+                updateDiagrams(tx, context_.diagramTypes, ImGuiTextMeasurer());
             tx.commit(stack_, "properties.edit", queued.mergeKey);
         } catch (const std::logic_error&) {
             // An earlier change removed what this one needs. The transaction has

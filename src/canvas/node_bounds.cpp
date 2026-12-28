@@ -3,6 +3,7 @@
 #include "canvas/node_edit.h"
 #include "canvas/route.h"
 
+#include <algorithm>
 #include <set>
 #include <utility>
 
@@ -75,6 +76,20 @@ bool fitNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, const
     return changed || !manual.empty();
 }
 
+namespace {
+
+// The touched elements and everything that contains one of them.
+std::set<ElementId> touchedWithOwners(const Transaction& tx) {
+    const Project& project = tx.project();
+    std::set<ElementId> touched;
+    for (const ElementId id : tx.touchedElements())
+        for (const Element* e = project.find(id); e && touched.insert(e->id).second;)
+            e = project.find(e->owner);
+    return touched;
+}
+
+} // namespace
+
 bool refitNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, const ITextMeasurer& measurer) {
     const Project& project = tx.project();
     const Diagram& view = project.get(diagram);
@@ -84,10 +99,7 @@ bool refitNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, con
             automatic.push_back(id);
     if (automatic.empty()) // would mean all nodes
         return false;
-    std::set<ElementId> touched;
-    for (const ElementId id : tx.touchedElements())
-        for (const Element* e = project.find(id); e && touched.insert(e->id).second;)
-            e = project.find(e->owner); // the text of a class includes its attributes
+    const std::set<ElementId> touched = touchedWithOwners(tx); // the text of a class includes its attributes
     NodeBounds bounds = fitToContent(view, automatic, describer(project, type), measurer);
     for (auto& [id, rect] : bounds) {
         const NodeView& node = view.nodes.at(id);
@@ -106,6 +118,22 @@ bool refitNodes(Transaction& tx, const DiagramTypeRegistry& types, const ITextMe
         if (const DiagramType* type = types.find(tx.project().get(id).kind))
             changed |= refitNodes(tx, id, *type, measurer);
     return changed;
+}
+
+void updateDiagrams(Transaction& tx, const DiagramTypeRegistry& types, const ITextMeasurer& measurer) {
+    refitNodes(tx, types, measurer);
+    const std::set<ElementId> elements = touchedWithOwners(tx);
+    std::set<DiagramId> concerned = tx.touchedDiagrams();
+    for (const auto& [id, diagram] : tx.project().diagrams()) {
+        const auto shown = [&](const auto& view) { return elements.contains(view.second.element); };
+        if (elements.contains(diagram.context) || std::ranges::any_of(diagram.nodes, shown) ||
+            std::ranges::any_of(diagram.edges, shown))
+            concerned.insert(id);
+    }
+    for (const DiagramId id : concerned)
+        if (const Diagram* diagram = tx.project().find(id)) // may have been deleted
+            if (const DiagramType* type = types.find(diagram->kind))
+                type->normalize(tx, id);
 }
 
 bool arrangeNodes(Transaction& tx, DiagramId diagram, const DiagramType& type, const ITextMeasurer& measurer) {
