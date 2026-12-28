@@ -24,6 +24,7 @@ std::vector<std::unique_ptr<Panel>> createPanels();
 std::unique_ptr<Panel> createToolboxPanel();
 std::unique_ptr<Panel> createExplorerPanel();
 std::unique_ptr<Panel> createDiagramPanel();
+std::unique_ptr<Panel> createPropertiesPanel();
 std::unique_ptr<Panel> createProblemsPanel();
 std::unique_ptr<Panel> createMinimapPanel();
 
