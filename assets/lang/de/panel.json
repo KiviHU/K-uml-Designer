@@ -16,5 +16,7 @@
   "problems.severity": "Schweregrad",
   "problems.message": "Meldung",
   "problems.element": "Element",
-  "problems.rule": "Regel"
+  "problems.rule": "Regel",
+  "diagram.create": "Kein Diagramm geöffnet. Wählen Sie eines im Modell-Explorer oder erstellen Sie ein neues:",
+  "diagram.no_type": "Diese Diagrammart kann noch nicht gezeichnet werden."
 }

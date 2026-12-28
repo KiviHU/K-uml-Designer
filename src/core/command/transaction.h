@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -83,6 +84,8 @@ public:
     Transaction& operator=(const Transaction&) = delete;
 
     const Project& project() const { return project_; }
+    // Every element created, changed or erased so far.
+    std::set<ElementId> touchedElements() const;
 
     // Adds an element as the last child of owner, or before position `index`.
     // The reference stays valid until the element is erased.

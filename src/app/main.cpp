@@ -1,6 +1,7 @@
 #include "app/application.h"
 #include "app/options.h"
 #include "core/sample.h"
+#include "ui/document.h"
 #include "i18n/translator.h"
 #include "ui/settings/settings.h"
 #include "ui/theme/theme.h"
@@ -187,7 +188,9 @@ void run(const Options& options) {
 
     Application app(store.initial(), systemLanguage());
     if (options.sample)
-        app.openProject(makeSampleProject());
+        setProject(app.context(), makeSampleProject());
+    else if (!options.file.empty())
+        openDocument(app.context(), toPath(options.file.c_str()));
     if (options.settings)
         app.run(Command::Settings);
     std::string title;

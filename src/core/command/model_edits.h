@@ -51,4 +51,10 @@ void clearLifelineClass(Transaction& tx, ElementId lifeline);
 ElementId createAssociation(Transaction& tx, ElementId owner, ElementId first, ElementId second,
                             std::string name = {});
 
+// A new diagram for `place`, any existing element. Class and use case diagrams
+// belong to the nearest package. The others show a behavior: `place` itself or
+// the nearest one around it if it has the right kind, otherwise a new one, which
+// also gets `name`. A new behavior belongs to the nearest class or package.
+DiagramId createDiagramFor(Transaction& tx, DiagramKind kind, ElementId place, const std::string& name);
+
 } // namespace kuml

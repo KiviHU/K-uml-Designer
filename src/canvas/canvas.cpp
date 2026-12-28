@@ -3,13 +3,14 @@
 #include "canvas/canvas_fonts.h"
 #include "canvas/edge_ends.h"
 #include "canvas/imgui_painter.h"
-#include "canvas/reconnect.h"
+#include "canvas/node_bounds.h"
 #include "i18n/translator.h"
 
 #include <imgui.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <utility>
 
 namespace kuml {
@@ -109,6 +110,7 @@ CanvasEvents Canvas::draw(DiagramId diagram, const CanvasInput& input) {
         return {};
 
     viewport_.origin = fromIm(ImGui::GetCursorScreenPos());
+    size_ = fromIm(size);
     ImGui::InvisibleButton("##canvas", size,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
                                ImGuiButtonFlags_MouseButtonMiddle);
@@ -124,15 +126,7 @@ CanvasEvents Canvas::draw(DiagramId diagram, const CanvasInput& input) {
             f.tool = &tool;
     f.refresh();
 
-    if (fitRequested_) {
-        fitRequested_ = false;
-        if (const auto bounds = f.scene.bounds()) {
-            const Rect area = grow(*bounds, 30.0f);
-            const float zoom = std::min(size.x / area.size.x, size.y / area.size.y);
-            viewport_.zoom = std::clamp(zoom, kMinZoom, 1.0f);
-            viewport_.scroll = area.center() - fromIm(size) * (0.5f / viewport_.zoom);
-        }
-    }
+    showRequested(f);
 
     // A drag ends when its basis is gone: another diagram or tool, or a change
     // that did not come from here, such as an undo.
@@ -145,6 +139,7 @@ CanvasEvents Canvas::draw(DiagramId diagram, const CanvasInput& input) {
 
     navigate(f);
     f.mouse = viewport_.toWorld(fromIm(ImGui::GetMousePos()));
+    acceptDrop(f);
     if (f.hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
         press(f);
     updateDrag(f);
@@ -159,6 +154,29 @@ CanvasEvents Canvas::draw(DiagramId diagram, const CanvasInput& input) {
     drawOverlay(f, painter);
     f.list.PopClipRect();
     return f.events;
+}
+
+void Canvas::showRequested(const Frame& f) {
+    if (fitRequested_) {
+        fitRequested_ = false;
+        if (const auto bounds = f.scene.bounds()) {
+            const Rect area = grow(*bounds, 30.0f);
+            const float zoom = std::min(size_.x / area.size.x, size_.y / area.size.y);
+            viewport_.zoom = std::clamp(zoom, kMinZoom, 1.0f);
+            centerOn(area.center());
+        }
+    }
+    std::optional<Rect> wanted;
+    const auto add = [&](const Rect& r) { wanted = wanted ? unite(*wanted, r) : r; };
+    for (const ViewId id : std::exchange(reveal_, {})) {
+        if (const SceneNode* node = f.scene.node(id))
+            add(node->outline.bounds);
+        else if (const SceneEdge* edge = f.scene.edge(id))
+            add(edge->bounds);
+    }
+    const Rect visible = visibleArea();
+    if (wanted && !(visible.contains(wanted->min()) && visible.contains(wanted->max())))
+        centerOn(wanted->center());
 }
 
 // --- Input ---------------------------------------------------------------------
@@ -218,8 +236,8 @@ void Canvas::press(Frame& f) {
     if (f.tool) {
         if (!f.tool->isEdge)
             createNode(f);
-        else if (const SceneNode* node = nodeAt(f.scene, f.mouse))
-            begin(f, Action::Connect, node->id);
+        else if (const SceneNode* node = nodeAt(f.scene, f.mouse); node || f.tool->looseEnds)
+            begin(f, Action::Connect, node ? node->id : ViewId{});
         return;
     }
 
@@ -330,16 +348,21 @@ void Canvas::updateTarget(Frame& f) {
     const ViewId id = node ? node->id : ViewId{};
     if (drag_.action == Action::Connect && id != drag_.view)
         drag_.left = true;
+    if (drag_.action == Action::Connect) {
+        drag_.hovered = id;
+        const bool possible = f.tool && (f.tool->looseEnds ? (id || drag_.view) : (id && drag_.view));
+        drag_.allowed = possible && f.input.type.canConnect(f.input.project, f.view(), request(f));
+        return;
+    }
     if (id == drag_.hovered)
-        return;
+        return; // the following test is slow
     drag_.hovered = id;
-    drag_.allowed = false;
-    if (!id)
-        return;
-    if (drag_.action == Action::Connect)
-        drag_.allowed = f.tool && f.input.type.canConnect(f.input.project, f.view(), f.tool->id, drag_.view, id);
-    else
-        drag_.allowed = canReconnect(f.input.project, f.input.type, f.diagram, drag_.view, sideOf(drag_.handle), id);
+    drag_.allowed =
+        id && f.input.type.canReconnect(f.input.project, f.diagram, drag_.view, sideOf(drag_.handle), id);
+}
+
+EdgeRequest Canvas::request(const Frame& f) const {
+    return {f.tool->id, drag_.view, drag_.hovered, drag_.press, f.mouse};
 }
 
 void Canvas::applyDrag(Frame& f, Vec2 delta) {
@@ -482,7 +505,7 @@ void Canvas::release(Frame& f) {
         const bool loop = edge.shape.selfLoop || other == drag_.hovered;
         if (!same)
             f.change("canvas.edit.line_end", "", [&](Transaction& tx) {
-                if (!reconnect(tx, f.diagram, drag_.view, side, drag_.hovered))
+                if (!f.input.type.reconnect(tx, f.diagram, drag_.view, side, drag_.hovered))
                     return false;
                 if (!edge.fixed)
                     tx.edit(f.diagram).edges.at(drag_.view).bends =
@@ -492,6 +515,8 @@ void Canvas::release(Frame& f) {
                 return true;
             });
     }
+    if (drag_.action == Action::Move && drag_.moved)
+        reparentDropped(f);
     if (!drag_.moved && drag_.collapse)
         f.select({drag_.view});
     f.input.stack.breakMerge();
@@ -515,6 +540,50 @@ void Canvas::cancelDrag(Frame& f) {
     drag_ = {};
 }
 
+// Part of the same undo step as the move.
+void Canvas::reparentDropped(Frame& f) {
+    const Diagram& before = drag_.before;
+    const std::set<ViewId> moved = withDescendants(before, drag_.selected);
+    ViewId parent;
+    for (const SceneNode& node : f.scene.nodes) // the innermost container comes last
+        if (node.isContainer && !moved.contains(node.id) && node.outline.bounds.contains(f.mouse))
+            parent = node.id;
+    std::vector<ViewId> changed; // not those that come along with their parent
+    for (const ViewId id : drag_.selected)
+        if (const auto it = before.nodes.find(id); it != before.nodes.end())
+            if (const ViewId old = it->second.parent; old != parent && !moved.contains(old))
+                changed.push_back(id);
+    if (changed.empty())
+        return;
+    f.change("edit.move", kMergeKey, [&](Transaction& tx) {
+        bool any = false;
+        for (const ViewId id : changed)
+            any |= f.input.type.reparent(tx, f.diagram, id, parent);
+        return any;
+    });
+}
+
+void Canvas::acceptDrop(Frame& f) {
+    if (!ImGui::BeginDragDropTarget())
+        return;
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kElementPayload);
+        payload && payload->DataSize == static_cast<int>(sizeof(ElementId))) {
+        ElementId element;
+        std::memcpy(&element, payload->Data, sizeof element);
+        ViewId created;
+        f.input.stack.breakMerge();
+        f.change("canvas.edit.show_element", "", [&](Transaction& tx) {
+            created = f.input.type.dropElement(tx, f.diagram, element, snapToGrid(f.mouse, grid(f)));
+            if (created)
+                refitNodes(tx, f.diagram, f.input.type, f.measurer);
+            return static_cast<bool>(created);
+        });
+        if (created)
+            f.select({created});
+    }
+    ImGui::EndDragDropTarget();
+}
+
 void Canvas::createNode(Frame& f) {
     ViewId parent;
     for (const SceneNode& node : f.scene.nodes) // the innermost container comes last
@@ -525,6 +594,8 @@ void Canvas::createNode(Frame& f) {
     f.input.stack.breakMerge();
     f.change("canvas.edit.create_node", "", [&](Transaction& tx) {
         created = f.input.type.createNode(tx, f.diagram, f.tool->id, position, parent);
+        if (created)
+            refitNodes(tx, f.diagram, f.input.type, f.measurer);
         return static_cast<bool>(created);
     });
     if (created) {
@@ -534,11 +605,11 @@ void Canvas::createNode(Frame& f) {
 }
 
 void Canvas::finishConnect(Frame& f) {
-    if (drag_.allowed && drag_.hovered && f.tool) {
+    if (drag_.allowed && f.tool) {
         ViewId created;
         f.input.stack.breakMerge();
         f.change("canvas.edit.create_edge", "", [&](Transaction& tx) {
-            created = f.input.type.createEdge(tx, f.diagram, f.tool->id, drag_.view, drag_.hovered);
+            created = f.input.type.createEdge(tx, f.diagram, request(f));
             if (!created)
                 return false;
             const Diagram& d = f.view();
@@ -628,6 +699,29 @@ void Canvas::contextMenu(Frame& f) {
             }
             ImGui::Separator();
         }
+    }
+    if (f.selected.size() == 1) {
+        const ViewId only = *f.selected.begin();
+        const std::vector<MenuAction> actions = f.input.type.menuActions(f.input.project, f.view(), only);
+        const MenuAction* chosen = nullptr;
+        for (const MenuAction& action : actions)
+            if (ImGui::MenuItem(tr(action.labelKey), nullptr, action.checked, action.enabled))
+                chosen = &action;
+        if (!actions.empty())
+            ImGui::Separator();
+        if (chosen) {
+            f.input.stack.breakMerge();
+            f.change(chosen->labelKey.c_str(), "", [&](Transaction& tx) {
+                if (!chosen->apply(tx))
+                    return false;
+                refitNodes(tx, f.diagram, f.input.type, f.measurer);
+                return true;
+            });
+        }
+    }
+    if (f.input.menu) {
+        f.input.menu();
+        ImGui::Separator();
     }
     if (ImGui::MenuItem(tr("canvas.menu.zoom_to_fit")))
         zoomToFit();
@@ -771,9 +865,7 @@ void Canvas::drawOverlay(Frame& f, ImGuiPainter& painter) const {
     EdgeShape shape;
     if (connecting) {
         const SceneNode* source = f.scene.node(drag_.view);
-        if (!source)
-            return;
-        shape.source = source->outline;
+        shape.source = source ? source->outline : NodeOutline{{drag_.press, {}}, NodeShape::Rectangle};
         shape.target = loose;
         shape.selfLoop = drag_.allowed && drag_.hovered == drag_.view;
         if (drag_.hovered == drag_.view && !drag_.left)

@@ -13,6 +13,9 @@ namespace kuml {
 
 enum class Command : std::uint8_t {
     NewProject, Open, Save, SaveAs, ImportXmi, ExportXmi, Settings, Quit, Undo, Redo,
+    Delete,     // the selected elements, from the model and all diagrams
+    RemoveView, // only from this diagram
+    FitToContent, Arrange, ZoomToFit,
 };
 
 // False for commands that make no sense now or whose function does not exist yet.
@@ -20,6 +23,7 @@ bool isAvailable(const AppContext& context, Command command);
 
 // Draws the entry with its translated name and shortcut; true if it was chosen.
 bool commandMenuItem(const AppContext& context, Command command);
+bool commandButton(const AppContext& context, Command command);
 
 // The command whose shortcut was pressed. Call once per frame. Nothing is
 // reported during a drag, while a text field is edited (it has its own undo)

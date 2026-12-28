@@ -10,7 +10,9 @@
 #include <doctest/doctest.h>
 #include <imgui.h>
 
+#include <cmath>
 #include <filesystem>
+#include <functional>
 #include <ostream>
 
 namespace kuml {
@@ -348,7 +350,7 @@ TEST_CASE_FIXTURE(Fixture, "tools create nodes, nested nodes and lines") {
     CHECK(bounds(package).pos == Vec2{100, 400});
 
     tool = "demo.class";
-    click({150, 450});
+    click({150, 480}); // below the header
     const ViewId inner = *selection.views.begin();
     CHECK(view().nodes.at(inner).parent == package);
 
@@ -356,11 +358,11 @@ TEST_CASE_FIXTURE(Fixture, "tools create nodes, nested nodes and lines") {
     tool.clear();
     drag({110, 550}, {160, 550});
     CHECK(bounds(package).pos == Vec2{150, 400});
-    CHECK(bounds(inner).pos == Vec2{200, 450});
+    CHECK(bounds(inner).pos == Vec2{200, 480});
 
     events = {};
     tool = "demo.generalization";
-    drag({250, 470}, {400, 250});
+    drag({250, 500}, {400, 250});
     CHECK(events.toolFinished);
     const EdgeView created = view().edges.at(*selection.views.begin());
     CHECK(created.source == inner);
@@ -369,7 +371,7 @@ TEST_CASE_FIXTURE(Fixture, "tools create nodes, nested nodes and lines") {
     // canConnect allows only one superclass and never a package.
     events = {};
     const std::size_t count = view().edges.size();
-    drag({250, 470}, {100, 100});
+    drag({250, 500}, {100, 100});
     drag({100, 100}, {160, 550});
     CHECK(view().edges.size() == count);
     CHECK_FALSE(events.toolFinished);
@@ -503,4 +505,153 @@ TEST_CASE_FIXTURE(Fixture, "text is measured independently of zoom and current f
     setCanvasFonts({canvasFont(FontStyle::Regular), nullptr, nullptr, nullptr});
     CHECK(measurer.measure("Árvíztűrő", FontStyle::BoldItalic) == normal);
     ImGui::EndFrame();
+}
+
+namespace {
+
+// Uses every hook that the demo type leaves at its default.
+class HookedType : public DemoDiagramType {
+public:
+    std::vector<Tool> tools() const override {
+        std::vector<Tool> tools = DemoDiagramType::tools();
+        for (Tool& tool : tools)
+            tool.looseEnds = tool.id == "demo.association";
+        return tools;
+    }
+    bool canConnect(const Project& project, const Diagram& diagram, const EdgeRequest& request) const override {
+        CHECK((request.source || request.target));
+        return (!request.source || !request.target) || DemoDiagramType::canConnect(project, diagram, request);
+    }
+    ViewId createEdge(Transaction& tx, DiagramId diagram, const EdgeRequest& request) const override {
+        last = request;
+        if (request.source && request.target)
+            return DemoDiagramType::createEdge(tx, diagram, request);
+        return tx.addEdge(diagram, {}, request.source, request.target).id;
+    }
+    bool reparent(Transaction& tx, DiagramId diagram, ViewId node, ViewId parent) const override {
+        const auto& nodes = tx.project().get(diagram).nodes;
+        tx.move(nodes.at(node).element, parent ? nodes.at(parent).element : tx.project().root());
+        tx.edit(diagram).nodes.at(node).parent = parent;
+        return true;
+    }
+    ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element, Vec2 position) const override {
+        return tx.addNode(diagram, element, {position, {100, 60}}).id;
+    }
+    mutable EdgeRequest last;
+};
+
+struct HookFixture : Fixture {
+    HookedType hooked;
+    void hookedFrame(const std::function<void()>& before = {}) {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({1000, 700});
+        ImGui::Begin("test", nullptr, ImGuiWindowFlags_NoDecoration);
+        if (before)
+            before();
+        canvas.draw(diagram, {project, stack, selection, hooked, colors, tool});
+        ImGui::End();
+        ImGuiSession::render();
+    }
+    void mouse(Vec2 world) {
+        const Vec2 p = canvas.viewport().toScreen(world);
+        ImGui::GetIO().AddMousePosEvent(p.x, p.y);
+        hookedFrame();
+    }
+    void press(bool down) {
+        ImGui::GetIO().AddMouseButtonEvent(0, down);
+        hookedFrame();
+    }
+    void hookedDrag(Vec2 from, Vec2 to) {
+        mouse(from);
+        press(true);
+        mouse((from + to) * 0.5f);
+        mouse(to);
+        press(false);
+    }
+};
+
+} // namespace
+
+TEST_CASE_FIXTURE(HookFixture, "a tool with loose ends may start or end at an empty place") {
+    tool = "demo.association";
+    const std::size_t count = view().edges.size();
+    SUBCASE("lost") {
+        hookedDrag({100, 100}, {120, 500});
+        CHECK(hooked.last.source == customer);
+        CHECK_FALSE(hooked.last.target);
+    }
+    SUBCASE("found") {
+        hookedDrag({120, 500}, {100, 100});
+        CHECK_FALSE(hooked.last.source);
+        CHECK(hooked.last.target == customer);
+        CHECK(hooked.last.from.y == doctest::Approx(500));
+        CHECK(hooked.last.to.y == doctest::Approx(100));
+    }
+    CHECK(view().edges.size() == count + 1);
+}
+
+TEST_CASE_FIXTURE(HookFixture, "a line never has two loose ends") {
+    tool = "demo.association";
+    hookedDrag({120, 500}, {300, 560});
+    CHECK(project == original);
+}
+
+TEST_CASE_FIXTURE(HookFixture, "a node dropped into a container changes its parent in the same undo step") {
+    tool = "demo.package";
+    mouse({60, 400});
+    press(true);
+    press(false);
+    tool.clear();
+    const ViewId package = *selection.views.begin();
+    REQUIRE(package != customer);
+    const Project before = project;
+    const Vec2 inside = bounds(package).center();
+    hookedDrag({100, 100}, inside);
+    CHECK(view().nodes.at(customer).parent == package);
+    CHECK(project.get(view().nodes.at(customer).element).owner == view().nodes.at(package).element);
+    stack.undo(project);
+    CHECK(project == before);
+}
+
+TEST_CASE_FIXTURE(HookFixture, "an element dragged from elsewhere appears where it is dropped") {
+    const ElementId element = view().nodes.at(customer).element;
+    const std::size_t count = view().nodes.size();
+    const auto source = [&] {
+        ImGui::SetCursorScreenPos({5, 5});
+        ImGui::Button("source", {40, 20});
+        if (ImGui::BeginDragDropSource()) {
+            ImGui::SetDragDropPayload(kElementPayload, &element, sizeof element);
+            ImGui::EndDragDropSource();
+        }
+    };
+    const auto step = [&](float x, float y) {
+        ImGui::GetIO().AddMousePosEvent(x, y);
+        hookedFrame(source);
+        hookedFrame(source);
+    };
+    step(20, 15);
+    ImGui::GetIO().AddMouseButtonEvent(0, true);
+    step(20, 15);
+    step(100, 300);
+    step(400, 500);
+    ImGui::GetIO().AddMouseButtonEvent(0, false);
+    step(400, 500);
+    REQUIRE(view().nodes.size() == count + 1);
+    const ViewId created = *selection.views.begin();
+    CHECK(view().nodes.at(created).element == element);
+    CHECK(std::abs(bounds(created).pos.y - canvas.viewport().toWorld({400, 500}).y) <= 5.0f);
+    stack.undo(project);
+    CHECK(project == original);
+}
+
+TEST_CASE_FIXTURE(Fixture, "reveal moves the view only when needed") {
+    const Vec2 start = canvas.viewport().scroll;
+    canvas.reveal({customer});
+    frame();
+    CHECK(canvas.viewport().scroll == start);
+    canvas.viewport().scroll = {5000, 5000};
+    canvas.reveal({customer});
+    frame();
+    CHECK(canvas.visibleArea().contains(bounds(customer).center()));
 }

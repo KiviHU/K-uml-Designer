@@ -242,4 +242,11 @@ bool Transaction::commit(CommandStack& stack, std::string labelKey, std::string 
     return true;
 }
 
+std::set<ElementId> Transaction::touchedElements() const {
+    std::set<ElementId> ids;
+    for (const auto& [id, change] : edit_.elements_)
+        ids.insert(id);
+    return ids;
+}
+
 } // namespace kuml

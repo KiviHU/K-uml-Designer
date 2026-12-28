@@ -25,5 +25,22 @@
   "unsaved.question": "“{project}” has unsaved changes. If you continue without saving, they are lost.",
   "unsaved.save": "Save",
   "unsaved.discard": "Don’t save",
-  "unsaved.cancel": "Cancel"
+  "unsaved.cancel": "Cancel",
+  "file_type": "K-uml project",
+  "file_dialog.waiting": "Choose a file in the dialog that has opened.",
+  "menu.edit.delete": "Delete",
+  "menu.edit.remove_view": "Remove from diagram",
+  "menu.diagram": "Diagram",
+  "menu.diagram.new": "New diagram",
+  "menu.diagram.delete": "Delete diagram",
+  "menu.diagram.fit": "Fit to content",
+  "menu.diagram.arrange": "Arrange",
+  "key.delete": "Delete",
+  "edit.create_diagram": "Create diagram",
+  "error.title": "Error",
+  "error.close": "Close",
+  "error.open": "“{file}” could not be opened.",
+  "error.save": "“{file}” could not be saved.",
+  "error.exists": "“{file}” already exists and was not replaced. Choose another name, or select the existing file to replace it.",
+  "error.dialog": "The file dialog could not be opened."
 }

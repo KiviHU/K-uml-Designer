@@ -1,12 +1,15 @@
 #include "i18n/translator.h"
+#include "ui/panels/edit_actions.h"
 #include "ui/panels/panel.h"
 #include "ui/panels/selecting.h"
 #include "ui/theme/theme.h"
 
 #include <imgui.h>
 
+#include <functional>
 #include <map>
 #include <set>
+#include <utility>
 #include <vector>
 
 namespace kuml {
@@ -40,6 +43,9 @@ public:
         if (ImGui::BeginChild("tree", {0, 0}, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar))
             drawElement(context, project.get(project.root()));
         ImGui::EndChild();
+        // Not while the tree is being drawn, as it would change below our feet.
+        if (const auto action = std::exchange(action_, nullptr))
+            action();
     }
 
 private:
@@ -70,6 +76,20 @@ private:
             selectElement(context, element.id);
             shown_ = element.id; // already in view
         }
+        if (ImGui::BeginPopupContextItem()) {
+            if (ImGui::IsWindowAppearing()) {
+                selectElement(context, element.id);
+                shown_ = element.id;
+            }
+            if (ImGui::BeginMenu(tr("app.menu.diagram.new"))) {
+                if (const auto kind = diagramKindMenu())
+                    action_ = [&context, kind = *kind, id = element.id] { createDiagram(context, kind, id); };
+                ImGui::EndMenu();
+            }
+            if (ImGui::MenuItem(tr("app.menu.edit.delete"), nullptr, false, !isRoot))
+                action_ = [&context, id = element.id] { deleteElement(context, id); };
+            ImGui::EndPopup();
+        }
         if (!isRoot && ImGui::BeginDragDropSource()) {
             ImGui::SetDragDropPayload(kElementPayload, &element.id, sizeof(ElementId));
             ImGui::TextUnformatted((name.empty() ? type : name).c_str());
@@ -94,7 +114,7 @@ private:
     }
 
     // The active diagram is bold.
-    static void drawDiagram(AppContext& context, const Diagram& diagram) {
+    void drawDiagram(AppContext& context, const Diagram& diagram) {
         constexpr ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen |
                                              ImGuiTreeNodeFlags_SpanAvailWidth |
                                              ImGuiTreeNodeFlags_DrawLinesToNodes;
@@ -106,12 +126,18 @@ private:
         ImGui::PopFont();
         if (ImGui::IsItemClicked())
             selectDiagram(context, diagram.id);
+        if (ImGui::BeginPopupContextItem()) {
+            if (ImGui::MenuItem(tr("app.menu.diagram.delete")))
+                action_ = [&context, id = diagram.id] { deleteDiagram(context, id); };
+            ImGui::EndPopup();
+        }
         if (!diagram.name.empty()) {
             ImGui::SameLine();
             ImGui::TextDisabled("%s", type.c_str());
         }
     }
 
+    std::function<void()> action_; // chosen from a context menu
     ElementId shown_;    // the selection this panel has already reacted to
     ElementId scrollTo_; // only in the current frame, like the following
     std::set<ElementId> reveal_;

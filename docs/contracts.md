@@ -11,17 +11,24 @@ Ez a dokumentum az agenteknek szól. A részleteket a fejlécek megjegyzései í
 | `core/project.h` | a teljes projekt | kész | F0 |
 | `core/command/transaction.h` | módosítás, undo, redo | kész | F0 |
 | `core/sample.h` | mintaprojekt mind az öt diagrammal | kész | F0 |
-| `core/query/query.h` | elérhető függvények, használatok, UML-szöveg | csak deklaráció | A |
+| `core/query/query.h` | elérhető függvények, használatok, UML-szöveg | kész | A |
+| `core/query/hierarchy.h` | öröklés pillanatképe, sok osztályt bejáró szabályokhoz | kész | A |
+| `core/model/fields.h` | az elemek mezőinek és hivatkozásainak bejárása | kész | A |
+| `core/command/model_edits.h` | összetett módosítások: törlés, lifeline osztálya, asszociáció, új diagram | kész | A |
 | `i18n/translator.h` | nyelvek | kész | F0 |
-| `io/kuml/kuml_file.h` | `.kuml` | csak deklaráció | A |
+| `io/kuml/kuml_file.h` | `.kuml` | kész | A |
 | `io/xmi/xmi_file.h` | XMI | csak deklaráció | D, O |
-| `layout/layout.h` | méretezés, elrendezés | csak deklaráció | E |
+| `layout/layout.h` | méretezés, szöveg helye, elrendezés | kész | E |
 | `layout/text_measurer.h`, `node_content.h` | szövegmérés, csomópont tartalma | kész | F0 |
-| `validate/rule.h` | szabály, regisztráció; a `validate()` csak deklaráció | részben | E |
-| `canvas/canvas.h`, `painter.h` | rajzterület, rajzolófelület | csak deklaráció | B |
+| `validate/rule.h` | szabály, regisztráció, `validate()` | kész | E |
+| `canvas/canvas.h`, `painter.h` | rajzterület, rajzolófelület | kész | B |
+| `canvas/node_bounds.h` | csomópontok átméretezése a vonalaikkal együtt | kész | – |
 | `canvas/diagram_type.h` | a diagramtípusok közös felülete | kész | G–K valósítja meg |
-| `ui/panels/panel.h` | panelek; a tartalmuk helykitöltő | részben | C, L |
-| `ui/settings/settings.h`, `ui/theme/theme.h` | beállítások, téma | egyszerű változat | C |
+| `ui/app_context.h` | a panelek közös állapota | kész | – |
+| `ui/document.h` | megnyitás, mentés, projektváltás | kész | – |
+| `ui/panels/commands.h`, `edit_actions.h` | a menü parancsai és amit tesznek | kész, az XMI kivételével | D |
+| `ui/panels/panel.h` | panelek; a Properties még helykitöltő | részben | L |
+| `ui/settings/settings.h`, `ui/theme/theme.h` | beállítások, téma | kész | C |
 | `ui/dialogs/properties_dialog.h` | felugró szerkesztő | üres | L |
 
 A „csak deklaráció” jelentése: használható a típusa, de meghívva **linkelési hibát** ad, amíg a feladat el nem készül. Ez szándékos, hogy senki ne építsen csendben üres eredményre.
@@ -40,7 +47,8 @@ tx.commit(stack, "edit.create");
 - `commit()` nélkül a destruktor mindent visszavon.
 - A `tx.edit(id)` elemén az `id`, `kind`, `owner` és `children` nem írható; ezekre a `create`, `move` és `eraseSubtree` való.
 - Húzás közben képkockánként egy tranzakció, azonos `mergeKey`-jel. Az egér felengedésekor `stack.breakMerge()`.
-- Az `eraseSubtree` csak az elemet és gyerekeit törli. A rá mutató hivatkozásokat és nézeteket a hívónak kell rendeznie; ehhez az A feladat ad közös függvényt.
+- Az `eraseSubtree` csak az elemet és gyerekeit törli. Rendes törléshez az `eraseElements()` való, amely a hivatkozásokat és a nézeteket is rendezi.
+- Ami szöveget változtathat, az a `commit()` előtt hívja meg a `refitNodes(tx, context.diagramTypes, ImGuiTextMeasurer())` függvényt. Így az automatikus méretű csomópontok ugyanabban az undo-lépésben igazodnak.
 - Változás észleléséhez a `stack.revision()` értékét kell figyelni.
 
 ## Modell
@@ -59,6 +67,28 @@ tx.commit(stack, "edit.create");
 - Az `EdgeView::bends` csak a közbülső sarkokat tartalmazza; a végpontokat a vászon számolja az elem szélére.
 - Az `EdgeView::labels` csak azokat a címkéket tartalmazza, amelyeket a felhasználó elmozdított.
 
+## Diagramtípus (G–K)
+
+A `DiagramType` kötelező függvényein felül:
+
+- **Méret:** a `describe()` `minSize` mezője egyben az új elem kezdő mérete, mert a vászon létrehozás után a tartalomhoz igazítja. Konténer magától csak nő, ezért a `createNode()` adhat neki nagyobb kezdő méretet.
+- **Vonal létrehozása:** a `canConnect()` és a `createEdge()` `EdgeRequest`-et kap, benne a két csomóponttal és az egér két helyével.
+- **Laza vég:** a `Tool::looseEnds` eszközzel a vonal üres helyen is kezdődhet vagy végződhet (talált és elveszett üzenet). Ilyen vonal csak akkor látszik, ha a `fixedRoute()` megadja az útját.
+- **Vonal átkötése:** a `canReconnect()` és a `reconnect()` alapváltozata minden kapcsolatot kezel; csak eltérő viselkedéshez kell felülírni.
+- **Áthelyezés másik konténerbe:** `reparent()`. Alapból nem történik semmi.
+- **Áthúzás a modellfából:** `dropElement()`. Üres id azt jelenti: itt nem jeleníthető meg.
+- **Helyi menü:** `menuActions()`, egyetlen kijelölt elemhez.
+- **Sorrend és idő:** a `normalize()` minden vászonbeli módosítás commitja előtt lefut.
+- Saját elem nélküli vonal (például megjegyzés horgonya) `EdgeView::element` mezője üres. A Delete ilyenkor csak a vonal nézetét törli.
+
+Egy diagramhoz kötött hibánál a szabály a `Diagnostic::diagram` és `views` mezőt is kitölti; kattintásra a program oda ugrik.
+
+## Properties (L)
+
+- A `context.openProperties` jelzi a dupla kattintást; a `drawPropertiesDialog()` üríti ki.
+- Ha nincs kijelölt elem, a panel az aktív diagram nevét szerkessze, mert átnevezni máshol nem lehet.
+- Hibaüzenet: `context.error` (lefordított mondat) és `context.errorDetail`.
+
 ## Feliratok
 
 - Kódba írt felirat nincs, csak `tr("modul.kulcs")`.
@@ -76,6 +106,7 @@ tx.commit(stack, "edit.create");
 - A `<típus>` értéke: `class`, `usecase`, `state`, `activity`, `sequence`.
 - A változó részek nevesített helyőrzők: `tr("rule_class.CLS-01.message", {{"class", name}})`.
 - ImGui ablak neve mindig `windowName("azonosító")`, vagy `Felirat###azonosito`.
+- Nyíl (`→`) nincs a beépített betűtípusban, ezért feliratba nem kerülhet.
 - A közös kulcsokat (`edit.json`, `element.json`, `diagram.json`) az F0 hozta létre; bővítésük a koordinátoré.
 
 ## Új fájl, új típus, új szabály
@@ -91,5 +122,6 @@ cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ```
 
 - Beadás előtt ugyanez az `asan` presettel is.
+- Projekt megnyitása: `k-uml-designer fajl.kuml`.
 - Képernyőkép: `k-uml-designer --sample --lang hu --screenshot kep.bmp`. Ilyenkor a program nem olvassa és nem írja a felhasználó mentett elrendezését.
 - Párhuzamos munkánál a `KUML_DEPS_DIR` környezeti változó mutasson egy közös mappára, benne az `imgui`, `pugixml`, `json`, `doctest` és `nfd` kicsomagolt forrásával. Ezt senki nem módosíthatja.

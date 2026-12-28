@@ -16,5 +16,7 @@
   "problems.severity": "Severity",
   "problems.message": "Message",
   "problems.element": "Element",
-  "problems.rule": "Rule"
+  "problems.rule": "Rule",
+  "diagram.create": "No diagram is open. Choose one in the Model Explorer or create a new one:",
+  "diagram.no_type": "This kind of diagram cannot be drawn yet."
 }

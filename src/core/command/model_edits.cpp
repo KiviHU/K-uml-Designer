@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <concepts>
+#include <optional>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -307,6 +308,38 @@ ElementId createAssociation(Transaction& tx, ElementId owner, ElementId first, E
     const ElementId secondEnd = end(second);
     tx.edit(association).as<AssociationData>().memberEnds = {firstEnd, secondEnd};
     return association;
+}
+
+DiagramId createDiagramFor(Transaction& tx, DiagramKind kind, ElementId place, const std::string& name) {
+    const Project& project = tx.project();
+    const auto nearest = [&](auto&& matches) {
+        for (const Element* e = project.find(place); e; e = project.find(e->owner))
+            if (matches(e->kind))
+                return e->id;
+        return ElementId{};
+    };
+    std::optional<ElementKind> behavior;
+    switch (kind) {
+    case DiagramKind::Class: case DiagramKind::UseCase: break;
+    case DiagramKind::StateMachine: behavior = ElementKind::StateMachine; break;
+    case DiagramKind::Activity: behavior = ElementKind::Activity; break;
+    case DiagramKind::Sequence: behavior = ElementKind::Interaction; break;
+    }
+    ElementId context;
+    if (!behavior) {
+        context = nearest([](ElementKind k) { return k == ElementKind::Package; });
+    } else if (context = nearest([&](ElementKind k) { return k == *behavior; }); !context) {
+        const ElementId owner =
+            nearest([](ElementKind k) { return k == ElementKind::Package || k == ElementKind::Class; });
+        const bool ofClass = owner && project.get(owner).kind == ElementKind::Class;
+        Element& created = tx.create(*behavior, owner ? owner : project.root(), name);
+        if (ofClass)
+            created.as<BehaviorData>().context = owner;
+        context = created.id;
+        if (kind == DiagramKind::StateMachine)
+            tx.create(ElementKind::Region, context); // a state machine needs at least one
+    }
+    return tx.createDiagram(kind, context ? context : project.root(), name).id;
 }
 
 } // namespace kuml

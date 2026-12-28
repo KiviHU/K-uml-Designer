@@ -72,10 +72,10 @@ TEST_CASE("shortcuts report their command only when it is available") {
     CHECK(f.press(kCtrl | ImGuiKey_Y) == Command::Redo);
     CHECK(f.press(kCtrlShift | ImGuiKey_Z) == Command::Redo);
     CHECK(f.press(ImGuiKey_Z) == std::nullopt);
-    // Until loading and saving exist.
-    CHECK(f.press(kCtrl | ImGuiKey_S) == std::nullopt);
-    CHECK(f.press(kCtrlShift | ImGuiKey_S) == std::nullopt);
-    CHECK(f.press(kCtrl | ImGuiKey_O) == std::nullopt);
+    CHECK(f.press(kCtrl | ImGuiKey_S) == Command::Save);
+    CHECK(f.press(kCtrlShift | ImGuiKey_S) == Command::SaveAs);
+    CHECK(f.press(kCtrl | ImGuiKey_O) == Command::Open);
+    CHECK(f.press(ImGuiKey_Delete) == std::nullopt); // nothing is selected
 }
 
 TEST_CASE("shortcuts are silent while a text field is edited or a popup is open") {
@@ -94,8 +94,10 @@ TEST_CASE("the menu shows the shortcuts with translated key names") {
     CHECK(shortcutText(Command::Undo) == "Ctrl+Z");
     CHECK(shortcutText(Command::Redo) == "Ctrl+Y");
     CHECK(shortcutText(Command::Quit).empty());
+    CHECK(shortcutText(Command::RemoveView) == "Shift+Delete");
     translator().setLanguage("de");
     CHECK(shortcutText(Command::SaveAs) == "Strg+Umschalt+S");
+    CHECK(shortcutText(Command::Delete) == "Entf");
 }
 
 TEST_CASE("the window title shows the project and unsaved changes") {

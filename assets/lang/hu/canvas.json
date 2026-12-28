@@ -14,5 +14,8 @@
   "menu.zoom_to_fit": "Teljes diagram megjelenítése",
   "menu.zoom_100": "Nagyítás 100%-ra",
   "menu.show_grid": "Rács megjelenítése",
-  "menu.snap_to_grid": "Rácshoz igazítás"
+  "menu.snap_to_grid": "Rácshoz igazítás",
+  "edit.show_element": "Megjelenítés a diagramon",
+  "edit.fit": "Méretezés a tartalomhoz",
+  "edit.arrange": "Elrendezés"
 }

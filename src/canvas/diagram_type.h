@@ -6,6 +6,7 @@
 #include "layout/node_content.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,6 +20,28 @@ struct Tool {
     std::string id;       // "class.interface"; also the icon name
     std::string labelKey; // i18n key
     bool isEdge = false;
+    // The line may start or end at an empty place, like a found or lost message.
+    // canConnect() then also gets requests with one empty end, never with two.
+    bool looseEnds = false;
+};
+
+// A line the user is about to draw.
+struct EdgeRequest {
+    std::string toolId;
+    ViewId source; // empty: a loose end
+    ViewId target;
+    Vec2 from; // where the mouse was pressed
+    Vec2 to;   // where it is now
+};
+
+enum class EdgeSide : std::uint8_t { Source, Target };
+
+// An extra entry of the context menu.
+struct MenuAction {
+    std::string labelKey; // also the name of the undo step
+    std::function<bool(Transaction&)> apply; // false: nothing was changed
+    bool enabled = true;
+    bool checked = false;
 };
 
 enum class EdgeEnd : std::uint8_t {
@@ -60,13 +83,23 @@ public:
     virtual ViewId createNode(Transaction& tx, DiagramId diagram, const std::string& toolId,
                               Vec2 position, ViewId parent) const = 0;
     // Called while dragging, so impossible lines are never created.
-    virtual bool canConnect(const Project& project, const Diagram& diagram, const std::string& toolId,
-                            ViewId source, ViewId target) const = 0;
-    virtual ViewId createEdge(Transaction& tx, DiagramId diagram, const std::string& toolId,
-                              ViewId source, ViewId target) const = 0;
+    virtual bool canConnect(const Project& project, const Diagram& diagram, const EdgeRequest& request) const = 0;
+    virtual ViewId createEdge(Transaction& tx, DiagramId diagram, const EdgeRequest& request) const = 0;
+    // Moving one end of a line to another node. The default tries out whether a
+    // tool could draw the same kind of line there, and handles every kind of
+    // relationship; see canvas/reconnect.h. The project must end up unchanged
+    // after canReconnect(). reconnect() returns false if it changed nothing.
+    virtual bool canReconnect(Project& project, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const;
+    virtual bool reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const;
+    // A node was dropped inside another container, or outside of all (empty
+    // parent). Changes the owner in the model and NodeView::parent, if that makes
+    // sense here. Returns false, and changes nothing, to leave it where it belongs.
+    virtual bool reparent(Transaction&, DiagramId, ViewId /*node*/, ViewId /*parent*/) const { return false; }
     // An element dragged from the Model Explorer. Empty if it cannot be shown here.
     virtual ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element,
                                Vec2 position) const = 0;
+    // Offered in the context menu when only this node or edge is selected.
+    virtual std::vector<MenuAction> menuActions(const Project&, const Diagram&, ViewId) const { return {}; }
     // Called before the commit of every change made on the canvas, for diagrams
     // whose positions carry meaning (the time order of a sequence diagram).
     virtual void normalize(Transaction&, DiagramId) const {}

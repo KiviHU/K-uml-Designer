@@ -1,5 +1,6 @@
 #pragma once
 
+#include "canvas/canvas.h"
 #include "canvas/diagram_type.h"
 #include "core/command/transaction.h"
 #include "core/project.h"
@@ -8,6 +9,7 @@
 #include "validate/rule.h"
 
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -23,8 +25,16 @@ struct AppContext {
     Settings settings;
     std::string systemLanguage = "en"; // used while settings.language is empty
     std::vector<Diagnostic> diagnostics; // of the latest validation
+    bool validateNow = true;             // without waiting for a pause in editing
     DiagramTypeRegistry diagramTypes;
     RuleRegistry rules;
+
+    std::vector<DiagramId> openDiagrams;  // tabs of the diagram panel, in order
+    std::map<DiagramId, Canvas> canvases; // each keeps its own zoom and position
+
+    // Set to show a message box: a translated sentence and a technical detail.
+    std::string error;
+    std::string errorDetail;
 
     ViewId openProperties; // set to open the properties dialog for a view
 };

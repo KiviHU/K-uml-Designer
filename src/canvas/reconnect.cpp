@@ -100,9 +100,12 @@ bool canReconnect(Project& project, const DiagramType& type, DiagramId diagram, 
         Transaction trial(project); // never committed
         trial.edit(diagram).edges.erase(edge);
         trial.eraseSubtree(view.element);
-        if (!type.canConnect(project, project.get(diagram), tool.id, source, target))
+        const auto& nodes = project.get(diagram).nodes;
+        const EdgeRequest request{tool.id, source, target, nodes.at(source).bounds.center(),
+                                  nodes.at(target).bounds.center()};
+        if (!type.canConnect(project, project.get(diagram), request))
             continue;
-        const ViewId created = type.createEdge(trial, diagram, tool.id, source, target);
+        const ViewId created = type.createEdge(trial, diagram, request);
         const auto& edges = project.get(diagram).edges;
         const auto createdIt = edges.find(created);
         if (createdIt == edges.end())
@@ -112,6 +115,14 @@ bool canReconnect(Project& project, const DiagramType& type, DiagramId diagram, 
             return true;
     }
     return false;
+}
+
+bool DiagramType::canReconnect(Project& project, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const {
+    return kuml::canReconnect(project, *this, diagram, edge, side, node);
+}
+
+bool DiagramType::reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const {
+    return kuml::reconnect(tx, diagram, edge, side, node);
 }
 
 } // namespace kuml

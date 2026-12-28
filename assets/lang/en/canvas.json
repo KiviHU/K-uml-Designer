@@ -14,5 +14,8 @@
   "menu.zoom_to_fit": "Zoom to fit",
   "menu.zoom_100": "Zoom to 100%",
   "menu.show_grid": "Show grid",
-  "menu.snap_to_grid": "Snap to grid"
+  "menu.snap_to_grid": "Snap to grid",
+  "edit.show_element": "Show on diagram",
+  "edit.fit": "Fit to content",
+  "edit.arrange": "Arrange"
 }

@@ -74,8 +74,14 @@ private:
         const bool clicked = ImGui::Selectable(severityName(problem.severity), selected,
                                                ImGuiSelectableFlags_SpanAllColumns, {0, height});
         ImGui::PopStyleColor();
-        if (clicked && element)
-            revealElement(context, culprit); // TODO(B): also scroll the canvas to it
+        if (clicked && context.project.find(problem.diagram)) {
+            selectDiagram(context, problem.diagram);
+            context.selection.element = element ? culprit : ElementId{};
+            context.selection.views = {problem.views.begin(), problem.views.end()};
+            context.canvases[problem.diagram].reveal(context.selection.views);
+        } else if (clicked && element) {
+            revealElement(context, culprit);
+        }
         ImGui::TableSetColumnIndex(1);
         ImGui::TextWrapped("%s", message.c_str());
         ImGui::TableSetColumnIndex(2);

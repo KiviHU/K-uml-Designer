@@ -18,8 +18,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <set>
 #include <string>
+#include <utility>
 
 namespace kuml {
 
@@ -32,14 +35,18 @@ struct CanvasInput {
     const DiagramType& type;
     const DiagramColors& colors;
     std::string activeTool; // empty: select and move
+    // More entries for the context menu, drawn while it is open. Must not change
+    // the project before draw() returns.
+    std::function<void()> menu;
 };
+
+// Dropping an element from elsewhere: the ImGui payload is one ElementId by value.
+inline constexpr const char* kElementPayload = "KUML_ELEMENT";
 
 struct CanvasEvents {
     ViewId doubleClicked; // opens the properties dialog
     bool toolFinished = false;
 };
-
-enum class GridStyle : std::uint8_t { Lines, Dots };
 
 struct CanvasOptions {
     bool showGrid = true;
@@ -57,6 +64,11 @@ public:
     CanvasOptions& options() { return options_; }
     // Shows the whole diagram; takes effect in the next draw().
     void zoomToFit() { fitRequested_ = true; }
+    // Moves the view so that these are visible; does nothing if they already are.
+    void reveal(std::set<ViewId> views) { reveal_ = std::move(views); }
+    // The part of the diagram shown by the latest draw().
+    Rect visibleArea() const { return {viewport_.scroll, size_ * (1.0f / viewport_.zoom)}; }
+    void centerOn(Vec2 world) { viewport_.scroll = world - visibleArea().size * 0.5f; }
 
 private:
     enum class Action : std::uint8_t { None, Pan, Frame, Move, Resize, EdgeHandle, FixedEdge, Label, Connect };
@@ -95,6 +107,10 @@ private:
     void begin(Frame& f, Action action, ViewId view);
     void updateTarget(Frame& f);
     void createNode(Frame& f);
+    void acceptDrop(Frame& f);
+    void reparentDropped(Frame& f);
+    void showRequested(const Frame& f);
+    EdgeRequest request(const Frame& f) const;
     void finishConnect(Frame& f);
     void contextMenu(Frame& f);
     void drawGrid(Frame& f) const;
@@ -110,6 +126,8 @@ private:
     DiagramId diagram_; // shown in the previous frame
     std::string tool_;  // active in the previous frame
     bool fitRequested_ = false;
+    std::set<ViewId> reveal_;
+    Vec2 size_; // in pixels
     std::optional<LabelRole> menuLabel_; // the label the context menu was opened on
 };
 

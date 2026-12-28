@@ -3,6 +3,7 @@
 #include "core/geometry.h"
 #include "layout/text_measurer.h"
 
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -12,6 +13,8 @@ struct Color {
     float r = 0.0f, g = 0.0f, b = 0.0f, a = 1.0f;
     friend bool operator==(const Color&, const Color&) = default;
 };
+
+enum class GridStyle : std::uint8_t { Dots, Lines };
 
 // Colours of a diagram, provided by the active theme.
 struct DiagramColors {

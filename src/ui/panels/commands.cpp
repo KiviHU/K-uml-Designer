@@ -22,7 +22,7 @@ constexpr ImGuiKeyChord kCtrl = ImGuiMod_Ctrl;
 constexpr ImGuiKeyChord kCtrlShift = ImGuiMod_Ctrl | ImGuiMod_Shift;
 
 // In the order of Command.
-constexpr std::array<Entry, 10> kEntries{{
+constexpr std::array<Entry, 15> kEntries{{
     {Command::NewProject, "app.menu.file.new", kCtrl | ImGuiKey_N},
     {Command::Open, "app.menu.file.open", kCtrl | ImGuiKey_O},
     {Command::Save, "app.menu.file.save", kCtrl | ImGuiKey_S},
@@ -33,6 +33,11 @@ constexpr std::array<Entry, 10> kEntries{{
     {Command::Quit, "app.menu.file.quit"},
     {Command::Undo, "app.menu.edit.undo", kCtrl | ImGuiKey_Z, 0, true},
     {Command::Redo, "app.menu.edit.redo", kCtrl | ImGuiKey_Y, kCtrlShift | ImGuiKey_Z, true},
+    {Command::Delete, "app.menu.edit.delete", ImGuiKey_Delete},
+    {Command::RemoveView, "app.menu.edit.remove_view", ImGuiMod_Shift | ImGuiKey_Delete},
+    {Command::FitToContent, "app.menu.diagram.fit", kCtrlShift | ImGuiKey_F},
+    {Command::Arrange, "app.menu.diagram.arrange", kCtrl | ImGuiKey_L},
+    {Command::ZoomToFit, "canvas.menu.zoom_to_fit", kCtrl | ImGuiKey_0},
 }};
 
 const Entry& entry(Command command) { return kEntries[static_cast<std::size_t>(command)]; }
@@ -40,13 +45,20 @@ const Entry& entry(Command command) { return kEntries[static_cast<std::size_t>(c
 } // namespace
 
 bool isAvailable(const AppContext& context, Command command) {
+    const Diagram* diagram = context.project.find(context.selection.diagram);
     switch (command) {
     case Command::NewProject: case Command::Settings: case Command::Quit:
+    case Command::Open: case Command::Save: case Command::SaveAs:
         return true;
     case Command::Undo: return context.stack.canUndo();
     case Command::Redo: return context.stack.canRedo();
-    case Command::Open: case Command::Save: case Command::SaveAs: // TODO(A): loadKuml, saveKuml
-    case Command::ImportXmi: case Command::ExportXmi:             // TODO(D): io/xmi
+    case Command::Delete:
+        return (diagram && !context.selection.views.empty()) ||
+               (context.project.find(context.selection.element) && context.selection.element != context.project.root());
+    case Command::RemoveView: return diagram && !context.selection.views.empty();
+    case Command::FitToContent: case Command::Arrange: case Command::ZoomToFit:
+        return diagram && !diagram->nodes.empty() && context.diagramTypes.find(diagram->kind);
+    case Command::ImportXmi: case Command::ExportXmi: // TODO(D): io/xmi
         return false;
     }
     return false;
@@ -56,6 +68,15 @@ bool commandMenuItem(const AppContext& context, Command command) {
     const std::string shortcut = shortcutText(command);
     return ImGui::MenuItem(tr(entry(command).labelKey), shortcut.empty() ? nullptr : shortcut.c_str(), false,
                            isAvailable(context, command));
+}
+
+bool commandButton(const AppContext& context, Command command) {
+    ImGui::BeginDisabled(!isAvailable(context, command));
+    const bool pressed = ImGui::Button(tr(entry(command).labelKey));
+    ImGui::EndDisabled();
+    if (const std::string shortcut = shortcutText(command); !shortcut.empty())
+        ImGui::SetItemTooltip("%s", shortcut.c_str());
+    return pressed;
 }
 
 std::optional<Command> pressedShortcut(const AppContext& context) {
@@ -83,7 +104,8 @@ std::string shortcutText(Command command) {
         text += std::string(tr("app.key.ctrl")) + "+";
     if (chord & ImGuiMod_Shift)
         text += std::string(tr("app.key.shift")) + "+";
-    return text + ImGui::GetKeyName(static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_));
+    const auto key = static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_);
+    return text + (key == ImGuiKey_Delete ? tr("app.key.delete") : ImGui::GetKeyName(key));
 }
 
 std::string projectName(const AppContext& context) {

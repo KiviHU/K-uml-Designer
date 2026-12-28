@@ -4,6 +4,8 @@
 #include "diagrams/common/registry.h"
 #include "i18n/translator.h"
 #include "ui/dialogs/properties_dialog.h"
+#include "ui/document.h"
+#include "ui/panels/edit_actions.h"
 #include "ui/settings/settings_window.h"
 #include "ui/theme/widgets.h"
 
@@ -23,39 +25,98 @@ Application::Application(Settings settings, std::string systemLanguage) : panels
         panel->visible = !context_.settings.hiddenPanels.contains(panel->id());
 }
 
-void Application::openProject(Project project, std::filesystem::path file) {
-    context_.project = std::move(project);
-    context_.projectFile = std::move(file);
-    context_.stack.clear();
-    context_.selection = {};
-    context_.activeTool.clear();
-    context_.diagnostics.clear();
-    context_.openProperties = {};
+void Application::requestQuit() {
+    if (!fileDialog_.isOpen()) // it would stay behind
+        run(Command::Quit);
 }
 
 void Application::run(Command command) {
+    if (runEditCommand(context_, command))
+        return;
     switch (command) {
     case Command::NewProject:
+    case Command::Open:
     case Command::Quit:
         if (context_.stack.isModified())
             waiting_ = command;
         else
             discardAndRun(command);
         break;
+    case Command::Save:
+        if (context_.projectFile.empty())
+            askForFile(FileDialog::Mode::Save);
+        else
+            saved(saveDocument(context_, context_.projectFile));
+        break;
+    case Command::SaveAs: askForFile(FileDialog::Mode::Save); break;
     case Command::Settings: settingsOpen_ = true; break;
-    case Command::Undo: context_.stack.undo(context_.project); break;
-    case Command::Redo: context_.stack.redo(context_.project); break;
-    case Command::Open: case Command::Save: case Command::SaveAs: // TODO(A): file dialog, loadKuml, saveKuml
-    case Command::ImportXmi: case Command::ExportXmi:             // TODO(D): io/xmi
-        break; // see isAvailable()
+    default: break; // TODO(D): ImportXmi, ExportXmi; see isAvailable()
     }
 }
 
 void Application::discardAndRun(Command command) {
     if (command == Command::Quit)
         quit_ = true;
+    else if (command == Command::Open)
+        askForFile(FileDialog::Mode::Open);
     else
-        openProject(Project::create());
+        setProject(context_, Project::create());
+}
+
+void Application::askForFile(FileDialog::Mode mode) {
+    if (fileDialog_.isOpen())
+        return;
+    fileMode_ = mode;
+    const std::u8string folder = context_.projectFile.parent_path().u8string();
+    fileDialog_.open({mode, tr("app.file_type"), "kuml", {folder.begin(), folder.end()},
+                      projectName(context_) + ".kuml"});
+}
+
+void Application::fileChosen(const FileDialog::Result& result) {
+    if (!result.error.empty()) {
+        context_.error = tr("app.error.dialog");
+        context_.errorDetail = result.error;
+    }
+    if (fileMode_ == FileDialog::Mode::Open) {
+        if (result.file)
+            openDocument(context_, *result.file);
+        return;
+    }
+    if (!result.file) {
+        saved(false);
+        return;
+    }
+    const std::filesystem::path file = withKumlExtension(*result.file);
+    std::error_code ignored;
+    // The dialog asked about replacing the name the user typed, not this one.
+    if (file != *result.file && file != context_.projectFile && std::filesystem::exists(file, ignored)) {
+        const std::u8string name = file.filename().u8string();
+        context_.error = tr("app.error.exists", {{"file", std::string(name.begin(), name.end())}});
+        saved(false);
+        return;
+    }
+    saved(saveDocument(context_, file));
+}
+
+void Application::saved(bool success) {
+    const auto next = std::exchange(afterSave_, std::nullopt);
+    if (success && next)
+        discardAndRun(*next);
+}
+
+// Shortly after the last change, so that a drag is not slowed down.
+void Application::validateAfterChanges() {
+    constexpr double kPause = 0.3; // seconds
+    Validated now{context_.stack.revision(), context_.settings.rules};
+    if (now != latest_) {
+        latest_ = now;
+        latestSince_ = ImGui::GetTime();
+    }
+    if (!context_.validateNow && (now == validated_ || ImGui::GetTime() - latestSince_ < kPause))
+        return;
+    context_.diagnostics = validate(context_.project, context_.rules, context_.settings.rules);
+    context_.validateNow = false;
+    validated_ = std::move(now);
 }
 
 void Application::applySettings() {
@@ -72,13 +133,12 @@ void Application::applySettings() {
 void Application::drawFrame() {
     applySettings();
     // Undo, redo or loading may have removed the active diagram.
-    if (!context_.project.find(context_.selection.diagram)) {
+    if (context_.selection.diagram && !context_.project.find(context_.selection.diagram)) {
         const auto& diagrams = context_.project.diagrams();
         context_.selection.diagram = diagrams.empty() ? DiagramId{} : diagrams.begin()->first;
         context_.selection.views.clear();
     }
-    // TODO(E): when stack.revision() has changed and a short delay has passed:
-    // context_.diagnostics = validate(project, rules, settings.rules).
+    validateAfterChanges();
 
     drawMenu();
     if (const auto command = pressedShortcut(context_))
@@ -86,6 +146,8 @@ void Application::drawFrame() {
     drawPanels();
     drawSettingsWindow(context_, settingsOpen_);
     drawUnsavedDialog();
+    drawFileDialog();
+    drawError();
     drawPropertiesDialog(context_);
 }
 
@@ -142,6 +204,21 @@ void Application::drawMenu() {
     if (ImGui::BeginMenu(tr("app.menu.edit"))) {
         item(Command::Undo);
         item(Command::Redo);
+        ImGui::Separator();
+        item(Command::Delete);
+        item(Command::RemoveView);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu(tr("app.menu.diagram"))) {
+        if (ImGui::BeginMenu(tr("app.menu.diagram.new"))) {
+            if (const auto kind = diagramKindMenu())
+                createDiagram(context_, *kind, context_.selection.element);
+            ImGui::EndMenu();
+        }
+        ImGui::Separator();
+        item(Command::FitToContent);
+        item(Command::Arrange);
+        item(Command::ZoomToFit);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("app.menu.view"))) {
@@ -185,22 +262,63 @@ void Application::drawUnsavedDialog() {
 
     std::optional<Command> confirmed;
     bool close = ImGui::IsKeyPressed(ImGuiKey_Escape, false);
-    // TODO(A): save first, then discardAndRun(*waiting_).
-    ImGui::BeginDisabled(!isAvailable(context_, Command::Save));
-    accentButton(context_.settings, tr("app.unsaved.save"));
-    ImGui::EndDisabled();
+    const bool save = accentButton(context_.settings, tr("app.unsaved.save"));
     ImGui::SameLine();
     if (ImGui::Button(tr("app.unsaved.discard")))
         confirmed = waiting_;
     ImGui::SameLine();
     close |= ImGui::Button(tr("app.unsaved.cancel"));
-    if (confirmed || close) {
+    if (save)
+        afterSave_ = waiting_;
+    if (confirmed || save || close) {
         waiting_.reset();
         ImGui::CloseCurrentPopup();
     }
     ImGui::EndPopup();
     if (confirmed)
         discardAndRun(*confirmed);
+    if (save)
+        run(Command::Save);
+}
+
+// Keeps the project unchanged while the dialog of the system is open.
+void Application::drawFileDialog() {
+    const std::string title = std::string(tr("app.title")) + "###file_dialog";
+    if (fileDialog_.isOpen() && !ImGui::IsPopupOpen(title.c_str()))
+        ImGui::OpenPopup(title.c_str());
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+        return;
+    ImGui::TextUnformatted(tr("app.file_dialog.waiting"));
+    const std::optional<FileDialog::Result> result = fileDialog_.poll();
+    if (!fileDialog_.isOpen())
+        ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+    if (result)
+        fileChosen(*result);
+}
+
+void Application::drawError() {
+    const std::string title = std::string(tr("app.error.title")) + "###error";
+    if (!context_.error.empty() && !ImGui::IsPopupOpen(title.c_str()))
+        ImGui::OpenPopup(title.c_str());
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+        return;
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+    ImGui::TextUnformatted(context_.error.c_str());
+    if (!context_.errorDetail.empty())
+        ImGui::TextDisabled("%s", context_.errorDetail.c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    if (accentButton(context_.settings, tr("app.error.close")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+        context_.error.clear();
+        context_.errorDetail.clear();
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
 }
 
 } // namespace kuml

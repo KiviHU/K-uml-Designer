@@ -1,12 +1,15 @@
 #pragma once
 
+#include "app/file_dialog.h"
 #include "ui/app_context.h"
 #include "ui/panels/commands.h"
 #include "ui/panels/panel.h"
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kuml {
@@ -21,12 +24,10 @@ public:
     AppContext& context() { return context_; }
     void drawFrame();
 
-    // Shows another project without asking about unsaved changes.
-    void openProject(Project project, std::filesystem::path file = {});
     void run(Command command);
 
     // The user wants to close the main window; asks if there are unsaved changes.
-    void requestQuit() { run(Command::Quit); }
+    void requestQuit();
     bool wantsQuit() const { return quit_; }
 
 private:
@@ -34,12 +35,26 @@ private:
     void drawMenu();
     void drawPanels();
     void drawUnsavedDialog();
+    void drawFileDialog();
+    void drawError();
     void discardAndRun(Command command);
+    void askForFile(FileDialog::Mode mode);
+    void fileChosen(const FileDialog::Result& result);
+    void saved(bool success);
+    void validateAfterChanges();
 
     AppContext context_;
     std::vector<std::unique_ptr<Panel>> panels_;
     std::optional<Settings> applied_; // what ImGui and the translator currently show
-    std::optional<Command> waiting_;  // NewProject or Quit, until the user has answered
+    std::optional<Command> waiting_;  // NewProject, Open or Quit, until the user has answered
+    std::optional<Command> afterSave_; // the same, once the user chose to save first
+    FileDialog fileDialog_;
+    FileDialog::Mode fileMode_ = FileDialog::Mode::Open;
+
+    using Validated = std::pair<std::size_t, RuleSettings>; // revision and severities
+    std::optional<Validated> validated_;
+    std::optional<Validated> latest_;
+    double latestSince_ = 0.0;
     bool settingsOpen_ = false;
     bool resetLayout_ = false;
     bool quit_ = false;

@@ -73,6 +73,8 @@ void revealElement(AppContext& context, ElementId element) {
         }
     }
     selectElement(context, element);
+    if (!context.selection.views.empty())
+        context.canvases[context.selection.diagram].reveal(context.selection.views);
 }
 
 void selectDiagram(AppContext& context, DiagramId diagram) {

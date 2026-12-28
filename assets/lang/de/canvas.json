@@ -14,5 +14,8 @@
   "menu.zoom_to_fit": "Alles anzeigen",
   "menu.zoom_100": "Zoom auf 100 %",
   "menu.show_grid": "Raster anzeigen",
-  "menu.snap_to_grid": "Am Raster ausrichten"
+  "menu.snap_to_grid": "Am Raster ausrichten",
+  "edit.show_element": "Im Diagramm anzeigen",
+  "edit.fit": "An Inhalt anpassen",
+  "edit.arrange": "Anordnen"
 }

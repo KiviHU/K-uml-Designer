@@ -59,6 +59,7 @@ public:
             content.minSize = {20, 20};
             break;
         case K::Class: case K::Interface:
+            content.minSize = {120, 60}; // also the size of a new one
             content.compartments.resize(3);
             for (const ElementId id : element->children) {
                 const Element& child = project.get(id);
@@ -201,8 +202,8 @@ public:
     }
 
     // Packages cannot be connected; a class has at most one superclass.
-    bool canConnect(const Project& project, const Diagram& diagram, const std::string& toolId, ViewId source,
-                    ViewId target) const override {
+    bool canConnect(const Project& project, const Diagram& diagram, const EdgeRequest& request) const override {
+        const auto& [toolId, source, target, from, to] = request;
         const Element* s = project.find(diagram.nodes.at(source).element);
         const Element* t = project.find(diagram.nodes.at(target).element);
         if (!s || !t || s->kind == ElementKind::Package || t->kind == ElementKind::Package)
@@ -216,8 +217,8 @@ public:
                });
     }
 
-    ViewId createEdge(Transaction& tx, DiagramId diagram, const std::string& toolId, ViewId source,
-                      ViewId target) const override {
+    ViewId createEdge(Transaction& tx, DiagramId diagram, const EdgeRequest& request) const override {
+        const auto& [toolId, source, target, from, to] = request;
         const auto& nodes = tx.project().get(diagram).nodes;
         const ElementId s = nodes.at(source).element;
         const ElementId t = nodes.at(target).element;

@@ -7,7 +7,7 @@
 
 namespace kuml {
 
-enum class EdgeSide { Source, Target };
+// The defaults of DiagramType::canReconnect() and reconnect().
 
 // Whether the diagram type would allow a line of the same kind between the new
 // ends. DiagramType knows tools but not which tool made a line, so this tries

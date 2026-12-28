@@ -28,6 +28,8 @@ Options parseOptions(int argc, char** argv) {
             options.frames = std::stoi(value());
         else if (name == "--screenshot")
             options.screenshot = value();
+        else if (!name.starts_with('-') && options.file.empty())
+            options.file = name;
         else
             throw std::invalid_argument("Unknown option: " + std::string(name));
     }

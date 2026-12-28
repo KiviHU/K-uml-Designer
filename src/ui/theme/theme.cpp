@@ -1,5 +1,7 @@
 #include "ui/theme/theme.h"
 
+#include "canvas/canvas_fonts.h"
+
 #include <imgui.h>
 
 #include <stdexcept>
@@ -182,6 +184,8 @@ void loadFonts(const std::filesystem::path& directory) {
         if (!atlas.AddFontFromFileTTF(reinterpret_cast<const char*>(file.c_str()), kFontSize))
             throw std::runtime_error(std::string("Cannot load the font ") + name);
     }
+    setCanvasFonts({fontFor(FontStyle::Regular), fontFor(FontStyle::Bold), fontFor(FontStyle::Italic),
+                    fontFor(FontStyle::BoldItalic)});
 }
 
 ImFont* fontFor(FontStyle style) {

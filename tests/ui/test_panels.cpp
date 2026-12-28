@@ -45,8 +45,8 @@ public:
     EdgeAppearance edgeAppearance(const Project&, const EdgeView&) const override { return {}; }
     std::vector<EdgeLabel> edgeLabels(const Project&, const EdgeView&) const override { return {}; }
     ViewId createNode(Transaction&, DiagramId, const std::string&, Vec2, ViewId) const override { return {}; }
-    bool canConnect(const Project&, const Diagram&, const std::string&, ViewId, ViewId) const override { return false; }
-    ViewId createEdge(Transaction&, DiagramId, const std::string&, ViewId, ViewId) const override { return {}; }
+    bool canConnect(const Project&, const Diagram&, const EdgeRequest&) const override { return false; }
+    ViewId createEdge(Transaction&, DiagramId, const EdgeRequest&) const override { return {}; }
     ViewId dropElement(Transaction&, DiagramId, ElementId, Vec2) const override { return {}; }
 };
 
