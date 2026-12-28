@@ -1,0 +1,22 @@
+{
+  "SEQ-01.title": "Lebenslinie ohne Klasse",
+  "SEQ-01.message": "Die Lebenslinie „{lifeline}“ hat keine Klasse.",
+  "SEQ-02.title": "Aufgerufene Operation ist nicht zugänglich",
+  "SEQ-02.message": "„{caller}“ darf „{operation}“ bei einem Objekt der Klasse „{class}“ nicht aufrufen.",
+  "SEQ-02.unknown_caller": "Die Operation „{operation}“ der Klasse „{class}“ kann nicht von außen aufgerufen werden.",
+  "SEQ-03.title": "Nachricht passt nicht zu ihrer Operation oder ihrem Signal",
+  "SEQ-03.kind": "Die Art der Nachricht „{message}“ passt nicht zu „{signature}“: Aufrufe und Antworten brauchen eine Operation, Signalnachrichten ein Signal, alle anderen keines von beiden.",
+  "SEQ-03.name": "Die Nachricht heißt „{message}“, ihre Operation oder ihr Signal aber „{signature}“.",
+  "SEQ-03.reply": "Die Antwort „{message}“ nennt eine andere Operation als der beantwortete Aufruf.",
+  "SEQ-04.title": "Argumente passen nicht zu den Parametern",
+  "SEQ-04.count": "Die Nachricht „{message}“ hat {actual} statt {expected} Argumente.",
+  "SEQ-04.type": "Das Argument „{argument}“ der Nachricht „{message}“ hat nicht den Typ „{type}“.",
+  "SEQ-04.name": "Die Nachricht „{message}“ hat keinen Parameter namens „{argument}“.",
+  "SEQ-04.mixed": "Die Nachricht „{message}“ benennt nur einen Teil ihrer Argumente. Benennen Sie alle oder keines.",
+  "SEQ-05.title": "Nachricht überschreitet die Grenze eines Fragments",
+  "SEQ-05.message": "Die Nachricht „{message}“ wird in verschiedenen Fragmenten oder Operanden gesendet und empfangen.",
+  "SEQ-06.title": "Nachricht wird vor dem Senden empfangen",
+  "SEQ-06.message": "„{lifeline}“ empfängt die Nachricht „{message}“ von sich selbst, bevor sie gesendet wird.",
+  "SEQ-07.title": "Ereignis nach der Zerstörung",
+  "SEQ-07.message": "Auf der Lebenslinie „{lifeline}“ geschieht nach ihrer Zerstörung noch etwas."
+}
