@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:uml="http://www.omg.org/spec/UML/20110701">
+  <!-- State machine content. Hand-written after UML 2.5.1, clauses 13 and 14. -->
+  <uml:Model xmi:type="uml:Model" xmi:id="m_sm" name="Shop states">
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_order" name="Order" classifierBehavior="sm_order">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_pay" name="pay"/>
+      <ownedBehavior xmi:type="uml:StateMachine" xmi:id="sm_order" name="Order lifecycle">
+        <region xmi:type="uml:Region" xmi:id="re_top" name="main">
+          <subvertex xmi:type="uml:Pseudostate" xmi:id="ps_start" kind="initial"/>
+          <subvertex xmi:type="uml:State" xmi:id="s_open" name="Open">
+            <entry xmi:type="uml:OpaqueBehavior" xmi:id="s_open_e" name="reserve">
+              <body>reserveItems()</body>
+            </entry>
+          </subvertex>
+          <subvertex xmi:type="uml:Pseudostate" xmi:id="ps_choice" kind="choice"/>
+          <subvertex xmi:type="uml:State" xmi:id="s_delivery" name="Delivery">
+            <region xmi:type="uml:Region" xmi:id="re_delivery" name="delivery">
+              <subvertex xmi:type="uml:State" xmi:id="s_packed" name="Packed"/>
+              <subvertex xmi:type="uml:State" xmi:id="s_sent" name="Sent"/>
+              <transition xmi:type="uml:Transition" xmi:id="t_send" source="s_packed" target="s_sent">
+                <trigger xmi:type="uml:Trigger" xmi:id="tr_send" event="ev_after"/>
+              </transition>
+            </region>
+          </subvertex>
+          <subvertex xmi:type="uml:FinalState" xmi:id="s_end" name="Closed"/>
+          <transition xmi:type="uml:Transition" xmi:id="t_start" source="ps_start" target="s_open"/>
+          <transition xmi:type="uml:Transition" xmi:id="t_pay" source="s_open" target="ps_choice">
+            <trigger xmi:type="uml:Trigger" xmi:id="tr_pay" event="ev_pay"/>
+            <effect xmi:type="uml:OpaqueBehavior" xmi:id="t_pay_e">
+              <body>printInvoice()</body>
+            </effect>
+          </transition>
+          <transition xmi:type="uml:Transition" xmi:id="t_ok" source="ps_choice" target="s_delivery" guard="g_ok">
+            <ownedRule xmi:type="uml:Constraint" xmi:id="g_ok">
+              <specification xmi:type="uml:LiteralString" xmi:id="g_ok_s" value="total &gt; 0"/>
+            </ownedRule>
+          </transition>
+          <transition xmi:type="uml:Transition" xmi:id="t_empty" source="ps_choice" target="s_end" guard="g_else">
+            <ownedRule xmi:type="uml:Constraint" xmi:id="g_else">
+              <specification xmi:type="uml:LiteralString" xmi:id="g_else_s" value="else"/>
+            </ownedRule>
+          </transition>
+          <transition xmi:type="uml:Transition" xmi:id="t_done" source="s_delivery" target="s_end"/>
+        </region>
+      </ownedBehavior>
+    </packagedElement>
+    <packagedElement xmi:type="uml:CallEvent" xmi:id="ev_pay" operation="op_pay"/>
+    <packagedElement xmi:type="uml:TimeEvent" xmi:id="ev_after" isRelative="true">
+      <when xmi:type="uml:TimeExpression" xmi:id="ev_after_w">
+        <expr xmi:type="uml:LiteralString" xmi:id="ev_after_x" value="1 day"/>
+      </when>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

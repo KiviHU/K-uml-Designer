@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:uml="http://www.omg.org/spec/UML/20110701">
+  <!-- Interaction content. Hand-written after UML 2.5.1, clause 17. The order of the fragments is the order in time. -->
+  <uml:Model xmi:type="uml:Model" xmi:id="m_sq" name="Shop interactions">
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_customer" name="Customer"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_order" name="Order">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_add" name="addItem">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="pa_quantity" name="quantity">
+          <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#Integer"/>
+        </ownedParameter>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_pay" name="pay"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Signal" xmi:id="si_paid" name="Paid"/>
+    <packagedElement xmi:type="uml:Interaction" xmi:id="ia_add" name="Add item">
+      <!-- The parts that the lifelines stand for belong to the interaction itself. -->
+      <ownedAttribute xmi:type="uml:Property" xmi:id="pr_buyer" name="buyer" type="cl_customer"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="pr_cart" name="cart" type="cl_order"/>
+      <lifeline xmi:type="uml:Lifeline" xmi:id="ll_buyer" name="buyer" represents="pr_buyer" coveredBy="o_1s o_1r cf_1 o_2s o_3r"/>
+      <lifeline xmi:type="uml:Lifeline" xmi:id="ll_cart" name="cart" represents="pr_cart" coveredBy="o_1r2 ex_1 o_1x cf_1 o_2r o_3s"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_1s" covered="ll_buyer" message="me_add"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_1r2" covered="ll_cart" message="me_add"/>
+      <fragment xmi:type="uml:BehaviorExecutionSpecification" xmi:id="ex_1" covered="ll_cart" start="o_1r2" finish="o_1x"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_1x" covered="ll_cart" message="me_reply"/>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_1r" covered="ll_buyer" message="me_reply"/>
+      <fragment xmi:type="uml:CombinedFragment" xmi:id="cf_1" interactionOperator="alt" covered="ll_buyer ll_cart">
+        <operand xmi:type="uml:InteractionOperand" xmi:id="od_1">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="od_1_g">
+            <specification xmi:type="uml:LiteralString" xmi:id="od_1_s" value="cart is not empty"/>
+          </guard>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_2s" covered="ll_buyer" message="me_pay"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_2r" covered="ll_cart" message="me_pay"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_3s" covered="ll_cart" message="me_paid"/>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="o_3r" covered="ll_buyer" message="me_paid"/>
+        </operand>
+        <operand xmi:type="uml:InteractionOperand" xmi:id="od_2">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="od_2_g">
+            <specification xmi:type="uml:LiteralString" xmi:id="od_2_s" value="else"/>
+          </guard>
+        </operand>
+      </fragment>
+      <message xmi:type="uml:Message" xmi:id="me_add" name="addItem" messageSort="synchCall" sendEvent="o_1s" receiveEvent="o_1r2" signature="op_add">
+        <argument xmi:type="uml:LiteralString" xmi:id="me_add_a" value="1"/>
+      </message>
+      <message xmi:type="uml:Message" xmi:id="me_reply" name="addItem" messageSort="reply" sendEvent="o_1x" receiveEvent="o_1r" signature="op_add"/>
+      <message xmi:type="uml:Message" xmi:id="me_pay" name="pay" messageSort="asynchCall" sendEvent="o_2s" receiveEvent="o_2r" signature="op_pay"/>
+      <message xmi:type="uml:Message" xmi:id="me_paid" name="Paid" messageSort="asynchSignal" sendEvent="o_3s" receiveEvent="o_3r" signature="si_paid"/>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

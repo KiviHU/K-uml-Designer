@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:uml="http://www.omg.org/spec/UML/20110701">
+  <!-- Activity content. Hand-written after UML 2.5.1, clauses 15 and 16. -->
+  <uml:Model xmi:type="uml:Model" xmi:id="m_ac" name="Shop activities">
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_order" name="Order">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_pay" name="pay"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ac_clerk" name="Clerk"/>
+    <packagedElement xmi:type="uml:Activity" xmi:id="ac_checkout" name="Checkout" partition="pt_shop pt_clerk">
+      <ownedParameter xmi:type="uml:Parameter" xmi:id="pa_order" name="order" type="cl_order"/>
+      <node xmi:type="uml:ActivityParameterNode" xmi:id="n_order" name="order" type="cl_order" parameter="pa_order" inPartition="pt_shop"/>
+      <node xmi:type="uml:InitialNode" xmi:id="n_start" inPartition="pt_shop"/>
+      <node xmi:type="uml:DecisionNode" xmi:id="n_decide" inPartition="pt_shop"/>
+      <node xmi:type="uml:CallOperationAction" xmi:id="n_pay" name="pay" operation="op_pay" inPartition="pt_shop"/>
+      <node xmi:type="uml:OpaqueAction" xmi:id="n_call" name="Call customer" inPartition="pt_clerk">
+        <body>phone the customer</body>
+      </node>
+      <node xmi:type="uml:MergeNode" xmi:id="n_merge" inPartition="pt_shop"/>
+      <node xmi:type="uml:CentralBufferNode" xmi:id="n_invoice" name="invoice" type="cl_order" inPartition="pt_shop"/>
+      <node xmi:type="uml:ActivityFinalNode" xmi:id="n_end" inPartition="pt_shop"/>
+      <edge xmi:type="uml:ControlFlow" xmi:id="e_1" source="n_start" target="n_decide"/>
+      <edge xmi:type="uml:ControlFlow" xmi:id="e_2" source="n_decide" target="n_pay">
+        <guard xmi:type="uml:LiteralString" xmi:id="e_2_g" value="in stock"/>
+      </edge>
+      <edge xmi:type="uml:ControlFlow" xmi:id="e_3" source="n_decide" target="n_call">
+        <guard xmi:type="uml:LiteralString" xmi:id="e_3_g" value="else"/>
+      </edge>
+      <edge xmi:type="uml:ControlFlow" xmi:id="e_4" source="n_pay" target="n_merge"/>
+      <edge xmi:type="uml:ControlFlow" xmi:id="e_5" source="n_call" target="n_merge"/>
+      <edge xmi:type="uml:ControlFlow" xmi:id="e_6" source="n_merge" target="n_end"/>
+      <edge xmi:type="uml:ObjectFlow" xmi:id="e_7" source="n_order" target="n_invoice">
+        <weight xmi:type="uml:LiteralUnlimitedNatural" xmi:id="e_7_w" value="1"/>
+      </edge>
+      <group xmi:type="uml:ActivityPartition" xmi:id="pt_shop" name="Shop" node="n_order n_start n_decide n_pay n_merge n_invoice n_end"/>
+      <group xmi:type="uml:ActivityPartition" xmi:id="pt_clerk" name="Clerk" represents="ac_clerk" node="n_call"/>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>
