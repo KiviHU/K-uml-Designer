@@ -35,10 +35,9 @@ Hierarchy::Hierarchy(const Diagram& diagram) {
     for (std::size_t i = 0; i < size(); ++i)
         (parent[i] == kNone ? roots : children[parent[i]]).push_back(static_cast<int>(i));
     topDown = roots;
-    for (std::size_t i = 0; i < topDown.size(); ++i) {
-        const std::vector<int>& next = children[topDown[i]];
-        topDown.insert(topDown.end(), next.begin(), next.end());
-    }
+    for (std::size_t i = 0; i < topDown.size(); ++i)
+        for (const int child : children[topDown[i]])
+            topDown.push_back(child);
 }
 
 Rect saneRect(const Rect& rect) {
