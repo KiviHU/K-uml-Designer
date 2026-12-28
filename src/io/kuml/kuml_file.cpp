@@ -210,7 +210,7 @@ Json writeElement(const Element& e) {
 
 // Puts every object or list without inner structure on one line. That gives a
 // readable file in which a small change touches few lines.
-void format(const Json& json, std::string& out, std::size_t indent, bool oneItemPerLine = false) {
+void writeJson(const Json& json, std::string& out, std::size_t indent, bool oneItemPerLine = false) {
     const auto newLine = [&](std::size_t depth) {
         out += '\n';
         out.append(depth * 2, ' ');
@@ -234,7 +234,7 @@ void format(const Json& json, std::string& out, std::size_t indent, bool oneItem
         if (object)
             out += Json(key).dump() + ": ";
         // One child per line, so that two branches can both add one.
-        format(item, out, indent + 1, object && key == "children");
+        writeJson(item, out, indent + 1, object && key == "children");
     }
     if (!flat)
         newLine(indent);
@@ -535,7 +535,7 @@ std::string toKuml(const Project& project) {
         for (const auto& [id, diagram] : project.diagrams())
             diagrams.push_back(writeFields(diagram));
         std::string text;
-        format(json, text, 0);
+        writeJson(json, text, 0);
         text += '\n';
         return text;
     } catch (const Json::exception& e) { // a text that is not valid UTF-8
