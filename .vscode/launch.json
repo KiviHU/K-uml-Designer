@@ -1,0 +1,39 @@
+{
+  // F5 builds and starts the application with the sample project, whatever file
+  // is open. On Windows select "K-uml Designer (Windows)" once; VS Code remembers it.
+  // Needs the extensions "CMake Tools" and "C/C++".
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "K-uml Designer (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${input:application}",
+      "args": ["--sample"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "setupCommands": [
+        { "text": "-enable-pretty-printing", "ignoreFailures": true }
+      ]
+    },
+    {
+      "name": "K-uml Designer (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${input:application}",
+      "args": ["--sample"],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole"
+    }
+  ],
+  "inputs": [
+    {
+      // Like ${command:cmake.launchTargetPath}, which builds the target first, but
+      // it names the application, so CMake Tools never asks for or starts a test.
+      "id": "application",
+      "type": "command",
+      "command": "cmake.launchTargetPath",
+      "args": { "targetName": "k-uml-designer" }
+    }
+  ]
+}

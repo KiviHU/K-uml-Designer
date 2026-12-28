@@ -1,7 +1,9 @@
 #include "app/application.h"
 #include "app/options.h"
 #include "core/sample.h"
+#include "ui/document.h"
 #include "i18n/translator.h"
+#include "ui/settings/settings.h"
 #include "ui/theme/theme.h"
 
 #include <SDL.h>
@@ -15,6 +17,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -98,16 +101,71 @@ void saveScreenshot(SDL_Window* window, const std::string& file) {
         throw std::runtime_error(SDL_GetError());
 }
 
+// Where settings and layout are kept; empty for test runs, which neither read
+// nor change what belongs to the user.
+std::filesystem::path prefsFolder(const Options& options) {
+    if (!options.prefs.empty()) {
+        std::filesystem::path folder = toPath(options.prefs.c_str());
+        std::filesystem::create_directories(folder);
+        return folder;
+    }
+    if (options.frames > 0)
+        return {};
+    const SdlPtr<char> prefs(SDL_GetPrefPath("K-uml", "K-uml Designer"));
+    return prefs ? toPath(prefs.get()) : std::filesystem::path();
+}
+
+// Loads the settings and writes them back when they change. Language and theme
+// from the command line are used but never saved.
+class SettingsStore {
+public:
+    SettingsStore(const std::filesystem::path& folder, const Options& options) {
+        if (!folder.empty()) {
+            file_ = folder / "settings.json";
+            saved_ = loadSettings(file_);
+        }
+        initial_ = saved_;
+        if (!options.language.empty())
+            initial_.language = options.language;
+        if (!options.theme.empty())
+            initial_.theme = options.theme == "light" ? ThemeId::Light : ThemeId::Dark;
+    }
+    const Settings& initial() const { return initial_; }
+
+    void update(const Settings& current) {
+        Settings wanted = current;
+        if (wanted.language == initial_.language)
+            wanted.language = saved_.language;
+        if (wanted.theme == initial_.theme)
+            wanted.theme = saved_.theme;
+        initial_.language = current.language; // once changed, it is the user's own choice
+        initial_.theme = current.theme;
+        if (file_.empty() || wanted == saved_)
+            return;
+        saved_ = std::move(wanted);
+        try {
+            saveSettings(saved_, file_);
+        } catch (const std::exception& e) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s", e.what()); // not worth losing work for
+        }
+    }
+
+private:
+    std::filesystem::path file_;
+    Settings saved_;
+    Settings initial_;
+};
+
 void run(const Options& options) {
     const SdlSession sdl;
 
     const SdlPtr<char> base(SDL_GetBasePath());
     const std::filesystem::path assets = toPath(base ? base.get() : "") / "assets";
     translator().load(assets / "lang");
-    if (options.language.empty())
-        translator().setLanguage(systemLanguage());
-    else if (!translator().setLanguage(options.language))
+    if (!options.language.empty() && !translator().setLanguage(options.language))
         throw std::invalid_argument("Unknown language: " + options.language);
+    const std::filesystem::path prefs = prefsFolder(options);
+    SettingsStore store(prefs, options);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -119,24 +177,25 @@ void run(const Options& options) {
     if (!window)
         throw std::runtime_error(std::string("Cannot open a window: ") + SDL_GetError());
     const GlContext gl(window.get());
+    // Before the ImGui session, which saves the layout when it ends.
+    const std::u8string iniFile = prefs.empty() ? std::u8string() : (prefs / "layout.ini").u8string();
     const ImGuiSession imgui(window.get(), gl.handle);
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
-    // Test runs neither read nor change the user's layout.
-    const SdlPtr<char> prefs(options.frames > 0 ? nullptr : SDL_GetPrefPath("K-uml", "K-uml Designer"));
-    const std::string iniFile = prefs ? std::string(prefs.get()) + "layout.ini" : std::string();
-    io.IniFilename = iniFile.empty() ? nullptr : iniFile.c_str();
+    io.IniFilename = iniFile.empty() ? nullptr : reinterpret_cast<const char*>(iniFile.c_str());
+    loadFonts(assets / "fonts");
 
-    // u8string: ImGui expects UTF-8 file names, also on Windows.
-    const std::u8string font = (assets / "fonts" / "NotoSans-Regular.ttf").u8string();
-    if (!io.Fonts->AddFontFromFileTTF(reinterpret_cast<const char*>(font.c_str()), 17.0f))
-        throw std::runtime_error("Cannot load the font");
-
-    Application app;
+    Application app(store.initial(), systemLanguage());
     if (options.sample)
-        app.context().project = makeSampleProject();
-    applyTheme(app.context().settings);
+        setProject(app.context(), makeSampleProject());
+    else if (const std::filesystem::path file = toPath(options.file.c_str()); isXmiFile(file))
+        importDocument(app.context(), file);
+    else if (!file.empty())
+        openDocument(app.context(), file);
+    if (options.settings)
+        app.run(Command::Settings);
+    std::string title;
 
     bool running = true;
     for (int frame = 1; running; ++frame) {
@@ -145,7 +204,7 @@ void run(const Options& options) {
             if (event.type == SDL_QUIT ||
                 (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE &&
                  event.window.windowID == SDL_GetWindowID(window.get())))
-                running = false;
+                app.requestQuit();
         }
 
         ImGui_ImplOpenGL3_NewFrame();
@@ -153,6 +212,13 @@ void run(const Options& options) {
         ImGui::NewFrame();
         app.drawFrame();
         ImGui::Render();
+
+        if (std::string wanted = windowTitle(app.context()); wanted != title) {
+            title = std::move(wanted);
+            SDL_SetWindowTitle(window.get(), title.c_str());
+        }
+        if (!ImGui::IsAnyItemActive()) // not at every step while a colour is dragged
+            store.update(app.context().settings);
 
         glViewport(0, 0, static_cast<int>(io.DisplaySize.x * io.DisplayFramebufferScale.x),
                    static_cast<int>(io.DisplaySize.y * io.DisplayFramebufferScale.y));
@@ -170,8 +236,9 @@ void run(const Options& options) {
             SDL_GL_MakeCurrent(window.get(), gl.handle);
         }
         SDL_GL_SwapWindow(window.get());
-        running = running && !last && !app.wantsQuit();
+        running = !last && !app.wantsQuit();
     }
+    store.update(app.context().settings);
 }
 
 } // namespace

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:uml="http://www.omg.org/spec/UML/20110701"
+         xmlns:Shop="http://example.org/profiles/Shop">
+  <!-- Class diagram content: every element that task D supports. Hand-written after UML 2.5.1, clauses 7 and 9 to 12. -->
+  <uml:Model xmi:type="uml:Model" xmi:id="m_shop" name="Shop">
+    <ownedComment xmi:type="uml:Comment" xmi:id="c_note" annotatedElement="cl_order cl_customer">
+      <body>Orders are never deleted; they are only closed.</body>
+    </ownedComment>
+    <packagedElement xmi:type="uml:Package" xmi:id="p_types" name="types">
+      <packagedElement xmi:type="uml:DataType" xmi:id="dt_money" name="Money">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="at_amount" name="amount">
+          <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#Real"/>
+        </ownedAttribute>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="at_currency" name="currency" isReadOnly="true">
+          <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#String"/>
+          <defaultValue xmi:type="uml:LiteralString" xmi:id="at_currency_d" value="HUF"/>
+        </ownedAttribute>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="en_status" name="OrderStatus">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="li_open" name="Open"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="li_paid" name="Paid"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="li_closed" name="Closed"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="pt_date" name="Date"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Interface" xmi:id="if_payable" name="Payable">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_payable_pay" name="pay" isAbstract="true"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Signal" xmi:id="si_paid" name="PaymentReceived">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="at_paid_amount" name="amount" type="dt_money"/>
+    </packagedElement>
+    <!-- The superclass comes after its first use: a forward reference. -->
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_order" name="Order">
+      <generalization xmi:type="uml:Generalization" xmi:id="ge_order" general="cl_document"/>
+      <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="ir_order" client="cl_order" supplier="if_payable" contract="if_payable"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="at_status" name="status" visibility="private" type="en_status">
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="at_status_d" value="Open"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="at_tags" name="tags" visibility="protected" isOrdered="true" isUnique="false">
+        <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#String"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="at_tags_l"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="at_tags_u" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="at_count" name="count" visibility="package" isStatic="true" isDerived="true">
+        <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#Integer"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="en_items" name="items" type="cl_item" association="as_items" aggregation="composite">
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="en_items_l" value="1"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="en_items_u" value="*"/>
+      </ownedAttribute>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_add" name="addItem">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="pa_name" name="name">
+          <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#String"/>
+        </ownedParameter>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="pa_quantity" name="quantity" direction="inout">
+          <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#Integer"/>
+          <defaultValue xmi:type="uml:LiteralInteger" xmi:id="pa_quantity_d" value="1"/>
+        </ownedParameter>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="pa_result" direction="return">
+          <type xmi:type="uml:PrimitiveType" href="http://www.omg.org/spec/UML/20110701/PrimitiveTypes.xmi#Boolean"/>
+        </ownedParameter>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_total" name="total" isQuery="true" visibility="private">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="pa_total" direction="return" type="dt_money"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="op_pay" name="pay"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_document" name="Document" isAbstract="true">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="at_created" name="created" type="pt_date"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_item" name="Item" isLeaf="true"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_customer" name="Customer"/>
+    <packagedElement xmi:type="uml:Association" xmi:id="as_items" name="contains" memberEnd="en_items en_order">
+      <ownedEnd xmi:type="uml:Property" xmi:id="en_order" name="order" type="cl_order" association="as_items"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="as_places" name="places" memberEnd="en_customer en_orders" navigableOwnedEnd="en_orders">
+      <ownedEnd xmi:type="uml:Property" xmi:id="en_customer" name="customer" type="cl_customer" association="as_places"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="en_orders" name="orders" type="cl_order" association="as_places">
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="en_orders_l" value="0"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="en_orders_u" value="*"/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Dependency" xmi:id="de_customer" name="notifies" client="cl_customer" supplier="si_paid"/>
+  </uml:Model>
+  <Shop:entity xmi:id="st_order" base_Class="cl_order"/>
+</xmi:XMI>

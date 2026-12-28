@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:uml="http://www.omg.org/spec/UML/20110701">
+  <!-- Use case diagram content. Hand-written after UML 2.5.1, clause 18. -->
+  <uml:Model xmi:type="uml:Model" xmi:id="m_uc" name="Shop use cases">
+    <packagedElement xmi:type="uml:Class" xmi:id="cl_shop" name="Shop"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ac_shopper" name="Shopper"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ac_member" name="Member">
+      <generalization xmi:type="uml:Generalization" xmi:id="ge_member" general="ac_shopper"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_order" name="Place order" subject="cl_shop">
+      <include xmi:type="uml:Include" xmi:id="in_pay" addition="uc_pay"/>
+      <extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="ep_discount" name="discount"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_pay" name="Pay" subject="cl_shop"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_coupon" name="Use coupon" subject="cl_shop">
+      <extend xmi:type="uml:Extend" xmi:id="ex_coupon" extendedCase="uc_order" extensionLocation="ep_discount">
+        <condition xmi:type="uml:Constraint" xmi:id="ex_coupon_c">
+          <specification xmi:type="uml:LiteralString" xmi:id="ex_coupon_s" value="has a coupon"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="as_shopper" memberEnd="en_uc en_ac">
+      <ownedEnd xmi:type="uml:Property" xmi:id="en_uc" type="uc_order" association="as_shopper"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="en_ac" type="ac_shopper" association="as_shopper"/>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

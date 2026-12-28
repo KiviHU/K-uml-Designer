@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,8 @@ public:
 
     bool isModified() const { return savedPosition_ != position_; }
     void markSaved();
+    // The current state is not in any file, for example after an import.
+    void markUnsaved() { savedPosition_.reset(); }
 
     // Grows with every change, undo and redo. Compare it to detect changes.
     std::size_t revision() const { return revision_; }
@@ -83,6 +86,8 @@ public:
     Transaction& operator=(const Transaction&) = delete;
 
     const Project& project() const { return project_; }
+    // Every element created, changed or erased so far.
+    std::set<ElementId> touchedElements() const;
 
     // Adds an element as the last child of owner, or before position `index`.
     // The reference stays valid until the element is erased.

@@ -23,6 +23,9 @@ struct Diagnostic {
     std::vector<std::pair<std::string, std::string>> args;
     std::vector<ElementId> elements;       // the first one is the main culprit
     std::function<void(Transaction&)> fix; // empty: no quick fix
+    // Only for problems of one diagram, such as a view without its element.
+    DiagramId diagram;
+    std::vector<ViewId> views;
 };
 
 // One rule from the table in PLAN.md chapter 5. Stateless.

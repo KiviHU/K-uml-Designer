@@ -28,6 +28,7 @@ include(Dependencies)
 include(KumlModule)
 
 add_subdirectory(src)
+add_subdirectory(tools/canvas_demo) # does nothing unless KUML_BUILD_CANVAS_DEMO is on
 
 if(KUML_BUILD_TESTS)
   enable_testing()

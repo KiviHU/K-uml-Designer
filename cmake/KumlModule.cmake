@@ -8,6 +8,14 @@ else()
   target_compile_options(kuml_options INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
                          -Wno-sign-conversion -Wno-missing-field-initializers
                          $<$<BOOL:${KUML_WERROR}>:-Werror>)
+  # GCC guesses these after inlining and is often wrong about the standard
+  # library, differently in each version. Still shown, but only the sanitizer
+  # build decides whether memory is really misused.
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND KUML_WERROR)
+    target_compile_options(kuml_options INTERFACE
+                           -Wno-error=stringop-overflow -Wno-error=stringop-overread -Wno-error=array-bounds
+                           -Wno-error=restrict -Wno-error=maybe-uninitialized -Wno-error=free-nonheap-object)
+  endif()
 endif()
 
 # kuml_module(<name> [libraries...])
