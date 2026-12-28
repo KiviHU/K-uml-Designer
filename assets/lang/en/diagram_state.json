@@ -1,0 +1,23 @@
+{
+  "initial": "Initial",
+  "choice": "Choice",
+  "junction": "Junction",
+  "fork": "Fork",
+  "join": "Join",
+  "shallow_history": "Shallow history",
+  "deep_history": "Deep history",
+  "entry_point": "Entry point",
+  "exit_point": "Exit point",
+  "terminate": "Terminate",
+  "entry_name": "Entry",
+  "exit_name": "Exit",
+  "menu.add_region": "Add region",
+  "menu.remove_region": "Remove region",
+  "menu.remove_empty_regions": "Remove empty regions",
+  "menu.detach_submachine": "Detach submachine",
+  "menu.show_internal": "Turn internal transitions into lines",
+  "menu.rotate": "Rotate bar",
+  "menu.external": "External transition",
+  "menu.local": "Local transition",
+  "menu.internal": "Internal transition"
+}
