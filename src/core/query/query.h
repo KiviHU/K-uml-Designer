@@ -11,7 +11,9 @@
 namespace kuml {
 
 // Direct superclasses, and all of them without duplicates. Safe with cyclic
-// models, which the user can create while editing.
+// models, which the user can create while editing: a class on a cycle is then
+// among its own generals (9.9.4). For many classifiers at once use Hierarchy
+// (core/query/hierarchy.h).
 std::vector<ElementId> directGenerals(const Project& project, ElementId classifier);
 std::vector<ElementId> allGenerals(const Project& project, ElementId classifier);
 
@@ -35,7 +37,7 @@ Usages findUsages(const Project& project, ElementId element);
 std::string toUmlText(const Project& project, ElementId element);
 std::string toUmlText(const Multiplicity& multiplicity);
 
-// "Package::Class" without the root package.
+// "Package::Class" without the root package, whose own result is empty.
 std::string qualifiedName(const Project& project, ElementId element);
 
 } // namespace kuml
