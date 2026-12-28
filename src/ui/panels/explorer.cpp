@@ -1,0 +1,125 @@
+#include "i18n/translator.h"
+#include "ui/panels/panel.h"
+#include "ui/panels/selecting.h"
+#include "ui/theme/theme.h"
+
+#include <imgui.h>
+
+#include <map>
+#include <set>
+#include <vector>
+
+namespace kuml {
+
+namespace {
+
+const void* treeId(std::uint64_t id) { return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(id)); }
+
+// The model as a tree. A diagram appears below the element it belongs to.
+class ExplorerPanel : public Panel {
+public:
+    std::string id() const override { return "explorer"; }
+
+    void draw(AppContext& context) override {
+        const Project& project = context.project;
+        // Something else changed the selection: open the way to the element.
+        reveal_.clear();
+        scrollTo_ = {};
+        if (context.selection.element != shown_) {
+            scrollTo_ = shown_ = context.selection.element;
+            if (const Element* e = project.find(shown_))
+                for (e = project.find(e->owner); e; e = project.find(e->owner))
+                    reveal_.insert(e->id);
+        }
+
+        diagrams_.clear();
+        for (const auto& [id, diagram] : project.diagrams()) // one without an owner still has to be reachable
+            diagrams_[project.find(diagram.context) ? diagram.context : project.root()].push_back(&diagram);
+
+        // Long names scroll instead of being cut off.
+        if (ImGui::BeginChild("tree", {0, 0}, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar))
+            drawElement(context, project.get(project.root()));
+        ImGui::EndChild();
+    }
+
+private:
+    void drawElement(AppContext& context, const Element& element) {
+        const auto diagrams = diagrams_.find(element.id);
+        const bool leaf = element.children.empty() && diagrams == diagrams_.end();
+        const bool isRoot = !element.owner;
+        const std::string name = displayName(context.project, element.id);
+        const std::string type = typeName(element.kind);
+
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
+                                   ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
+        if (leaf)
+            flags |= ImGuiTreeNodeFlags_Leaf;
+        if (isRoot)
+            flags |= ImGuiTreeNodeFlags_DefaultOpen;
+        const bool selected = context.selection.element == element.id;
+        if (selected)
+            flags |= ImGuiTreeNodeFlags_Selected;
+        if (reveal_.contains(element.id))
+            ImGui::SetNextItemOpen(true);
+
+        const bool open =
+            ImGui::TreeNodeEx(treeId(element.id.value), flags, "%s", (name.empty() ? type : name).c_str());
+        if (scrollTo_ == element.id && !ImGui::IsItemVisible())
+            ImGui::SetScrollHereY();
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
+            selectElement(context, element.id);
+            shown_ = element.id; // already in view
+        }
+        if (!isRoot && ImGui::BeginDragDropSource()) {
+            ImGui::SetDragDropPayload(kElementPayload, &element.id, sizeof(ElementId));
+            ImGui::TextUnformatted((name.empty() ? type : name).c_str());
+            ImGui::EndDragDropSource();
+        }
+        if (!name.empty()) {
+            ImGui::SameLine();
+            if (selected) // the dim colour is too weak on the selection
+                ImGui::TextUnformatted(type.c_str());
+            else
+                ImGui::TextDisabled("%s", type.c_str());
+        }
+        if (!open)
+            return;
+        if (diagrams != diagrams_.end())
+            for (const Diagram* diagram : diagrams->second)
+                drawDiagram(context, *diagram);
+        for (const ElementId child : element.children)
+            if (const Element* e = context.project.find(child))
+                drawElement(context, *e);
+        ImGui::TreePop();
+    }
+
+    // The active diagram is bold.
+    static void drawDiagram(AppContext& context, const Diagram& diagram) {
+        constexpr ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen |
+                                             ImGuiTreeNodeFlags_SpanAvailWidth |
+                                             ImGuiTreeNodeFlags_DrawLinesToNodes;
+        const bool active = context.selection.diagram == diagram.id;
+        const std::string type = typeName(diagram.kind);
+        ImGui::PushFont(fontFor(active ? FontStyle::Bold : FontStyle::Regular), 0.0f);
+        ImGui::TreeNodeEx(treeId(diagram.id.value), flags, "%s",
+                          (diagram.name.empty() ? type : diagram.name).c_str());
+        ImGui::PopFont();
+        if (ImGui::IsItemClicked())
+            selectDiagram(context, diagram.id);
+        if (!diagram.name.empty()) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", type.c_str());
+        }
+    }
+
+    ElementId shown_;    // the selection this panel has already reacted to
+    ElementId scrollTo_; // only in the current frame, like the following
+    std::set<ElementId> reveal_;
+    std::map<ElementId, std::vector<const Diagram*>> diagrams_;
+};
+
+} // namespace
+
+std::unique_ptr<Panel> createExplorerPanel() { return std::make_unique<ExplorerPanel>(); }
+
+} // namespace kuml

@@ -1,0 +1,18 @@
+{
+  "title": "Beállítások",
+  "language": "Nyelv",
+  "language.system": "Rendszer ({language})",
+  "theme": "Téma",
+  "accent": "Kiemelőszín",
+  "accent.reset": "Visszaállítás",
+  "rules": "Szabályok",
+  "rules.empty": "Még nincsenek elérhető szabályok",
+  "rules.id": "Azonosító",
+  "rules.title": "Szabály",
+  "rules.reference": "UML 2.5.1",
+  "rules.severity": "Súlyosság",
+  "severity.error": "Hiba",
+  "severity.warning": "Figyelmeztetés",
+  "severity.info": "Megjegyzés",
+  "severity.off": "Kikapcsolva"
+}

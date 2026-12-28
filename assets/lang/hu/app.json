@@ -1,6 +1,14 @@
 {
   "title": "K-uml Designer",
+  "untitled": "Névtelen",
   "menu.file": "Fájl",
+  "menu.file.new": "Új projekt",
+  "menu.file.open": "Megnyitás…",
+  "menu.file.save": "Mentés",
+  "menu.file.save_as": "Mentés másként…",
+  "menu.file.import_xmi": "XMI importálása…",
+  "menu.file.export_xmi": "XMI exportálása…",
+  "menu.file.settings": "Beállítások…",
   "menu.file.quit": "Kilépés",
   "menu.edit": "Szerkesztés",
   "menu.edit.undo": "Visszavonás",
@@ -8,7 +16,14 @@
   "menu.view": "Nézet",
   "menu.view.reset_layout": "Elrendezés visszaállítása",
   "menu.view.theme": "Téma",
+  "menu.language": "Nyelv",
   "theme.dark": "Sötét",
   "theme.light": "Világos",
-  "menu.language": "Nyelv"
+  "key.ctrl": "Ctrl",
+  "key.shift": "Shift",
+  "unsaved.title": "Nem mentett változások",
+  "unsaved.question": "A(z) „{project}” projektben nem mentett változások vannak. Ha mentés nélkül folytatod, elvesznek.",
+  "unsaved.save": "Mentés",
+  "unsaved.discard": "Folytatás mentés nélkül",
+  "unsaved.cancel": "Mégse"
 }

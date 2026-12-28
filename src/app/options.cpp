@@ -18,6 +18,12 @@ Options parseOptions(int argc, char** argv) {
             options.sample = true;
         else if (name == "--lang")
             options.language = value();
+        else if (name == "--theme")
+            options.theme = value();
+        else if (name == "--prefs")
+            options.prefs = value();
+        else if (name == "--settings")
+            options.settings = true;
         else if (name == "--frames")
             options.frames = std::stoi(value());
         else if (name == "--screenshot")
@@ -25,6 +31,8 @@ Options parseOptions(int argc, char** argv) {
         else
             throw std::invalid_argument("Unknown option: " + std::string(name));
     }
+    if (!options.theme.empty() && options.theme != "dark" && options.theme != "light")
+        throw std::invalid_argument("Unknown theme: " + options.theme);
     if (!options.screenshot.empty() && options.frames <= 0)
         options.frames = 5; // windows need a few frames to settle
     return options;

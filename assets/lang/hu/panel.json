@@ -5,5 +5,16 @@
   "properties": "Tulajdonságok",
   "problems": "Problémák",
   "minimap": "Áttekintő",
-  "placeholder": "Még nem elérhető"
+  "placeholder": "Még nem elérhető",
+  "toolbox.select": "Kijelölés és mozgatás",
+  "toolbox.elements": "Elemek",
+  "toolbox.relationships": "Kapcsolatok",
+  "toolbox.no_diagram": "Nincs megnyitott diagram.",
+  "toolbox.no_tools": "Ehhez a diagramhoz még nincsenek eszközök.",
+  "problems.empty": "Nincs ismert probléma",
+  "problems.summary": "Hiba: {errors}, figyelmeztetés: {warnings}, megjegyzés: {infos}",
+  "problems.severity": "Súlyosság",
+  "problems.message": "Üzenet",
+  "problems.element": "Elem",
+  "problems.rule": "Szabály"
 }

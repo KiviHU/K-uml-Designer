@@ -12,11 +12,11 @@ void buildDefaultLayout(ImGuiID dockspace, ImVec2 size) {
     ImGui::DockBuilderSetNodeSize(dockspace, size);
 
     ImGuiID center = dockspace;
-    ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.20f, nullptr, &center);
+    ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.25f, nullptr, &center);
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.28f, nullptr, &center);
     const ImGuiID explorer = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.65f, nullptr, &left);
     ImGuiID explorerTop = explorer;
-    const ImGuiID minimap = ImGui::DockBuilderSplitNode(explorerTop, ImGuiDir_Down, 0.35f, nullptr, &explorerTop);
+    const ImGuiID minimap = ImGui::DockBuilderSplitNode(explorerTop, ImGuiDir_Down, 0.28f, nullptr, &explorerTop);
 
     const auto dock = [](const char* panel, ImGuiID node) {
         ImGui::DockBuilderDockWindow(windowName(panel).c_str(), node);

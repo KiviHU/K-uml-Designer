@@ -1,0 +1,18 @@
+{
+  "title": "Settings",
+  "language": "Language",
+  "language.system": "System ({language})",
+  "theme": "Theme",
+  "accent": "Accent colour",
+  "accent.reset": "Reset",
+  "rules": "Rules",
+  "rules.empty": "No rules are available yet",
+  "rules.id": "ID",
+  "rules.title": "Rule",
+  "rules.reference": "UML 2.5.1",
+  "rules.severity": "Severity",
+  "severity.error": "Error",
+  "severity.warning": "Warning",
+  "severity.info": "Note",
+  "severity.off": "Off"
+}

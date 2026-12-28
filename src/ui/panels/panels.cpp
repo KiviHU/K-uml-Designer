@@ -10,7 +10,7 @@ namespace kuml {
 
 namespace {
 
-// Stands in until tasks B, C and L provide the real panels.
+// Stands in until tasks B and L provide the real panels.
 class PlaceholderPanel : public Panel {
 public:
     explicit PlaceholderPanel(std::string id) : id_(std::move(id)) {}
@@ -25,8 +25,13 @@ private:
 
 std::vector<std::unique_ptr<Panel>> createPanels() {
     std::vector<std::unique_ptr<Panel>> panels;
-    for (const char* id : {"toolbox", "explorer", "diagram", "properties", "problems", "minimap"})
-        panels.push_back(std::make_unique<PlaceholderPanel>(id));
+    panels.push_back(createToolboxPanel());
+    panels.push_back(createExplorerPanel());
+    // TODO(B): Canvas::draw in "diagram", the minimap; TODO(L): "properties".
+    panels.push_back(std::make_unique<PlaceholderPanel>("diagram"));
+    panels.push_back(std::make_unique<PlaceholderPanel>("properties"));
+    panels.push_back(createProblemsPanel());
+    panels.push_back(std::make_unique<PlaceholderPanel>("minimap"));
     return panels;
 }
 

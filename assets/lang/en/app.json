@@ -1,6 +1,14 @@
 {
   "title": "K-uml Designer",
+  "untitled": "Untitled",
   "menu.file": "File",
+  "menu.file.new": "New project",
+  "menu.file.open": "Open…",
+  "menu.file.save": "Save",
+  "menu.file.save_as": "Save as…",
+  "menu.file.import_xmi": "Import XMI…",
+  "menu.file.export_xmi": "Export XMI…",
+  "menu.file.settings": "Settings…",
   "menu.file.quit": "Quit",
   "menu.edit": "Edit",
   "menu.edit.undo": "Undo",
@@ -8,7 +16,14 @@
   "menu.view": "View",
   "menu.view.reset_layout": "Reset layout",
   "menu.view.theme": "Theme",
+  "menu.language": "Language",
   "theme.dark": "Dark",
   "theme.light": "Light",
-  "menu.language": "Language"
+  "key.ctrl": "Ctrl",
+  "key.shift": "Shift",
+  "unsaved.title": "Unsaved changes",
+  "unsaved.question": "“{project}” has unsaved changes. If you continue without saving, they are lost.",
+  "unsaved.save": "Save",
+  "unsaved.discard": "Don’t save",
+  "unsaved.cancel": "Cancel"
 }
