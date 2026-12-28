@@ -42,5 +42,11 @@
   "error.open": "“{file}” could not be opened.",
   "error.save": "“{file}” could not be saved.",
   "error.exists": "“{file}” already exists and was not replaced. Choose another name, or select the existing file to replace it.",
-  "error.dialog": "The file dialog could not be opened."
+  "error.dialog": "The file dialog could not be opened.",
+  "file_type.xmi": "XMI model",
+  "error.import": "“{file}” could not be imported.",
+  "error.export": "“{file}” could not be exported.",
+  "report.title": "XMI report",
+  "report.import": "“{file}” was imported, but not everything arrived unchanged. Notes: {count}",
+  "report.export": "“{file}” was written, but it does not contain the whole project. Save the project as .kuml as well. Notes: {count}"
 }

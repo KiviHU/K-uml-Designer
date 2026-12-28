@@ -1,6 +1,7 @@
 #include "io/kuml/kuml_file.h"
 
 #include "core/model/fields.h"
+#include "io/files.h"
 
 #include <nlohmann/json.hpp>
 
@@ -9,7 +10,6 @@
 #include <cmath>
 #include <concepts>
 #include <cstdint>
-#include <fstream>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -18,7 +18,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -519,12 +518,6 @@ Project readProject(const Json& json) {
     return Project::assemble(root, std::move(elements), std::move(diagrams));
 }
 
-// For messages. path.string() can throw on Windows.
-std::string display(const std::filesystem::path& path) {
-    const std::u8string text = path.u8string();
-    return {text.begin(), text.end()};
-}
-
 } // namespace
 
 // --- Interface ---------------------------------------------------------------
@@ -560,48 +553,8 @@ Project fromKuml(const std::string& text) {
     }
 }
 
-void saveKuml(const Project& project, const std::filesystem::path& path) {
-    namespace fs = std::filesystem;
-    const std::string text = toKuml(project); // before any file is touched
+void saveKuml(const Project& project, const std::filesystem::path& path) { writeFile(path, toKuml(project)); }
 
-    // Renaming over a symbolic link would replace the link, not the file.
-    std::error_code error;
-    fs::path target = fs::is_symlink(path, error) ? fs::weakly_canonical(path, error) : path;
-    if (error || target.empty())
-        target = path;
-    fs::path temporary = target;
-    temporary += ".tmp";
-
-    const auto giveUp = [&](const std::string& reason) {
-        std::error_code ignored;
-        fs::remove(temporary, ignored);
-        throw std::runtime_error("Cannot save " + display(path) + ": " + reason);
-    };
-    std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-    if (!file)
-        throw std::runtime_error("Cannot save " + display(path) + ": cannot create " + display(temporary));
-    file.write(text.data(), static_cast<std::streamsize>(text.size()));
-    file.close();
-    if (!file)
-        giveUp("writing failed; the disk may be full");
-    if (const fs::file_status old = fs::status(target, error); fs::is_regular_file(old))
-        fs::permissions(temporary, old.permissions(), error); // best effort
-    fs::rename(temporary, target, error);
-    if (error)
-        giveUp(error.message());
-}
-
-Project loadKuml(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file)
-        throw std::runtime_error("Cannot open " + display(path));
-    std::string text;
-    char buffer[65536];
-    while (file.read(buffer, sizeof buffer) || file.gcount() > 0)
-        text.append(buffer, static_cast<std::size_t>(file.gcount()));
-    if (file.bad())
-        throw std::runtime_error("Cannot read " + display(path));
-    return fromKuml(text);
-}
+Project loadKuml(const std::filesystem::path& path) { return fromKuml(readFile(path)); }
 
 } // namespace kuml

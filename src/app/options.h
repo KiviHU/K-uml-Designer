@@ -5,7 +5,7 @@
 namespace kuml {
 
 struct Options {
-    std::string file;       // <file.kuml>: open this project
+    std::string file;       // <file>: open this .kuml project, or import .xmi, .uml or .xml
     bool sample = false;    // --sample: open the sample project
     std::string language;   // --lang <code>: only for this run
     std::string theme;      // --theme dark|light: only for this run

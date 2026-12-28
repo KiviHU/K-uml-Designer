@@ -189,8 +189,10 @@ void run(const Options& options) {
     Application app(store.initial(), systemLanguage());
     if (options.sample)
         setProject(app.context(), makeSampleProject());
-    else if (!options.file.empty())
-        openDocument(app.context(), toPath(options.file.c_str()));
+    else if (const std::filesystem::path file = toPath(options.file.c_str()); isXmiFile(file))
+        importDocument(app.context(), file);
+    else if (!file.empty())
+        openDocument(app.context(), file);
     if (options.settings)
         app.run(Command::Settings);
     std::string title;

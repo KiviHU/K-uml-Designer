@@ -107,6 +107,34 @@ TEST_CASE("a failed open or save changes nothing and explains itself") {
     CHECK_FALSE(f.context.errorDetail.empty());
 }
 
+TEST_CASE("an exported model can be imported, and what is missing is reported") {
+    Fixture f;
+    const TemporaryFolder folder;
+    const auto file = folder.path / withXmiExtension(u8"árvíz");
+    CHECK(file.extension() == ".xmi");
+    CHECK(withXmiExtension("a.uml") == std::filesystem::path("a.uml"));
+    REQUIRE(exportDocument(f.context, file));
+    CHECK(f.context.projectFile.empty()); // not the file of the project
+    CHECK_FALSE(f.context.report.summary.empty()); // diagrams and behaviors are left out
+    CHECK_FALSE(f.context.report.lines.empty());
+    for (const std::string& line : f.context.report.lines)
+        CHECK(line.find("xmi.") != 0); // translated
+
+    REQUIRE(importDocument(f.context, file));
+    CHECK(f.context.project.find(f.named("Customer")));
+    CHECK(f.context.project.diagrams().empty());
+    CHECK(f.context.projectFile.empty());
+    CHECK(f.context.stack.isModified()); // closing must ask
+    REQUIRE(saveDocument(f.context, folder.path / "imported.kuml"));
+    CHECK_FALSE(f.context.stack.isModified());
+
+    const Project before = f.context.project;
+    std::ofstream(folder.path / "broken.xmi") << "<nothing";
+    CHECK_FALSE(importDocument(f.context, folder.path / "broken.xmi"));
+    CHECK(f.context.project == before);
+    CHECK_FALSE(f.context.errorDetail.empty());
+}
+
 TEST_CASE("deleting removes from the model, removing only from the diagram") {
     Fixture f;
     const Project before = f.context.project;

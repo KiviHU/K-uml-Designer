@@ -54,6 +54,8 @@ public:
 
     bool isModified() const { return savedPosition_ != position_; }
     void markSaved();
+    // The current state is not in any file, for example after an import.
+    void markUnsaved() { savedPosition_.reset(); }
 
     // Grows with every change, undo and redo. Compare it to detect changes.
     std::size_t revision() const { return revision_; }

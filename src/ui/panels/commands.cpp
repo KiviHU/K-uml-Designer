@@ -49,6 +49,7 @@ bool isAvailable(const AppContext& context, Command command) {
     switch (command) {
     case Command::NewProject: case Command::Settings: case Command::Quit:
     case Command::Open: case Command::Save: case Command::SaveAs:
+    case Command::ImportXmi: case Command::ExportXmi:
         return true;
     case Command::Undo: return context.stack.canUndo();
     case Command::Redo: return context.stack.canRedo();
@@ -58,8 +59,6 @@ bool isAvailable(const AppContext& context, Command command) {
     case Command::RemoveView: return diagram && !context.selection.views.empty();
     case Command::FitToContent: case Command::Arrange: case Command::ZoomToFit:
         return diagram && !diagram->nodes.empty() && context.diagramTypes.find(diagram->kind);
-    case Command::ImportXmi: case Command::ExportXmi: // TODO(D): io/xmi
-        return false;
     }
     return false;
 }

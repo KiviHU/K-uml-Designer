@@ -36,6 +36,13 @@ struct AppContext {
     std::string error;
     std::string errorDetail;
 
+    // Set to list what an import or export left out; all texts are translated.
+    struct Report {
+        std::string summary; // empty: nothing to show
+        std::vector<std::string> lines;
+    };
+    Report report;
+
     ViewId openProperties; // set to open the properties dialog for a view
 };
 

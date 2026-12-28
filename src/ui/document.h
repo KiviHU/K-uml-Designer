@@ -16,7 +16,15 @@ void setProject(AppContext& context, Project project, std::filesystem::path file
 bool openDocument(AppContext& context, const std::filesystem::path& file);
 bool saveDocument(AppContext& context, const std::filesystem::path& file);
 
-// Appends ".kuml" unless the name already ends with it.
+// XMI, for other tools. They also set context.report if something was left
+// out. An imported model is a new, unsaved project without diagrams; exporting
+// does not count as saving.
+bool importDocument(AppContext& context, const std::filesystem::path& file);
+bool exportDocument(AppContext& context, const std::filesystem::path& file);
+
+// Appends the extension unless the name already ends with it.
 std::filesystem::path withKumlExtension(std::filesystem::path file);
+std::filesystem::path withXmiExtension(std::filesystem::path file); // also accepts .uml and .xml
+bool isXmiFile(const std::filesystem::path& file); // by its extension
 
 } // namespace kuml

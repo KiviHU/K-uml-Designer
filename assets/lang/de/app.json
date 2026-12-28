@@ -42,5 +42,11 @@
   "error.open": "„{file}“ konnte nicht geöffnet werden.",
   "error.save": "„{file}“ konnte nicht gespeichert werden.",
   "error.exists": "„{file}“ existiert bereits und wurde nicht ersetzt. Wählen Sie einen anderen Namen oder die vorhandene Datei, um sie zu ersetzen.",
-  "error.dialog": "Der Dateidialog konnte nicht geöffnet werden."
+  "error.dialog": "Der Dateidialog konnte nicht geöffnet werden.",
+  "file_type.xmi": "XMI-Modell",
+  "error.import": "„{file}“ konnte nicht importiert werden.",
+  "error.export": "„{file}“ konnte nicht exportiert werden.",
+  "report.title": "XMI-Bericht",
+  "report.import": "„{file}“ wurde importiert, aber nicht alles kam unverändert an. Hinweise: {count}",
+  "report.export": "„{file}“ wurde geschrieben, enthält aber nicht das ganze Projekt. Speichern Sie das Projekt auch als .kuml. Hinweise: {count}"
 }

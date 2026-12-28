@@ -36,6 +36,7 @@ void Application::run(Command command) {
     switch (command) {
     case Command::NewProject:
     case Command::Open:
+    case Command::ImportXmi:
     case Command::Quit:
         if (context_.stack.isModified())
             waiting_ = command;
@@ -44,32 +45,38 @@ void Application::run(Command command) {
         break;
     case Command::Save:
         if (context_.projectFile.empty())
-            askForFile(FileDialog::Mode::Save);
+            askForFile(Command::SaveAs);
         else
             saved(saveDocument(context_, context_.projectFile));
         break;
-    case Command::SaveAs: askForFile(FileDialog::Mode::Save); break;
+    case Command::SaveAs: askForFile(Command::SaveAs); break;
     case Command::Settings: settingsOpen_ = true; break;
-    default: break; // TODO(D): ImportXmi, ExportXmi; see isAvailable()
+    case Command::ExportXmi: askForFile(Command::ExportXmi); break;
+    default: break; // done by runEditCommand()
     }
 }
 
 void Application::discardAndRun(Command command) {
     if (command == Command::Quit)
         quit_ = true;
-    else if (command == Command::Open)
-        askForFile(FileDialog::Mode::Open);
+    else if (command == Command::Open || command == Command::ImportXmi)
+        askForFile(command);
     else
         setProject(context_, Project::create());
 }
 
-void Application::askForFile(FileDialog::Mode mode) {
+void Application::askForFile(Command purpose) {
     if (fileDialog_.isOpen())
         return;
-    fileMode_ = mode;
+    filePurpose_ = purpose;
+    const bool xmi = purpose == Command::ImportXmi || purpose == Command::ExportXmi;
+    const bool open = purpose == Command::Open || purpose == Command::ImportXmi;
     const std::u8string folder = context_.projectFile.parent_path().u8string();
-    fileDialog_.open({mode, tr("app.file_type"), "kuml", {folder.begin(), folder.end()},
-                      projectName(context_) + ".kuml"});
+    fileDialog_.open({open ? FileDialog::Mode::Open : FileDialog::Mode::Save,
+                      tr(xmi ? "app.file_type.xmi" : "app.file_type"),
+                      !xmi ? "kuml" : open ? "xmi,uml,xml" : "xmi",
+                      {folder.begin(), folder.end()},
+                      projectName(context_) + (xmi ? ".xmi" : ".kuml")});
 }
 
 void Application::fileChosen(const FileDialog::Result& result) {
@@ -77,16 +84,20 @@ void Application::fileChosen(const FileDialog::Result& result) {
         context_.error = tr("app.error.dialog");
         context_.errorDetail = result.error;
     }
-    if (fileMode_ == FileDialog::Mode::Open) {
-        if (result.file)
-            openDocument(context_, *result.file);
-        return;
-    }
     if (!result.file) {
         saved(false);
         return;
     }
-    const std::filesystem::path file = withKumlExtension(*result.file);
+    if (filePurpose_ == Command::Open) {
+        openDocument(context_, *result.file);
+        return;
+    }
+    if (filePurpose_ == Command::ImportXmi) {
+        importDocument(context_, *result.file);
+        return;
+    }
+    const bool xmi = filePurpose_ == Command::ExportXmi;
+    const std::filesystem::path file = xmi ? withXmiExtension(*result.file) : withKumlExtension(*result.file);
     std::error_code ignored;
     // The dialog asked about replacing the name the user typed, not this one.
     if (file != *result.file && file != context_.projectFile && std::filesystem::exists(file, ignored)) {
@@ -95,7 +106,10 @@ void Application::fileChosen(const FileDialog::Result& result) {
         saved(false);
         return;
     }
-    saved(saveDocument(context_, file));
+    if (xmi)
+        exportDocument(context_, file);
+    else
+        saved(saveDocument(context_, file));
 }
 
 void Application::saved(bool success) {
@@ -148,6 +162,7 @@ void Application::drawFrame() {
     drawUnsavedDialog();
     drawFileDialog();
     drawError();
+    drawReport();
     drawPropertiesDialog(context_);
 }
 
@@ -316,6 +331,32 @@ void Application::drawError() {
     if (accentButton(context_.settings, tr("app.error.close")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         context_.error.clear();
         context_.errorDetail.clear();
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
+// Damaged files can give hundreds of lines, so the list scrolls.
+void Application::drawReport() {
+    AppContext::Report& report = context_.report;
+    const std::string title = std::string(tr("app.report.title")) + "###report";
+    if (!report.summary.empty() && !ImGui::IsPopupOpen(title.c_str()))
+        ImGui::OpenPopup(title.c_str());
+    const float unit = ImGui::GetFontSize();
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+    ImGui::SetNextWindowSize({unit * 44.0f, unit * 24.0f}, ImGuiCond_Appearing);
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_NoSavedSettings))
+        return;
+    ImGui::TextWrapped("%s", report.summary.c_str());
+    ImGui::Spacing();
+    if (ImGui::BeginChild("lines", {0, -ImGui::GetFrameHeightWithSpacing()}, ImGuiChildFlags_Borders))
+        for (const std::string& line : report.lines) {
+            ImGui::Bullet();
+            ImGui::TextWrapped("%s", line.c_str());
+        }
+    ImGui::EndChild();
+    if (accentButton(context_.settings, tr("app.error.close")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+        report = {};
         ImGui::CloseCurrentPopup();
     }
     ImGui::EndPopup();

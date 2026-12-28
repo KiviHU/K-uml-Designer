@@ -17,7 +17,8 @@ Ez a dokumentum az agenteknek szól. A részleteket a fejlécek megjegyzései í
 | `core/command/model_edits.h` | összetett módosítások: törlés, lifeline osztálya, asszociáció, új diagram | kész | A |
 | `i18n/translator.h` | nyelvek | kész | F0 |
 | `io/kuml/kuml_file.h` | `.kuml` | kész | A |
-| `io/xmi/xmi_file.h` | XMI | csak deklaráció | D, O |
+| `io/files.h` | fájl olvasása és biztonságos írása | kész | – |
+| `io/xmi/xmi_file.h` | XMI; egyelőre csak osztálymodell, elrendezés nélkül | részben | O |
 | `layout/layout.h` | méretezés, szöveg helye, elrendezés | kész | E |
 | `layout/text_measurer.h`, `node_content.h` | szövegmérés, csomópont tartalma | kész | F0 |
 | `validate/rule.h` | szabály, regisztráció, `validate()` | kész | E |
@@ -26,7 +27,7 @@ Ez a dokumentum az agenteknek szól. A részleteket a fejlécek megjegyzései í
 | `canvas/diagram_type.h` | a diagramtípusok közös felülete | kész | G–K valósítja meg |
 | `ui/app_context.h` | a panelek közös állapota | kész | – |
 | `ui/document.h` | megnyitás, mentés, projektváltás | kész | – |
-| `ui/panels/commands.h`, `edit_actions.h` | a menü parancsai és amit tesznek | kész, az XMI kivételével | D |
+| `ui/panels/commands.h`, `edit_actions.h` | a menü parancsai és amit tesznek | kész | – |
 | `ui/panels/panel.h` | panelek; a Properties még helykitöltő | részben | L |
 | `ui/settings/settings.h`, `ui/theme/theme.h` | beállítások, téma | kész | C |
 | `ui/dialogs/properties_dialog.h` | felugró szerkesztő | üres | L |
@@ -122,6 +123,6 @@ cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ```
 
 - Beadás előtt ugyanez az `asan` presettel is.
-- Projekt megnyitása: `k-uml-designer fajl.kuml`.
+- Projekt megnyitása: `k-uml-designer fajl.kuml`; XMI importálása ugyanígy: `k-uml-designer fajl.xmi`.
 - Képernyőkép: `k-uml-designer --sample --lang hu --screenshot kep.bmp`. Ilyenkor a program nem olvassa és nem írja a felhasználó mentett elrendezését.
 - Párhuzamos munkánál a `KUML_DEPS_DIR` környezeti változó mutasson egy közös mappára, benne az `imgui`, `pugixml`, `json`, `doctest` és `nfd` kicsomagolt forrásával. Ezt senki nem módosíthatja.

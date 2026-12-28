@@ -42,5 +42,11 @@
   "error.open": "A(z) „{file}” fájlt nem sikerült megnyitni.",
   "error.save": "A(z) „{file}” fájlt nem sikerült menteni.",
   "error.exists": "A(z) „{file}” fájl már létezik, ezért nem írtam felül. Adj meg másik nevet, vagy a felülíráshoz válaszd ki a meglévő fájlt.",
-  "error.dialog": "A fájlválasztó ablakot nem sikerült megnyitni."
+  "error.dialog": "A fájlválasztó ablakot nem sikerült megnyitni.",
+  "file_type.xmi": "XMI-modell",
+  "error.import": "A(z) „{file}” fájlt nem sikerült importálni.",
+  "error.export": "A(z) „{file}” fájlba nem sikerült exportálni.",
+  "report.title": "XMI-jelentés",
+  "report.import": "A(z) „{file}” importálása elkészült, de nem minden érkezett meg változatlanul. Megjegyzések: {count}",
+  "report.export": "A(z) „{file}” elkészült, de nem tartalmazza a teljes projektet. Mentsd el a projektet .kuml fájlba is. Megjegyzések: {count}"
 }
