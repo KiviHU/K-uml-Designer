@@ -1,0 +1,21 @@
+{
+  "default.class": "Klasse",
+  "default.interface": "Schnittstelle",
+  "default.enumeration": "Aufzählung",
+  "default.datatype": "Datentyp",
+  "default.signal": "Signal",
+  "default.package": "Paket",
+  "default.comment": "Kommentar",
+  "default.attribute": "attribut",
+  "default.operation": "operation",
+  "default.literal": "wert",
+  "tool.aggregation": "Aggregation",
+  "tool.composition": "Komposition",
+  "tool.anchor": "Kommentarlinie",
+  "menu.new_attribute": "Neues Attribut",
+  "menu.new_operation": "Neue Operation",
+  "menu.new_literal": "Neuer Aufzählungswert",
+  "menu.show_lines": "Fehlende Beziehungen anzeigen",
+  "menu.to_realization": "In Schnittstellenrealisierung umwandeln",
+  "menu.detach_comment": "Kommentar lösen"
+}

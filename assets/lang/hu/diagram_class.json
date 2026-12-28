@@ -1,0 +1,21 @@
+{
+  "default.class": "Osztály",
+  "default.interface": "Interfész",
+  "default.enumeration": "Felsorolás",
+  "default.datatype": "Adattípus",
+  "default.signal": "Szignál",
+  "default.package": "Csomag",
+  "default.comment": "Megjegyzés",
+  "default.attribute": "attribútum",
+  "default.operation": "művelet",
+  "default.literal": "érték",
+  "tool.aggregation": "Aggregáció",
+  "tool.composition": "Kompozíció",
+  "tool.anchor": "Megjegyzés kapcsolása",
+  "menu.new_attribute": "Új attribútum",
+  "menu.new_operation": "Új művelet",
+  "menu.new_literal": "Új felsorolási érték",
+  "menu.show_lines": "Hiányzó kapcsolatok megjelenítése",
+  "menu.to_realization": "Átalakítás interfész-megvalósítássá",
+  "menu.detach_comment": "Megjegyzés leválasztása"
+}
