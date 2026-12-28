@@ -114,6 +114,7 @@ Egy diagramhoz kötött hibánál a szabály a `Diagnostic::diagram` és `views`
 ## Új fájl, új típus, új szabály
 
 - Új `.cpp` felvételéhez nem kell CMake-et módosítani, a modul mappájában automatikusan bekerül.
+- Két `kuml` típusnak ne legyen azonos a neve, belső fejlécben sem: a linker nem jelzi, de futáskor összeomlást okoz. Csak egy `.cpp`-ben használt típus névtelen névtérbe kerül.
 - Szabad függvény neve ne egyezzen `std`-beli függvényével (`format`, `find`…): a windowsos fordító összetévesztheti.
 - Diagramtípus: `src/diagrams/<típus>/register.cpp`. Szabályok: `src/validate/rules/<típus>/register.cpp`. A közös listák már hívják ezeket.
 - Teszt: `tests/<modul>/*.cpp`, doctesttel.
