@@ -25,9 +25,10 @@ struct LabelRequest {
 };
 
 // Default positions: names beside the middle of the line, multiplicities and
-// roles beside its ends. `stored` overrides them.
+// roles beside its ends. `stored` overrides them. Default positions do not
+// overlap each other or the rectangles in `avoid`, such as the end nodes.
 std::vector<PlacedLabel> placeLabels(const Points& route, std::span<const LabelRequest> labels,
-                                     const std::vector<LabelView>& stored);
+                                     const std::vector<LabelView>& stored, std::span<const Rect> avoid = {});
 
 // The value to store after the label's centre was dragged to `center`. Labels of
 // an end stay anchored to that end, the others to the nearest point of the line.

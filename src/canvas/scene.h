@@ -7,6 +7,7 @@
 #include "canvas/labels.h"
 #include "canvas/node_edit.h"
 #include "canvas/route.h"
+#include "canvas/router.h"
 
 #include <set>
 
@@ -38,8 +39,13 @@ struct Scene {
     std::optional<Rect> bounds() const;
 };
 
+// Lines without bends are routed around nodes. A cache kept between calls saves
+// routing them again; without one, a shared cache is used.
 Scene buildScene(const Project& project, const Diagram& diagram, const DiagramType& type,
-                 const ITextMeasurer& measurer);
+                 const ITextMeasurer& measurer, RouteCache* cache = nullptr);
+
+// The shape to edit a line by: a routed line gets its visible corners as bends.
+EdgeShape editShape(const SceneEdge& edge);
 
 enum class HitKind { Nothing, Node, Edge, Label, EdgeHandle, ResizeHandle };
 struct Hit {

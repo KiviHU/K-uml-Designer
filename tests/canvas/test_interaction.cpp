@@ -5,11 +5,13 @@
 #include "canvas/canvas_fonts.h"
 #include "canvas/imgui_painter.h"
 #include "canvas/reconnect.h"
+#include "canvas/scene.h"
 #include "core/sample.h"
 
 #include <doctest/doctest.h>
 #include <imgui.h>
 
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <functional>
@@ -654,4 +656,60 @@ TEST_CASE_FIXTURE(Fixture, "reveal moves the view only when needed") {
     canvas.reveal({customer});
     frame();
     CHECK(canvas.visibleArea().contains(bounds(customer).center()));
+}
+
+// Task S: 500 nodes and 800 lines must stay usable while dragging.
+TEST_CASE_FIXTURE(Fixture, "dragging in a large diagram is fast") {
+    constexpr int kColumns = 25;
+    constexpr int kRows = 20;
+    std::vector<ViewId> nodes;
+    {
+        Transaction tx(project);
+        Diagram& d = tx.edit(diagram);
+        d.nodes.clear();
+        d.edges.clear();
+        std::vector<ElementId> elements;
+        for (int i = 0; i < kColumns * kRows; ++i) {
+            elements.push_back(tx.create(ElementKind::Class, project.root(), "Class").id);
+            const Vec2 at{static_cast<float>(i % kColumns) * 200, static_cast<float>(i / kColumns) * 140};
+            nodes.push_back(tx.addNode(diagram, elements.back(), {at, {120, 60}}).id);
+        }
+        // Mostly neighbours, as in a tidy diagram; every tenth line goes far.
+        for (int i = 0; i < 800; ++i) {
+            const auto a = static_cast<std::size_t>(i * 7 % (kColumns * kRows));
+            const std::size_t steps[] = {1, kColumns, kColumns + 1, kColumns - 1, 2};
+            const std::size_t step = i % 10 == 0 ? 3 * kColumns + 4 : steps[static_cast<std::size_t>(i) % 5];
+            const std::size_t b = (a + step) % nodes.size();
+            Element& line = tx.create(ElementKind::Dependency, elements[a]);
+            line.as<RelationshipData>() = {elements[a], elements[b]};
+            tx.addEdge(diagram, line.id, nodes[a], nodes[b]);
+        }
+        tx.commit(stack, "test");
+    }
+    using Clock = std::chrono::steady_clock;
+    const auto milliseconds = [](Clock::duration d) { return std::chrono::duration<double, std::milli>(d).count(); };
+    Clock::time_point start = Clock::now();
+    frame(); // routes everything
+    MESSAGE("first frame: ", milliseconds(Clock::now() - start), " ms");
+
+    const Vec2 from = bounds(nodes[5 * kColumns + 3]).center();
+    moveTo(from);
+    button(true);
+    buildScene(project, view(), type, ImGuiTextMeasurer()); // the overview is already open
+    double total = 0;
+    double worst = 0;
+    constexpr int kFrames = 100;
+    for (int i = 1; i <= kFrames; ++i) {
+        start = Clock::now();
+        moveTo(from + Vec2{static_cast<float>(i) * 3, static_cast<float>(i)});
+        buildScene(project, view(), type, ImGuiTextMeasurer()); // as the overview does
+        const double took = milliseconds(Clock::now() - start);
+        total += took;
+        worst = std::max(worst, took);
+    }
+    button(false);
+    MESSAGE("dragging: ", total / kFrames, " ms per frame on average, ", worst, " ms at worst");
+#ifdef NDEBUG
+    CHECK(total / kFrames < 16.0);
+#endif
 }

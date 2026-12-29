@@ -120,26 +120,29 @@ Points attach(const NodeOutline& node, Vec2 p, Vec2 next) {
     return {sidePoint(node, y, p.x > c.x), {p.x, y}};
 }
 
-Points defaultSelfLoop(const NodeOutline& node) {
+Points defaultSelfLoop(const NodeOutline& node, float lane) {
     const Rect& r = node.bounds;
     const float y = r.min().y + r.size.y * 0.25f;
     const float x = r.max().x - r.size.x * 0.25f;
-    const float outX = r.max().x + kMinDistance;
-    const float outY = r.min().y - kMinDistance;
+    const float outX = r.max().x + kMinDistance + lane;
+    const float outY = r.min().y - kMinDistance - lane;
     return {sidePoint(node, y, true), {outX, y}, {outX, outY}, {x, outY}, topPoint(node, x, false)};
 }
 
 // Orthogonal line without bends.
-Points defaultOrthogonal(const NodeOutline& a, const NodeOutline& b) {
+Points defaultOrthogonal(const NodeOutline& a, const NodeOutline& b, float lane) {
     if (containsRect(a.bounds, b.bounds)) {
         const Vec2 c = b.bounds.center();
         const Vec2 out = exitPoint(a, c, std::nullopt);
-        if (isHorizontal(c, out))
-            return {out, sidePoint(b, c.y, out.x > c.x)};
-        return {out, topPoint(b, c.x, out.y > c.y)};
+        if (isHorizontal(c, out)) {
+            const float y = inset(yRange(b.bounds), b).clamp(c.y + lane);
+            return {sidePoint(a, y, out.x > c.x), sidePoint(b, y, out.x > c.x)};
+        }
+        const float x = inset(xRange(b.bounds), b).clamp(c.x + lane);
+        return {topPoint(a, x, out.y > c.y), topPoint(b, x, out.y > c.y)};
     }
     if (containsRect(b.bounds, a.bounds)) {
-        Points points = defaultOrthogonal(b, a);
+        Points points = defaultOrthogonal(b, a, lane);
         std::reverse(points.begin(), points.end());
         return points;
     }
@@ -156,16 +159,29 @@ Points defaultOrthogonal(const NodeOutline& a, const NodeOutline& b) {
     const float gapY = ys.low - ys.high;
     const bool right = cb.x > ca.x;
     const bool down = cb.y > ca.y;
-    if (gapY < 0.0f && (gapX >= 0.0f || gapY < gapX))
-        return {sidePoint(a, ys.middle(), right), sidePoint(b, ys.middle(), !right)};
-    if (gapX < 0.0f)
-        return {topPoint(a, xs.middle(), down), topPoint(b, xs.middle(), !down)};
-    if (gapX >= gapY) {
-        const float x = xs.middle();
-        return {sidePoint(a, ca.y, right), {x, ca.y}, {x, cb.y}, sidePoint(b, cb.y, !right)};
+    if (gapY < 0.0f && (gapX >= 0.0f || gapY < gapX)) {
+        const float y = Range{ys.low, ys.high}.clamp(ys.middle() + lane);
+        return {sidePoint(a, y, right), sidePoint(b, y, !right)};
     }
-    const float y = ys.middle();
-    return {topPoint(a, ca.x, down), {ca.x, y}, {cb.x, y}, topPoint(b, cb.x, !down)};
+    if (gapX < 0.0f) {
+        const float x = Range{xs.low, xs.high}.clamp(xs.middle() + lane);
+        return {topPoint(a, x, down), topPoint(b, x, !down)};
+    }
+    // The middle pieces of parallel lines must not cross the outer ones.
+    const float turn = right == down ? -lane : lane;
+    const auto shifted = [&](float v, const NodeOutline& node, Range side) {
+        return inset(side, node).clamp(v + lane);
+    };
+    if (gapX >= gapY) {
+        const float x = xs.middle() + turn;
+        const float from = shifted(ca.y, a, yRange(a.bounds));
+        const float to = shifted(cb.y, b, yRange(b.bounds));
+        return {sidePoint(a, from, right), {x, from}, {x, to}, sidePoint(b, to, !right)};
+    }
+    const float y = ys.middle() + turn;
+    const float from = shifted(ca.x, a, xRange(a.bounds));
+    const float to = shifted(cb.x, b, xRange(b.bounds));
+    return {topPoint(a, from, down), {from, y}, {to, y}, topPoint(b, to, !down)};
 }
 
 // Corners covered by a node are skipped, unless the node encloses the other end.
@@ -185,7 +201,7 @@ Points visibleBends(const EdgeShape& edge) {
 
 Points orthogonalRoute(const EdgeShape& edge, const Points& bends) {
     if (bends.empty())
-        return defaultOrthogonal(edge.source, edge.target);
+        return defaultOrthogonal(edge.source, edge.target, edge.lane);
 
     // Join bends that are not aligned, going on in the current direction first.
     Points body{bends.front()};
@@ -259,6 +275,18 @@ Points finish(const EdgeShape& edge, Points corners, float tolerance = 0.5f) {
 
 } // namespace
 
+Vec2 sidePort(const NodeOutline& node, NodeSide side, float at) {
+    if (side == NodeSide::Left || side == NodeSide::Right)
+        return sidePoint(node, at, side == NodeSide::Right);
+    return topPoint(node, at, side == NodeSide::Bottom);
+}
+
+std::pair<float, float> portRange(const NodeOutline& node, NodeSide side) {
+    const bool vertical = side == NodeSide::Left || side == NodeSide::Right;
+    const Range r = inset(vertical ? yRange(node.bounds) : xRange(node.bounds), node);
+    return {r.low, r.high};
+}
+
 Vec2 borderPoint(const NodeOutline& node, Vec2 toward) {
     const Vec2 c = node.bounds.center();
     const Vec2 half = node.bounds.size * 0.5f;
@@ -279,7 +307,7 @@ Vec2 borderPoint(const NodeOutline& node, Vec2 toward) {
 Points computeRoute(const EdgeShape& edge) {
     const Points bends = visibleBends(edge);
     if (edge.selfLoop && bends.size() < 2)
-        return defaultSelfLoop(edge.source);
+        return defaultSelfLoop(edge.source, std::max(edge.lane, 0.0f));
     if (edge.style == RouteStyle::Free)
         return freeRoute(edge, bends);
     return simplify(orthogonalRoute(edge, bends));

@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace kuml {
@@ -32,7 +33,17 @@ struct EdgeShape {
     bool selfLoop = false; // both ends on the same node
     RouteStyle style = RouteStyle::Orthogonal;
     Points bends;
+    // Sideways offset of a line without bends, so that several lines between the
+    // same two nodes do not lie on top of each other. Loops grow by it.
+    float lane = 0.0f;
 };
+
+enum class NodeSide { Left, Right, Top, Bottom };
+
+// The point on a side of the node at `at`: a y for Left and Right, else an x.
+Vec2 sidePort(const NodeOutline& node, NodeSide side, float at);
+// The part of a side where new lines attach, as {low, high}.
+std::pair<float, float> portRange(const NodeOutline& node, NodeSide side);
 
 // Where the ray from the centre of the node towards `toward` crosses its border.
 Vec2 borderPoint(const NodeOutline& node, Vec2 toward);
