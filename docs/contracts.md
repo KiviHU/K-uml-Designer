@@ -18,7 +18,7 @@ Ez a dokumentum az agenteknek szól. A részleteket a fejlécek megjegyzései í
 | `i18n/translator.h` | nyelvek | kész | F0 |
 | `io/kuml/kuml_file.h` | `.kuml` | kész | A |
 | `io/files.h` | fájl olvasása és biztonságos írása | kész | – |
-| `io/xmi/xmi_file.h` | XMI; egyelőre csak osztálymodell, elrendezés nélkül | részben | O |
+| `io/xmi/xmi_file.h` | XMI mind az öt diagramtípusra, saját annotációban az elrendezéssel | kész | O |
 | `layout/layout.h` | méretezés, szöveg helye, elrendezés | kész | E |
 | `layout/text_measurer.h`, `node_content.h` | szövegmérés, csomópont tartalma | kész | F0 |
 | `validate/rule.h` | szabály, regisztráció, `validate()` | kész | E |

@@ -727,6 +727,18 @@ TEST_CASE("missing lines are offered and shown") {
     CHECK_FALSE(enabled());
 }
 
+TEST_CASE("a second superclass can be drawn only if CLS-01 is relaxed") {
+    Bench b;
+    const ViewId derived = b.create("class.class"), first = b.create("class.class"), second = b.create("class.class");
+    b.connect("class.generalization", derived, first);
+    CHECK_FALSE(b.can("class.generalization", derived, second));
+    b.type.setRelaxedRules({"CLS-01"});
+    b.connect("class.generalization", derived, second);
+    CHECK_FALSE(b.can("class.generalization", second, derived)); // still no cycle
+    b.type.setRelaxedRules({});
+    CHECK_FALSE(b.can("class.generalization", derived, b.create("class.class")));
+}
+
 TEST_CASE("a wrong generalization can become a realization") {
     Bench b;
     const ElementId list = b.cls("List");

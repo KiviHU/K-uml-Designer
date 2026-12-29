@@ -9,6 +9,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -108,6 +109,9 @@ public:
     // updateDiagrams() for all others. For diagrams whose positions carry meaning
     // (the time order of a sequence diagram). A second call must change nothing.
     virtual void normalize(Transaction&, DiagramId) const {}
+    // Ids of the rules that the user turned off or does not treat as errors.
+    // canConnect() then allows what only such a rule forbids.
+    virtual void setRelaxedRules(const std::set<std::string>&) {}
 };
 
 class DiagramTypeRegistry {
@@ -118,6 +122,10 @@ public:
             if (type->kind() == kind)
                 return type.get();
         return nullptr;
+    }
+    void setRelaxedRules(const std::set<std::string>& ids) {
+        for (const auto& type : types_)
+            type->setRelaxedRules(ids);
     }
 
 private:

@@ -157,6 +157,7 @@ bool runEditCommand(AppContext& context, Command command) {
     case Command::ZoomToFit: context.canvases[id].zoomToFit(); return true;
     case Command::Back: goBack(context); return true;
     case Command::Forward: goForward(context); return true;
+    case Command::Validate: context.validateNow = true; return true;
     default: return false;
     }
 }

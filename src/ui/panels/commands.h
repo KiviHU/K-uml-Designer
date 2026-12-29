@@ -17,6 +17,7 @@ enum class Command : std::uint8_t {
     RemoveView, // only from this diagram
     FitToContent, Arrange, ZoomToFit,
     Back, Forward, // through the visited diagrams
+    Validate,
 };
 
 // False for commands that make no sense now or whose function does not exist yet.

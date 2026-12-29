@@ -23,7 +23,7 @@ constexpr ImGuiKeyChord kCtrl = ImGuiMod_Ctrl;
 constexpr ImGuiKeyChord kCtrlShift = ImGuiMod_Ctrl | ImGuiMod_Shift;
 
 // In the order of Command.
-constexpr std::array<Entry, 17> kEntries{{
+constexpr std::array<Entry, 18> kEntries{{
     {Command::NewProject, "app.menu.file.new", kCtrl | ImGuiKey_N},
     {Command::Open, "app.menu.file.open", kCtrl | ImGuiKey_O},
     {Command::Save, "app.menu.file.save", kCtrl | ImGuiKey_S},
@@ -41,6 +41,7 @@ constexpr std::array<Entry, 17> kEntries{{
     {Command::ZoomToFit, "canvas.menu.zoom_to_fit", kCtrl | ImGuiKey_0},
     {Command::Back, "navigation.back", ImGuiMod_Alt | ImGuiKey_LeftArrow},
     {Command::Forward, "navigation.forward", ImGuiMod_Alt | ImGuiKey_RightArrow},
+    {Command::Validate, "panel.problems.validate", ImGuiKey_F7},
 }};
 
 const Entry& entry(Command command) { return kEntries[static_cast<std::size_t>(command)]; }
@@ -52,7 +53,7 @@ bool isAvailable(const AppContext& context, Command command) {
     switch (command) {
     case Command::NewProject: case Command::Settings: case Command::Quit:
     case Command::Open: case Command::Save: case Command::SaveAs:
-    case Command::ImportXmi: case Command::ExportXmi:
+    case Command::ImportXmi: case Command::ExportXmi: case Command::Validate:
         return true;
     case Command::Undo: return context.stack.canUndo();
     case Command::Redo: return context.stack.canRedo();
