@@ -1,0 +1,16 @@
+{
+  "default.actor": "Aktor",
+  "default.usecase": "Használati eset",
+  "default.subject": "Rendszer",
+  "default.extension_point": "kiterjesztési pont",
+  "tool.subject": "Rendszerhatár",
+  "menu.new_extension_point": "Új kiterjesztési pont",
+  "menu.new_included": "Új tartalmazott használati eset",
+  "menu.new_extending": "Új kiterjesztő használati eset",
+  "menu.new_usecase": "Új használati eset ehhez az aktorhoz",
+  "menu.show_usecases": "A rendszer összes használati esetének megjelenítése",
+  "menu.show_lines": "Hiányzó kapcsolatok megjelenítése",
+  "menu.swap_ends": "Irány megfordítása",
+  "menu.use_point": "Kiterjesztési pont: {point}",
+  "menu.new_point_here": "Kiterjesztés új kiterjesztési ponton"
+}

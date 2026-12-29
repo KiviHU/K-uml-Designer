@@ -1,0 +1,13 @@
+{
+  "UC-01.title": "Akteure und Anwendungsfälle haben einen Namen",
+  "UC-01.actor": "Der Akteur {id} hat keinen Namen.",
+  "UC-01.usecase": "Der Anwendungsfall {id} hat keinen Namen.",
+  "UC-02.title": "Keine Zyklen inkludierter Anwendungsfälle",
+  "UC-02.message": "Diese Anwendungsfälle inkludieren sich im Kreis: {usecases}.",
+  "UC-02.self": "Der Anwendungsfall „{usecase}“ inkludiert sich selbst.",
+  "UC-03.title": "Anwendungsfälle desselben Systems sind nicht assoziiert",
+  "UC-03.message": "„{first}“ und „{second}“ sind durch eine Assoziation verbunden, gehören aber beide zu „{subject}“.",
+  "UC-04.title": "Eine Erweiterung nennt Erweiterungspunkte des erweiterten Anwendungsfalls",
+  "UC-04.message": "„{extension}“ erweitert „{extended}“ bei „{point}“, das nicht zu dessen Erweiterungspunkten gehört.",
+  "UC-04.none": "„{extension}“ erweitert „{extended}“, ohne einen Erweiterungspunkt zu nennen."
+}

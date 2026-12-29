@@ -1,0 +1,13 @@
+{
+  "UC-01.title": "Actors and use cases have a name",
+  "UC-01.actor": "The actor {id} has no name.",
+  "UC-01.usecase": "The use case {id} has no name.",
+  "UC-02.title": "No cycles of included use cases",
+  "UC-02.message": "These use cases include each other in a circle: {usecases}.",
+  "UC-02.self": "The use case “{usecase}” includes itself.",
+  "UC-03.title": "Use cases of the same system are not associated",
+  "UC-03.message": "“{first}” and “{second}” are connected by an association, but both are use cases of “{subject}”.",
+  "UC-04.title": "An extension refers to extension points of the extended use case",
+  "UC-04.message": "“{extension}” extends “{extended}” at “{point}”, which is not one of its extension points.",
+  "UC-04.none": "“{extension}” extends “{extended}” without naming an extension point."
+}

@@ -1,0 +1,16 @@
+{
+  "default.actor": "Actor",
+  "default.usecase": "Use case",
+  "default.subject": "System",
+  "default.extension_point": "extension point",
+  "tool.subject": "System boundary",
+  "menu.new_extension_point": "New extension point",
+  "menu.new_included": "New included use case",
+  "menu.new_extending": "New extending use case",
+  "menu.new_usecase": "New use case for this actor",
+  "menu.show_usecases": "Show all use cases of the system",
+  "menu.show_lines": "Show missing relationships",
+  "menu.swap_ends": "Reverse direction",
+  "menu.use_point": "Extension point: {point}",
+  "menu.new_point_here": "Extend at a new extension point"
+}
