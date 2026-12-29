@@ -61,6 +61,8 @@ public:
     // Fills the remaining space of the current ImGui window.
     CanvasEvents draw(DiagramId diagram, const CanvasInput& input);
     Viewport& viewport() { return viewport_; }
+    // For others who draw the same diagram, so that no line is routed twice.
+    RouteCache& routes() { return routes_; }
 
     CanvasOptions& options() { return options_; }
     // Shows the whole diagram; takes effect in the next draw().

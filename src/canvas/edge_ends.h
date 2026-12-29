@@ -31,6 +31,9 @@ struct EndMarks {
 };
 EndMarks endMarks(EdgeEnd first, EdgeEnd second, Vec2 tip, Vec2 direction);
 
+// How far the marks of one end reach along the line.
+float markLength(EdgeEnd first, EdgeEnd second);
+
 // Shortens the line at both ends.
 Points trimmed(const Points& points, float atStart, float atEnd);
 

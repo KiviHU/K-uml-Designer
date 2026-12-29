@@ -277,7 +277,10 @@ void Application::drawMenu() {
 
 void Application::drawUnsavedDialog() {
     const std::string title = std::string(tr("app.unsaved.title")) + "###unsaved";
-    if (waiting_ && !ImGui::IsPopupOpen(title.c_str()))
+    // A message is read first: two windows that each open themselves would close
+    // one another at every frame.
+    const bool message = !context_.error.empty() || !context_.report.summary.empty();
+    if (waiting_ && !message && !ImGui::IsPopupOpen(title.c_str()))
         ImGui::OpenPopup(title.c_str());
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
     if (!ImGui::BeginPopupModal(title.c_str(), nullptr,
