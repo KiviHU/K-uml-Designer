@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=K-uml Designer
+GenericName=UML modelling tool
+GenericName[hu]=UML modellező
+GenericName[de]=UML-Modellierungswerkzeug
+Comment=Draw UML 2.5.1 diagrams
+Comment[hu]=UML 2.5.1 diagramok rajzolása
+Comment[de]=UML-2.5.1-Diagramme zeichnen
+Exec=k-uml-designer %f
+Icon=k-uml-designer
+Terminal=false
+Categories=Development;
+MimeType=application/x-kuml;
+StartupWMClass=k-uml-designer

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-kuml">
+    <comment>K-uml Designer project</comment>
+    <comment xml:lang="hu">K-uml Designer projekt</comment>
+    <comment xml:lang="de">K-uml-Designer-Projekt</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.kuml"/>
+  </mime-type>
+</mime-info>
