@@ -15,6 +15,8 @@ Exportkor a program a jelentésben előre szól arról, amit a Modelio várható
 
 ## 1. A próba menete
 
+A kész fájlok és a rövid lista: [modelio-proba](modelio-proba/README.md). Ez a fejezet a háttere.
+
 1. Exportáld a mintaprojektet **mindkét** változatban: *OMG UML 2.4.1* és *Eclipse UML2*.
 2. Modelióban hozz létre egy üres projektet, és a modell csomópontján válaszd az XMI-importot. Előbb az OMG-, majd egy másik üres projektben az Eclipse-fájlt töltsd be.
 3. Menj végig a lenti táblázatokon. Jegyezd fel soronként: **jó**, **hibás** (mit láttál helyette), vagy **nem próbáltam**.
