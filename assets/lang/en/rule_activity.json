@@ -1,0 +1,22 @@
+{
+  "ACT-01.title": "Flows at the initial node",
+  "ACT-01.incoming": "A flow leads into the initial node in “{activity}”.",
+  "ACT-01.object_flow": "Only control flows may leave the initial node in “{activity}”.",
+  "ACT-02.title": "No flow leaves a final node",
+  "ACT-02.message": "A flow leaves a final node in “{activity}”.",
+  "ACT-03.title": "Number of flows at a decision",
+  "ACT-03.message": "The decision in “{activity}” needs 1 or 2 incoming and at least 1 outgoing flow; it has {incoming} and {outgoing}.",
+  "ACT-04.title": "Single flow at merge, join and fork",
+  "ACT-04.merge": "The merge in “{activity}” needs exactly 1 outgoing flow; it has {count}.",
+  "ACT-04.join": "The join in “{activity}” needs exactly 1 outgoing flow; it has {count}.",
+  "ACT-04.fork": "The fork in “{activity}” needs exactly 1 incoming flow; it has {count}.",
+  "ACT-05.title": "Flows of one kind at fork and merge",
+  "ACT-05.fork": "The fork in “{activity}” mixes {control} control and {object} object flows; all must be of one kind.",
+  "ACT-05.merge": "The merge in “{activity}” mixes {control} control and {object} object flows; all must be of one kind.",
+  "ACT-06.title": "Flows stay within one activity",
+  "ACT-06.message": "The flow from “{source}” to “{target}” connects two different activities.",
+  "ACT-06.owner": "The flow from “{source}” to “{target}” belongs to a different activity than its nodes.",
+  "ACT-06.no_end": "A flow in “{activity}” does not connect two activity nodes.",
+  "ACT-07.title": "Guards at a decision",
+  "ACT-07.message": "The flow from the decision to “{target}” in “{activity}” has no guard."
+}

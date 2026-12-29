@@ -1,0 +1,22 @@
+{
+  "ACT-01.title": "A kezdőcsomópont folyamai",
+  "ACT-01.incoming": "Folyam vezet a(z) „{activity}” kezdőcsomópontjába.",
+  "ACT-01.object_flow": "A(z) „{activity}” kezdőcsomópontjából csak vezérlési folyam indulhat.",
+  "ACT-02.title": "Végcsomópontból nem indul folyam",
+  "ACT-02.message": "Folyam indul a(z) „{activity}” egyik végcsomópontjából.",
+  "ACT-03.title": "A döntés folyamainak száma",
+  "ACT-03.message": "A(z) „{activity}” döntéséhez 1 vagy 2 bejövő és legalább 1 kimenő folyam kell; most {incoming} és {outgoing} van.",
+  "ACT-04.title": "Egyetlen folyam az egyesítésnél, összefutásnál és szétágazásnál",
+  "ACT-04.merge": "A(z) „{activity}” egyesítéséből pontosan 1 folyam indulhat; most {count} van.",
+  "ACT-04.join": "A(z) „{activity}” összefutásából pontosan 1 folyam indulhat; most {count} van.",
+  "ACT-04.fork": "A(z) „{activity}” szétágazásába pontosan 1 folyam vezethet; most {count} van.",
+  "ACT-05.title": "Azonos fajtájú folyamok a szétágazásnál és az egyesítésnél",
+  "ACT-05.fork": "A(z) „{activity}” szétágazásánál {control} vezérlési és {object} objektumfolyam keveredik; mindnek azonos fajtájúnak kell lennie.",
+  "ACT-05.merge": "A(z) „{activity}” egyesítésénél {control} vezérlési és {object} objektumfolyam keveredik; mindnek azonos fajtájúnak kell lennie.",
+  "ACT-06.title": "A folyam egy aktivitáson belül marad",
+  "ACT-06.message": "A(z) „{source}” és „{target}” közötti folyam két különböző aktivitást köt össze.",
+  "ACT-06.owner": "A(z) „{source}” és „{target}” közötti folyam más aktivitáshoz tartozik, mint a csomópontjai.",
+  "ACT-06.no_end": "A(z) „{activity}” egyik folyama nem két csomópontot köt össze.",
+  "ACT-07.title": "Feltételek a döntésnél",
+  "ACT-07.message": "A döntésből a(z) „{target}” felé vezető folyamnak nincs feltétele itt: „{activity}”."
+}
