@@ -343,3 +343,18 @@ TEST_CASE("the first and last segment hold the marks of their end") {
         }
     }
 }
+
+TEST_CASE("labels keep off nodes beside the line") {
+    Drawing drawing({leftNode, rightNode, {{200, -20}, {100, 45}}}, {{0, 1}});
+    {
+        Transaction tx(drawing.project);
+        tx.edit(drawing.view().edges.at(drawing.edges[0]).element).name = "a rather long name";
+        tx.commit(drawing.stack, "test");
+    }
+    const Scene scene = drawing.scene();
+    for (const SceneEdge& edge : scene.edges)
+        for (const PlacedLabel& label : edge.labels)
+            for (const SceneNode& node : scene.nodes)
+                CHECK_FALSE(node.outline.bounds.intersects(label.bounds));
+    REQUIRE_FALSE(scene.edges.front().labels.empty());
+}
