@@ -310,6 +310,18 @@ ElementId createAssociation(Transaction& tx, ElementId owner, ElementId first, E
     return association;
 }
 
+std::string freeChildName(const Project& project, ElementId owner, const std::string& base) {
+    std::set<std::string> used;
+    if (const Element* element = project.find(owner))
+        for (const ElementId id : element->children)
+            if (const Element* child = project.find(id))
+                used.insert(child->name);
+    std::string name = base;
+    for (int i = 2; used.contains(name); ++i)
+        name = base + std::to_string(i);
+    return name;
+}
+
 DiagramId createDiagramFor(Transaction& tx, DiagramKind kind, ElementId place, const std::string& name) {
     const Project& project = tx.project();
     const auto nearest = [&](auto&& matches) {

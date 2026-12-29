@@ -1,0 +1,15 @@
+{
+  "menu.add_partition": "Partition daneben hinzufügen",
+  "menu.add_subpartition": "Unterpartition hinzufügen",
+  "menu.represents_nothing": "Stellt nichts dar",
+  "menu.to_merge": "In Zusammenführung umwandeln",
+  "menu.to_decision": "In Entscheidung umwandeln",
+  "menu.to_join": "In Vereinigung umwandeln",
+  "menu.to_fork": "In Gabelung umwandeln",
+  "menu.rotate": "Balken drehen",
+  "menu.input": "Eingabeparameter",
+  "menu.output": "Ausgabeparameter",
+  "menu.in_out": "Ein- und Ausgabeparameter",
+  "menu.return": "Rückgabewert",
+  "menu.show_flows": "Fehlende Flüsse anzeigen"
+}

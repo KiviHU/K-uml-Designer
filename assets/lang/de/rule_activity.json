@@ -1,0 +1,22 @@
+{
+  "ACT-01.title": "Flüsse am Startknoten",
+  "ACT-01.incoming": "Ein Fluss führt in den Startknoten in „{activity}“.",
+  "ACT-01.object_flow": "Vom Startknoten in „{activity}“ dürfen nur Kontrollflüsse ausgehen.",
+  "ACT-02.title": "Kein Fluss verlässt einen Endknoten",
+  "ACT-02.message": "Ein Fluss verlässt einen Endknoten in „{activity}“.",
+  "ACT-03.title": "Anzahl der Flüsse an einer Entscheidung",
+  "ACT-03.message": "Die Entscheidung in „{activity}“ braucht 1 oder 2 eingehende und mindestens 1 ausgehenden Fluss; vorhanden sind {incoming} und {outgoing}.",
+  "ACT-04.title": "Einzelner Fluss an Zusammenführung, Vereinigung und Gabelung",
+  "ACT-04.merge": "Die Zusammenführung in „{activity}“ braucht genau 1 ausgehenden Fluss; vorhanden sind {count}.",
+  "ACT-04.join": "Die Vereinigung in „{activity}“ braucht genau 1 ausgehenden Fluss; vorhanden sind {count}.",
+  "ACT-04.fork": "Die Gabelung in „{activity}“ braucht genau 1 eingehenden Fluss; vorhanden sind {count}.",
+  "ACT-05.title": "Flüsse einer Art an Gabelung und Zusammenführung",
+  "ACT-05.fork": "Die Gabelung in „{activity}“ mischt {control} Kontroll- und {object} Objektflüsse; alle müssen von einer Art sein.",
+  "ACT-05.merge": "Die Zusammenführung in „{activity}“ mischt {control} Kontroll- und {object} Objektflüsse; alle müssen von einer Art sein.",
+  "ACT-06.title": "Flüsse bleiben in einer Aktivität",
+  "ACT-06.message": "Der Fluss von „{source}“ nach „{target}“ verbindet zwei verschiedene Aktivitäten.",
+  "ACT-06.owner": "Der Fluss von „{source}“ nach „{target}“ gehört zu einer anderen Aktivität als seine Knoten.",
+  "ACT-06.no_end": "Ein Fluss in „{activity}“ verbindet nicht zwei Aktivitätsknoten.",
+  "ACT-07.title": "Bedingungen an einer Entscheidung",
+  "ACT-07.message": "Der Fluss von der Entscheidung zu „{target}“ in „{activity}“ hat keine Bedingung."
+}

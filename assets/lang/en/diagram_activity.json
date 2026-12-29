@@ -1,0 +1,15 @@
+{
+  "menu.add_partition": "Add partition beside",
+  "menu.add_subpartition": "Add subpartition",
+  "menu.represents_nothing": "Represents nothing",
+  "menu.to_merge": "Turn into merge",
+  "menu.to_decision": "Turn into decision",
+  "menu.to_join": "Turn into join",
+  "menu.to_fork": "Turn into fork",
+  "menu.rotate": "Rotate bar",
+  "menu.input": "Input parameter",
+  "menu.output": "Output parameter",
+  "menu.in_out": "Input and output parameter",
+  "menu.return": "Return value",
+  "menu.show_flows": "Show missing flows"
+}

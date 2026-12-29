@@ -1,0 +1,13 @@
+{
+  "UC-01.title": "Az aktornak és a használati esetnek van neve",
+  "UC-01.actor": "A(z) {id} aktornak nincs neve.",
+  "UC-01.usecase": "A(z) {id} használati esetnek nincs neve.",
+  "UC-02.title": "A használati esetek nem tartalmazzák egymást körkörösen",
+  "UC-02.message": "Ezek a használati esetek körkörösen tartalmazzák egymást: {usecases}.",
+  "UC-02.self": "A(z) „{usecase}” használati eset önmagát tartalmazza.",
+  "UC-03.title": "Ugyanazon rendszer használati esetei között nincs asszociáció",
+  "UC-03.message": "A(z) „{first}” és a(z) „{second}” között asszociáció van, pedig mindkettő a(z) „{subject}” használati esete.",
+  "UC-04.title": "A kiterjesztés a kiterjesztett használati eset kiterjesztési pontjára hivatkozik",
+  "UC-04.message": "A(z) „{extension}” a(z) „{point}” helyen terjeszti ki a(z) „{extended}” használati esetet, de az nem annak a kiterjesztési pontja.",
+  "UC-04.none": "A(z) „{extension}” úgy terjeszti ki a(z) „{extended}” használati esetet, hogy nem ad meg kiterjesztési pontot."
+}
