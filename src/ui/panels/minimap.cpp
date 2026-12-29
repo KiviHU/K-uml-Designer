@@ -29,7 +29,8 @@ public:
 
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         ImGui::InvisibleButton("##minimap", size);
-        const Scene scene = buildScene(context.project, *diagram, *type, ImGuiTextMeasurer());
+        const Scene scene = 
+            buildScene(context.project, *diagram, *type, ImGuiTextMeasurer(), &canvas->second.routes());
         const Rect shown = canvas->second.visibleArea();
         // Must not depend on `shown`: the map would move away below the mouse.
         const Rect area = grow(scene.bounds().value_or(Rect{{0, 0}, {400, 300}}), 40.0f);
