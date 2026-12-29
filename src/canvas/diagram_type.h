@@ -52,6 +52,10 @@ struct EdgeAppearance {
     bool dashed = false;
     EdgeEnd source = EdgeEnd::None;
     EdgeEnd target = EdgeEnd::None;
+    // A second mark behind the first one, further from the node: a navigability
+    // arrow or cross behind a diamond, the arrow of a lost message behind its circle.
+    EdgeEnd sourceExtra = EdgeEnd::None;
+    EdgeEnd targetExtra = EdgeEnd::None;
 };
 
 struct EdgeLabel {

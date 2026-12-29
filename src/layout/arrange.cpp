@@ -62,6 +62,10 @@ public:
                 routeBetweenLanes(edge, bounds);
             if (edge.targetAbove)
                 std::reverse(edge.bends.begin(), edge.bends.end());
+            // Where the layered way runs into a node, the line is left without
+            // bends: it is then routed around the nodes when it is drawn.
+            if (runsThroughNode(edge, bounds))
+                edge.bends.clear();
             if (edge.bends != edge.view->bends)
                 result.bends.emplace(edge.view->id, std::move(edge.bends));
         }
@@ -84,6 +88,50 @@ private:
         std::vector<float> top, height; // from the top edge of the partitions
         std::vector<int> rowOf;         // by node
     };
+
+    // Whether the line through the bends crosses a node that has nothing to do
+    // with it. `bends` run from the source to the target.
+    bool runsThroughNode(const Edge& edge, const std::vector<Rect>& bounds) const {
+        if (edge.bends.empty() || edge.view->style != RouteStyle::Orthogonal)
+            return false;
+        const Rect& source = bounds[edge.targetAbove ? edge.lower : edge.upper];
+        const Rect& target = bounds[edge.targetAbove ? edge.upper : edge.lower];
+        // The border point straight beside, above or below the next bend.
+        const auto end = [](const Rect& node, Vec2 next) {
+            const Vec2 c = node.center();
+            if (next.x >= node.min().x && next.x <= node.max().x)
+                return Vec2{next.x, c.y};
+            if (next.y >= node.min().y && next.y <= node.max().y)
+                return Vec2{c.x, next.y};
+            return c;
+        };
+        std::vector<Vec2> line{end(source, edge.bends.front())};
+        line.insert(line.end(), edge.bends.begin(), edge.bends.end());
+        line.push_back(end(target, edge.bends.back()));
+        for (std::size_t n = 0; n < bounds.size(); ++n) {
+            if (lane_[n] || related(static_cast<int>(n), edge.upper) || related(static_cast<int>(n), edge.lower))
+                continue;
+            const Rect& r = bounds[n];
+            for (std::size_t i = 1; i < line.size(); ++i) {
+                const auto [left, right] = std::minmax(line[i - 1].x, line[i].x);
+                const auto [upper, lower] = std::minmax(line[i - 1].y, line[i].y);
+                if (left < r.max().x - 0.5f && right > r.min().x + 0.5f && upper < r.max().y - 0.5f &&
+                    lower > r.min().y + 0.5f)
+                    return true;
+            }
+        }
+        return false;
+    }
+    // One is the other or lies inside it.
+    bool related(int a, int b) const {
+        for (int i = b; i != NodeTree::kNone; i = tree_.parent[i])
+            if (i == a)
+                return true;
+        for (int i = a; i != NodeTree::kNone; i = tree_.parent[i])
+            if (i == b)
+                return true;
+        return false;
+    }
 
     int top() const { return static_cast<int>(tree_.size()); }
     int levelOf(int node) const { return tree_.parent[node] == NodeTree::kNone ? top() : tree_.parent[node]; }

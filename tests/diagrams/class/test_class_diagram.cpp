@@ -329,6 +329,22 @@ TEST_CASE("the diamond is at the source, the whole") {
     CHECK(look.source == EdgeEnd::HollowDiamond);
 }
 
+TEST_CASE("an end can show a diamond and its navigability") {
+    Bench b;
+    const ViewId house = b.show(b.cls("House"));
+    const ViewId room = b.show(b.cls("Room"));
+    const ViewId view = b.connect("class.composition", house, room);
+    const ElementId line = b.edge(view).element;
+    const auto look = [&] { return b.type.edgeAppearance(b.project, b.edge(view)); };
+    CHECK(look().sourceExtra == EdgeEnd::None);
+    b.editEnd(line, 0, [](Element& e) { e.as<PropertyData>().navigability = Navigability::Navigable; });
+    CHECK(look().source == EdgeEnd::FilledDiamond);
+    CHECK(look().sourceExtra == EdgeEnd::OpenArrow);
+    b.editEnd(line, 0, [](Element& e) { e.as<PropertyData>().navigability = Navigability::NotNavigable; });
+    CHECK(look().source == EdgeEnd::FilledDiamond);
+    CHECK(look().sourceExtra == EdgeEnd::Cross);
+}
+
 TEST_CASE("line ends show navigability") {
     Bench b;
     const ViewId a = b.show(b.cls("A"));

@@ -5,6 +5,7 @@
 #include "canvas/diagram_type.h"
 #include "canvas/route.h"
 
+#include <array>
 #include <utility>
 #include <vector>
 
@@ -22,6 +23,13 @@ struct EndShape {
 
 // `direction` is the unit vector of the line towards the tip.
 EndShape endShape(EdgeEnd end, Vec2 tip, Vec2 direction);
+
+// Up to two marks at one end of a line, the first at the tip.
+struct EndMarks {
+    std::array<EndShape, 2> shapes;
+    float inset = 0.0f;
+};
+EndMarks endMarks(EdgeEnd first, EdgeEnd second, Vec2 tip, Vec2 direction);
 
 // Shortens the line at both ends.
 Points trimmed(const Points& points, float atStart, float atEnd);

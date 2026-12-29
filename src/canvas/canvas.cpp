@@ -48,6 +48,7 @@ struct Canvas::Frame {
     const CanvasInput& input;
     DiagramId diagram;
     const ITextMeasurer& measurer;
+    RouteCache& routes;
     ImDrawList& list;
     Rect screen;             // of the canvas
     Vec2 mouse;              // in world coordinates
@@ -61,7 +62,7 @@ struct Canvas::Frame {
 
     // After every change of the project or the selection.
     void refresh() {
-        scene = buildScene(input.project, view(), input.type, measurer);
+        scene = buildScene(input.project, view(), input.type, measurer, &routes);
         selected.clear();
         if (input.selection.diagram != diagram)
             return;
@@ -118,7 +119,7 @@ CanvasEvents Canvas::draw(DiagramId diagram, const CanvasInput& input) {
     ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelX);
 
     const ImGuiTextMeasurer measurer;
-    Frame f{input, diagram, measurer, *ImGui::GetWindowDrawList(), {viewport_.origin, fromIm(size)}, {},
+    Frame f{input, diagram, measurer, routes_, *ImGui::GetWindowDrawList(), {viewport_.origin, fromIm(size)}, {},
             ImGui::IsItemHovered(), nullptr, {}, {}, {}};
     const std::vector<Tool> tools = input.type.tools();
     for (const Tool& tool : tools)
@@ -245,7 +246,7 @@ void Canvas::press(Frame& f) {
     const ImGuiIO& io = ImGui::GetIO();
     if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && hit.kind != HitKind::Nothing) {
         if (hit.kind == HitKind::EdgeHandle && hit.handle.kind == EdgeHandleKind::Corner) {
-            const Points bends = removeCorner(f.scene.edge(hit.view)->shape, hit.handle.index);
+            const Points bends = removeCorner(editShape(*f.scene.edge(hit.view)), hit.handle.index);
             f.input.stack.breakMerge();
             f.change("canvas.edit.line", "", [&](Transaction& tx) {
                 tx.edit(f.diagram).edges.at(hit.view).bends = bends;
@@ -460,8 +461,8 @@ void Canvas::applyDrag(Frame& f, Vec2 delta) {
         const std::size_t index = drag_.handle.index;
         const Vec2 snapped = corner ? snapCorner(edge->route, index, to, snap, tolerance)
                                     : snapSegment(edge->route, index, to, snap, tolerance);
-        const Points bends = corner ? moveCorner(edge->shape, index, snapped)
-                                    : moveSegment(edge->shape, index, snapped);
+        const Points bends = corner ? moveCorner(editShape(*edge), index, snapped)
+                                    : moveSegment(editShape(*edge), index, snapped);
         change("canvas.edit.line", [&](Diagram& d) { d.edges.at(drag_.view).bends = bends; });
         break;
     }
@@ -790,19 +791,23 @@ void Canvas::drawEdge(Frame& f, ImGuiPainter& painter, const SceneEdge& edge, bo
     if (visible.intersects(grow(edge.bounds, 20.0f))) {
         const LinePosition start = positionAt(edge.route, 0.0f);
         const LinePosition finish = positionAt(edge.route, 1.0f);
-        const EndShape ends[] = {endShape(edge.appearance.source, start.point, start.direction * -1.0f),
-                                 endShape(edge.appearance.target, finish.point, finish.direction)};
+        const EdgeAppearance& look = edge.appearance;
+        const EndMarks ends[] = {
+            endMarks(look.source, look.sourceExtra, start.point, start.direction * -1.0f),
+            endMarks(look.target, look.targetExtra, finish.point, finish.direction)};
         painter.polyline(trimmed(edge.route, ends[0].inset, ends[1].inset),
                          {color, selected ? 1.6f : 1.2f, edge.appearance.dashed});
         const Stroke solid{color, 1.2f, false};
-        for (const EndShape& end : ends) {
-            const Color fill = end.fill == EndFill::Line ? color : colors.background;
-            for (const Points& stroke : end.strokes)
-                painter.polyline(stroke, solid);
-            if (!end.outline.empty())
-                painter.polygon(end.outline, fill, solid);
-            if (end.circle)
-                painter.ellipse(*end.circle, fill, solid);
+        for (const EndMarks& marks : ends) {
+            for (const EndShape& end : marks.shapes) {
+                const Color fill = end.fill == EndFill::Line ? color : colors.background;
+                for (const Points& stroke : end.strokes)
+                    painter.polyline(stroke, solid);
+                if (!end.outline.empty())
+                    painter.polygon(end.outline, fill, solid);
+                if (end.circle)
+                    painter.ellipse(*end.circle, fill, solid);
+            }
         }
     }
     for (const PlacedLabel& label : edge.labels) {
