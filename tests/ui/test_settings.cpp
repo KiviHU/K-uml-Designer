@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <random>
 #include <stdexcept>
 #include <string>
 
@@ -15,7 +16,8 @@ namespace {
 struct TemporaryFolder {
     TemporaryFolder() { std::filesystem::create_directories(path); }
     ~TemporaryFolder() { std::filesystem::remove_all(path); }
-    std::filesystem::path path = std::filesystem::temp_directory_path() / "kuml_test_settings";
+    std::filesystem::path path =
+        std::filesystem::temp_directory_path() / ("kuml-test-settings-" + std::to_string(std::random_device{}()));
     std::filesystem::path file = path / "settings.json";
 
     Settings load(const std::string& text) const {

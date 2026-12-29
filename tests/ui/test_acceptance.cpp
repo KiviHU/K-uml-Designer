@@ -42,7 +42,7 @@ struct Program {
         settings.language = "en";
         app.emplace(settings, "en");
         frames(4);
-        folder = std::filesystem::temp_directory_path() / "kuml-acceptance";
+        folder = std::filesystem::temp_directory_path() / ("kuml-acceptance-" + std::to_string(std::random_device{}()));
         std::filesystem::create_directories(folder);
     }
     ~Program() {
