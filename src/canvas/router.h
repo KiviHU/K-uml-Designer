@@ -19,12 +19,14 @@ struct Obstacle {
     friend bool operator==(const Obstacle&, const Obstacle&) = default;
 };
 
-// The route of a line without bends. `nodes` may include the ends themselves:
-// nodes that contain or overlap an end are no obstacles, and neither are
-// containers that stand in a row with such a one, like activity partitions.
-// Falls back to computeRoute() if there is no way around. `searched` receives
-// the area whose nodes decided the result; it is empty if computeRoute() was
-// already clear, and everything if the whole diagram was searched.
+// The route of a line without bends. It keeps a distance from nodes where there
+// is room, and its first and last piece hold the marks (EdgeShape's stubs).
+// `nodes` may include the ends themselves: nodes that contain or overlap an end
+// are no obstacles, and neither are containers that stand in a row with such a
+// one, like activity partitions. Falls back to computeRoute() if there is no way
+// around. `searched` receives the area whose nodes decided the result; it is
+// empty if computeRoute() already kept its distance, and everything if the whole
+// diagram was searched.
 struct RouteArea {
     std::optional<Rect> window;
     bool everything = false;

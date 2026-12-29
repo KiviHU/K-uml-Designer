@@ -153,7 +153,7 @@ struct Port {
 
 // The ports of one end. `inward` is set for a node that encloses the other end.
 // `extra` adds a port for every coordinate that lies on a side.
-void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& other, float lane, float out_,
+void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& other, float lane, float reach,
               bool inward, const std::array<std::vector<float>, 2>* extra) {
     for (int i = 0; i < 4; ++i) {
         const NodeSide side = kSides[i];
@@ -181,7 +181,7 @@ void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& oth
                                : i == 1 ? node.bounds.min().x
                                : i == 2 ? node.bounds.max().y
                                         : node.bounds.min().y;
-            const float out = edge + static_cast<float>(kDx[direction] + kDy[direction]) * out_;
+            const float out = edge + static_cast<float>(kDx[direction] + kDy[direction]) * reach;
             port.start = vertical ? Vec2{out, v} : Vec2{v, out};
             port.side = side;
             port.outward = direction;
