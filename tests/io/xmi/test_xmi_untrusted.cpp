@@ -1,5 +1,7 @@
 #include "xmi_testing.h"
 
+#include "core/sample.h"
+
 #include <random>
 #include <set>
 #include <stdexcept>
@@ -59,7 +61,7 @@ TEST_CASE("missing, skipped and unsuitable targets are reported") {
                  "<ownedAttribute xmi:id=\"p\" name=\"p\" type=\"actor\"/>"
                  "<ownedAttribute xmi:id=\"q\" name=\"q\" type=\"p\"/>"
                  "<ownedAttribute xmi:id=\"r\" name=\"r\"><type href=\"file:///etc/passwd#x\"/></ownedAttribute>") +
-        "<packagedElement xmi:type=\"uml:Actor\" xmi:id=\"actor\" name=\"Actor\"/>"));
+        "<packagedElement xmi:type=\"uml:Collaboration\" xmi:id=\"actor\" name=\"Actor\"/>"));
     CHECK(count(result.warnings, "import.reference_missing") == 1);
     CHECK(count(result.warnings, "import.open_relationship") == 1);
     CHECK(count(result.warnings, "import.reference_skipped") == 1);
@@ -204,6 +206,25 @@ TEST_CASE("a newer UML version is read with a warning") {
     CHECK(findNamed(result.project, K::Class, "a"));
 }
 
+TEST_CASE("randomly damaged files with a layout never crash") {
+    std::mt19937 random(815);
+    const auto below = [&](std::size_t n) { return static_cast<std::size_t>(random() % n); };
+    const std::string original = exportXmi(makeSampleProject(), {}).text;
+    for (int round = 0; round < 300; ++round) {
+        CAPTURE(round);
+        std::string text = original;
+        for (std::size_t n = 1 + below(4); n > 0; --n) {
+            const std::size_t at = below(text.size());
+            switch (below(3)) {
+            case 0: text[at] = "0123456789+-* :,{}[]a\""[below(22)]; break;
+            case 1: text.erase(at, below(60)); break;
+            default: text.insert(at, text.substr(below(text.size()), below(120))); break;
+            }
+        }
+        checkSurvives(text);
+    }
+}
+
 TEST_CASE("randomly damaged files never crash") {
     std::mt19937 random(4711);
     const auto below = [&](std::size_t n) { return static_cast<std::size_t>(random() % n); };
@@ -244,4 +265,41 @@ TEST_CASE("randomly damaged files never crash") {
         }
     }
     CHECK(readable > 700); // the test is worth little if most files fail to parse
+}
+
+TEST_CASE("damaged behavior elements are reported and survive") {
+    const XmiImportResult result = importXmi(model(
+        "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"sm\"><region xmi:id=\"r\">"
+        "<subvertex xmi:type=\"uml:State\" xmi:id=\"s\"><region xmi:id=\"r2\"/></subvertex>"
+        "<transition xmi:id=\"t\" source=\"r\" target=\"nowhere\" guard=\"gone\" kind=\"sideways\">"
+        "<trigger xmi:id=\"a\" event=\"s\"/><trigger xmi:id=\"b\"/></transition></region></packagedElement>"
+        "<packagedElement xmi:type=\"uml:Interaction\" xmi:id=\"ia\">"
+        "<fragment xmi:type=\"uml:CombinedFragment\" xmi:id=\"cf\" covered=\"sm cf\"/>"
+        "<fragment xmi:type=\"uml:StateInvariant\" xmi:id=\"si\"/>"
+        "<message xmi:id=\"me\" sendEvent=\"me\" signature=\"cf\" messageSort=\"telepathy\"/></packagedElement>"
+        "<packagedElement xmi:type=\"uml:CallEvent\" xmi:id=\"unused\"/>"));
+    CHECK(count(result.warnings, "import.reference_wrong_kind") == 5);
+    CHECK(count(result.warnings, "import.reference_missing") == 1);
+    CHECK(count(result.warnings, "import.invalid_value") == 4);
+    CHECK(count(result.warnings, "import.unsupported") == 4);
+    CHECK(checkSurvives(exportXmi(result.project, {}).text));
+}
+
+TEST_CASE("damaged annotations of ours do no harm") {
+    const auto annotated = [](const std::string& key, const std::string& value) {
+        return model("<eAnnotations source=\"KUmlDesigner\"><details key=\"" + key + "\" value=\"" + value +
+                     "\"/></eAnnotations>" + cls("a") + cls("b"));
+    };
+    for (const char* ids : {"", "x", "0+a", "1+a 1+b", "5+a 5+a", "5*String 5+m", "99999999999999999999+a",
+                            "18446744073709551615+a", "281474976710656+a", "7", "7+ 8*nothing 9-gone"}) {
+        CAPTURE(ids);
+        CHECK(checkSurvives(annotated("ids", ids)));
+    }
+    for (const char* layout : {"", "{", "[]", "null", "{&quot;format&quot;:&quot;kuml&quot;}"}) {
+        CAPTURE(layout);
+        const XmiImportResult result = importXmi(annotated("layout", layout));
+        CHECK_FALSE(result.hasLayout);
+        CHECK(count(result.warnings, "import.layout_invalid") == 1);
+    }
+    CHECK(checkSurvives(annotated("order", "3 2 1 x 99999999999999999999999999")));
 }

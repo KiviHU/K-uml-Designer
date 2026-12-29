@@ -8,7 +8,6 @@
   "export.association_ends": "A(z) „{name}” asszociációnak nincs meg mindkét vége",
   "export.id_changed": "„{name}” új xmi:id azonosítót kapott, mert a régi („{id}”) érvénytelen vagy már foglalt",
   "export.text_repaired": "„{name}”: az XML-ben nem megengedett karakterek le lettek cserélve",
-  "export.layout_skipped": "{count} diagram elrendezése kimaradt az exportból: az XMI még nem támogatja",
   "import.unsupported": "{kind} „{name}” és {count} beágyazott elem kimaradt az importból: nem támogatott",
   "import.wrong_owner": "{kind} „{name}” és {count} beágyazott elem kimaradt az importból: nem állhat ezen a helyen a fájlban",
   "import.too_deep": "{kind} „{name}” és {count} beágyazott elem kimaradt az importból: túl mély a beágyazás",
@@ -27,5 +26,12 @@
   "import.duplicate_id": "A(z) „{id}” azonosító többször szerepel; a hivatkozások az első elemre mutatnak",
   "import.text_repaired": "„{name}”: az érvénytelen karakterek le lettek cserélve",
   "import.doctype_ignored": "A fájl dokumentumtípus-definícióját (DTD) a program figyelmen kívül hagyta",
-  "import.unknown_version": "Ismeretlen UML-változat, az import hiányos lehet: {namespace}"
+  "import.unknown_version": "Ismeretlen UML-változat, az import hiányos lehet: {namespace}",
+  "export.modelio_regions": "A(z) \"{name}\" állapotgépnek több régiója van; a Modelio csak egyet támogat",
+  "export.modelio_triggers": "A(z) \"{name}\" átmenetnek több triggere van; a Modelio csak az elsőt tölti be",
+  "export.modelio_lost_message": "A(z) \"{name}\" üzenetnek nyitott vége van; a Modelio az elveszett és talált üzeneteket kihagyja",
+  "export.modelio_operation": "\"{name}\" üzenet: a Modelio csak szinkron híváshoz kapcsol műveletet",
+  "import.layout_invalid": "A fájlban lévő diagramelrendezés sérült, ezért kimaradt",
+  "import.layout_partial": "{count} diagram vagy diagramrész kimaradt, mert az elemei hiányoznak",
+  "import.diagrams_skipped": "{count} diagram nem készült el automatikusan, mert a modell túl nagy"
 }
