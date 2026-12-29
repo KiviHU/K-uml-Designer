@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:uml="http://www.omg.org/spec/UML/20110701">
+  <xmi:Documentation exporter="K-uml-Designer" />
+  <uml:Model xmi:type="uml:Model" xmi:id="m_root" name="ModelioRitka">
+    <eAnnotations xmi:id="m_root_kuml" source="KUmlDesigner">
+      <details xmi:id="m_root_kuml_ids" key="ids" value="1+m_root 2*String 3*Integer 4*Boolean 5*Real 6*UnlimitedNatural 7+c_client 8+c_server 9+o_poll 10+o_log 11+ia 12+p_c 13+p_s 14+l_c 15+l_s 16+cf 17+od 18+m1s 19+m1r 20+m2s 21+m3s 22+m3r 23+m1 24+m2 25+m3" />
+      <details xmi:id="m_root_kuml_order" key="order" value="2 3 4 5 6 7 8 11" />
+      <details xmi:id="m_root_kuml_layout" key="layout" value="{&#10;  &quot;format&quot;: &quot;kuml&quot;,&#10;  &quot;version&quot;: 1,&#10;  &quot;root&quot;: 1,&#10;  &quot;elements&quot;: [&#10;    {&quot;id&quot;: 1, &quot;kind&quot;: &quot;Package&quot;}&#10;  ],&#10;  &quot;diagrams&quot;: [&#10;    {&#10;      &quot;id&quot;: 26,&#10;      &quot;name&quot;: &quot;ModelioRitka&quot;,&#10;      &quot;context&quot;: 1,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 27,&#10;          &quot;element&quot;: 7,&#10;          &quot;bounds&quot;: [40, 40, 120, 63]&#10;        },&#10;        {&#10;          &quot;id&quot;: 28,&#10;          &quot;element&quot;: 8,&#10;          &quot;bounds&quot;: [200, 40, 120, 93]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 29,&#10;      &quot;kind&quot;: &quot;sequence&quot;,&#10;      &quot;name&quot;: &quot;Polling&quot;,&#10;      &quot;context&quot;: 11,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 31,&#10;          &quot;element&quot;: 14,&#10;          &quot;bounds&quot;: [40, 40, 100, 322]&#10;        },&#10;        {&#10;          &quot;id&quot;: 32,&#10;          &quot;element&quot;: 15,&#10;          &quot;bounds&quot;: [300, 40, 100, 262]&#10;        },&#10;        {&#10;          &quot;id&quot;: 33,&#10;          &quot;element&quot;: 22,&#10;          &quot;parent&quot;: 31,&#10;          &quot;bounds&quot;: [340, 292, 20, 20]&#10;        },&#10;        {&#10;          &quot;id&quot;: 37,&#10;          &quot;element&quot;: 16,&#10;          &quot;bounds&quot;: [20, 92, 400, 120],&#10;          &quot;autoSize&quot;: false&#10;        },&#10;        {&#10;          &quot;id&quot;: 38,&#10;          &quot;element&quot;: 17,&#10;          &quot;parent&quot;: 37,&#10;          &quot;bounds&quot;: [20, 122, 400, 90]&#10;        }&#10;      ],&#10;      &quot;edges&quot;: [&#10;        {&#10;          &quot;id&quot;: 30,&#10;          &quot;bends&quot;: [&#10;            [31, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [40, 40],&#10;            [100, 322],&#10;            [-1, -1],&#10;            [32, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [300, 40],&#10;            [100, 262],&#10;            [-1, -1],&#10;            [33, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [340, 292],&#10;            [20, 20],&#10;            [-1, -1],&#10;            [34, 0],&#10;            [38, 0],&#10;            [38, 0],&#10;            [90, 172],&#10;            [90, 0],&#10;            [50, -1],&#10;            [35, 0],&#10;            [0, 0],&#10;            [37, 0],&#10;            [413, 272],&#10;            [350, 0],&#10;            [60, -1],&#10;            [36, 0],&#10;            [0, 0],&#10;            [35, 0],&#10;            [90, 302],&#10;            [90, 0],&#10;            [30, -1],&#10;            [37, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [20, 92],&#10;            [400, 120],&#10;            [20, -1],&#10;            [38, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [20, 122],&#10;            [400, 90],&#10;            [-1, -1]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 34,&#10;          &quot;element&quot;: 23,&#10;          &quot;source&quot;: 31,&#10;          &quot;target&quot;: 32,&#10;          &quot;bends&quot;: [&#10;            [90, 172]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 35,&#10;          &quot;element&quot;: 24,&#10;          &quot;source&quot;: 32,&#10;          &quot;bends&quot;: [&#10;            [413, 272]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 36,&#10;          &quot;element&quot;: 25,&#10;          &quot;source&quot;: 31,&#10;          &quot;target&quot;: 32,&#10;          &quot;bends&quot;: [&#10;            [90, 302]&#10;          ]&#10;        }&#10;      ]&#10;    }&#10;  ]&#10;}&#10;" />
+    </eAnnotations>
+    <packagedElement xmi:type="uml:Class" xmi:id="c_client" name="Client" />
+    <packagedElement xmi:type="uml:Class" xmi:id="c_server" name="Server">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="o_poll" name="poll" />
+      <ownedOperation xmi:type="uml:Operation" xmi:id="o_log" name="log" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Interaction" xmi:id="ia" name="Polling">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="p_c" name="client" type="c_client" />
+      <ownedAttribute xmi:type="uml:Property" xmi:id="p_s" name="server" type="c_server" />
+      <lifeline xmi:type="uml:Lifeline" xmi:id="l_c" name="client" represents="p_c" />
+      <lifeline xmi:type="uml:Lifeline" xmi:id="l_s" name="server" represents="p_s" />
+      <message xmi:type="uml:Message" xmi:id="m1" name="poll" sendEvent="m1s" receiveEvent="m1r" signature="o_poll" />
+      <message xmi:type="uml:Message" xmi:id="m2" name="log" messageSort="asynchCall" sendEvent="m2s" />
+      <message xmi:type="uml:Message" xmi:id="m3" name="stop" messageSort="deleteMessage" sendEvent="m3s" receiveEvent="m3r" />
+      <fragment xmi:type="uml:CombinedFragment" xmi:id="cf" interactionOperator="loop" covered="l_c l_s">
+        <operand xmi:type="uml:InteractionOperand" xmi:id="od">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="od_guard">
+            <specification xmi:type="uml:LiteralString" xmi:id="od_specification" value="not ready" />
+            <minint xmi:type="uml:LiteralString" xmi:id="od_minint" value="1" />
+            <maxint xmi:type="uml:LiteralString" xmi:id="od_maxint" value="5" />
+          </guard>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m1s" covered="l_c" message="m1" />
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m1r" covered="l_s" message="m1" />
+        </operand>
+      </fragment>
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m2s" covered="l_s" message="m2" />
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m3s" covered="l_c" message="m3" />
+      <fragment xmi:type="uml:DestructionOccurrenceSpecification" xmi:id="m3r" covered="l_s" message="m3" />
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

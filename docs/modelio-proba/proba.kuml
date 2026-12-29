@@ -1,0 +1,1552 @@
+{
+  "format": "kuml",
+  "version": 1,
+  "root": 1,
+  "elements": [
+    {
+      "id": 1,
+      "kind": "Package",
+      "name": "ModelioProba",
+      "externalId": "m_root",
+      "children": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        46,
+        60,
+        79,
+        102
+      ]
+    },
+    {"id": 2, "kind": "PrimitiveType", "name": "String"},
+    {"id": 3, "kind": "PrimitiveType", "name": "Integer"},
+    {"id": 4, "kind": "PrimitiveType", "name": "Boolean"},
+    {"id": 5, "kind": "PrimitiveType", "name": "Real"},
+    {"id": 6, "kind": "PrimitiveType", "name": "UnlimitedNatural"},
+    {
+      "id": 7,
+      "kind": "Package",
+      "name": "Classes",
+      "externalId": "k_m_shop",
+      "children": [
+        8,
+        9,
+        18,
+        20,
+        22,
+        36,
+        38,
+        39,
+        40,
+        42,
+        45
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "Comment",
+      "externalId": "k_c_note",
+      "data": {
+        "body": "Orders are never deleted; they are only closed.",
+        "annotatedElements": [22, 39]
+      }
+    },
+    {
+      "id": 9,
+      "kind": "Package",
+      "name": "types",
+      "externalId": "k_p_types",
+      "children": [
+        10,
+        13,
+        17
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "DataType",
+      "name": "Money",
+      "externalId": "k_dt_money",
+      "children": [
+        11,
+        12
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "Property",
+      "name": "amount",
+      "externalId": "k_at_amount",
+      "data": {"type": 5}
+    },
+    {
+      "id": 12,
+      "kind": "Property",
+      "name": "currency",
+      "externalId": "k_at_currency",
+      "data": {"type": 2, "defaultValue": "HUF", "isReadOnly": true}
+    },
+    {
+      "id": 13,
+      "kind": "Enumeration",
+      "name": "OrderStatus",
+      "externalId": "k_en_status",
+      "children": [
+        14,
+        15,
+        16
+      ]
+    },
+    {"id": 14, "kind": "EnumerationLiteral", "name": "Open", "externalId": "k_li_open"},
+    {"id": 15, "kind": "EnumerationLiteral", "name": "Paid", "externalId": "k_li_paid"},
+    {"id": 16, "kind": "EnumerationLiteral", "name": "Closed", "externalId": "k_li_closed"},
+    {"id": 17, "kind": "PrimitiveType", "name": "Date", "externalId": "k_pt_date"},
+    {
+      "id": 18,
+      "kind": "Interface",
+      "name": "Payable",
+      "externalId": "k_if_payable",
+      "children": [
+        19
+      ]
+    },
+    {
+      "id": 19,
+      "kind": "Operation",
+      "name": "pay",
+      "externalId": "k_op_payable_pay",
+      "data": {"isAbstract": true}
+    },
+    {
+      "id": 20,
+      "kind": "Signal",
+      "name": "PaymentReceived",
+      "externalId": "k_si_paid",
+      "children": [
+        21
+      ]
+    },
+    {
+      "id": 21,
+      "kind": "Property",
+      "name": "amount",
+      "externalId": "k_at_paid_amount",
+      "data": {"type": 10}
+    },
+    {
+      "id": 22,
+      "kind": "Class",
+      "name": "Order",
+      "stereotype": "entity",
+      "externalId": "k_cl_order",
+      "children": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        33,
+        35
+      ]
+    },
+    {
+      "id": 23,
+      "kind": "Generalization",
+      "externalId": "k_ge_order",
+      "data": {"source": 22, "target": 36}
+    },
+    {
+      "id": 24,
+      "kind": "InterfaceRealization",
+      "externalId": "k_ir_order",
+      "data": {"source": 22, "target": 18}
+    },
+    {
+      "id": 25,
+      "kind": "Property",
+      "name": "status",
+      "visibility": "private",
+      "externalId": "k_at_status",
+      "data": {"type": 13, "defaultValue": "Open"}
+    },
+    {
+      "id": 26,
+      "kind": "Property",
+      "name": "tags",
+      "visibility": "protected",
+      "externalId": "k_at_tags",
+      "data": {
+        "type": 2,
+        "multiplicity": {"lower": 0, "upper": "*"},
+        "isOrdered": true,
+        "isUnique": false
+      }
+    },
+    {
+      "id": 27,
+      "kind": "Property",
+      "name": "count",
+      "visibility": "package",
+      "externalId": "k_at_count",
+      "data": {"type": 3, "isStatic": true, "isDerived": true}
+    },
+    {
+      "id": 28,
+      "kind": "Property",
+      "name": "items",
+      "externalId": "k_en_items",
+      "data": {
+        "type": 38,
+        "multiplicity": {"lower": 1, "upper": "*"},
+        "aggregation": "composite",
+        "navigability": "navigable",
+        "association": 40
+      }
+    },
+    {
+      "id": 29,
+      "kind": "Operation",
+      "name": "addItem",
+      "externalId": "k_op_add",
+      "children": [
+        30,
+        31,
+        32
+      ]
+    },
+    {
+      "id": 30,
+      "kind": "Parameter",
+      "name": "name",
+      "externalId": "k_pa_name",
+      "data": {"type": 2}
+    },
+    {
+      "id": 31,
+      "kind": "Parameter",
+      "name": "quantity",
+      "externalId": "k_pa_quantity",
+      "data": {"type": 3, "direction": "inout", "defaultValue": "1"}
+    },
+    {
+      "id": 32,
+      "kind": "Parameter",
+      "externalId": "k_pa_result",
+      "data": {"type": 4, "direction": "return"}
+    },
+    {
+      "id": 33,
+      "kind": "Operation",
+      "name": "total",
+      "visibility": "private",
+      "externalId": "k_op_total",
+      "data": {"isQuery": true},
+      "children": [
+        34
+      ]
+    },
+    {
+      "id": 34,
+      "kind": "Parameter",
+      "externalId": "k_pa_total",
+      "data": {"type": 10, "direction": "return"}
+    },
+    {"id": 35, "kind": "Operation", "name": "pay", "externalId": "k_op_pay"},
+    {
+      "id": 36,
+      "kind": "Class",
+      "name": "Document",
+      "externalId": "k_cl_document",
+      "data": {"isAbstract": true},
+      "children": [
+        37
+      ]
+    },
+    {
+      "id": 37,
+      "kind": "Property",
+      "name": "created",
+      "externalId": "k_at_created",
+      "data": {"type": 17}
+    },
+    {
+      "id": 38,
+      "kind": "Class",
+      "name": "Item",
+      "externalId": "k_cl_item",
+      "data": {"isLeaf": true}
+    },
+    {"id": 39, "kind": "Class", "name": "Customer", "externalId": "k_cl_customer"},
+    {
+      "id": 40,
+      "kind": "Association",
+      "name": "contains",
+      "externalId": "k_as_items",
+      "data": {
+        "memberEnds": [28, 41]
+      },
+      "children": [
+        41
+      ]
+    },
+    {
+      "id": 41,
+      "kind": "Property",
+      "name": "order",
+      "externalId": "k_en_order",
+      "data": {"type": 22, "association": 40}
+    },
+    {
+      "id": 42,
+      "kind": "Association",
+      "name": "places",
+      "externalId": "k_as_places",
+      "data": {
+        "memberEnds": [43, 44]
+      },
+      "children": [
+        43,
+        44
+      ]
+    },
+    {
+      "id": 43,
+      "kind": "Property",
+      "name": "customer",
+      "externalId": "k_en_customer",
+      "data": {"type": 39, "association": 42}
+    },
+    {
+      "id": 44,
+      "kind": "Property",
+      "name": "orders",
+      "externalId": "k_en_orders",
+      "data": {
+        "type": 22,
+        "multiplicity": {"lower": 0, "upper": "*"},
+        "navigability": "navigable",
+        "association": 42
+      }
+    },
+    {
+      "id": 45,
+      "kind": "Dependency",
+      "name": "notifies",
+      "externalId": "k_de_customer",
+      "data": {"source": 39, "target": 20}
+    },
+    {
+      "id": 46,
+      "kind": "Package",
+      "name": "UseCases",
+      "externalId": "u_m_uc",
+      "children": [
+        47,
+        48,
+        49,
+        51,
+        54,
+        55,
+        57
+      ]
+    },
+    {"id": 47, "kind": "Class", "name": "Shop", "externalId": "u_cl_shop"},
+    {"id": 48, "kind": "Actor", "name": "Shopper", "externalId": "u_ac_shopper"},
+    {
+      "id": 49,
+      "kind": "Actor",
+      "name": "Member",
+      "externalId": "u_ac_member",
+      "children": [
+        50
+      ]
+    },
+    {
+      "id": 50,
+      "kind": "Generalization",
+      "externalId": "u_ge_member",
+      "data": {"source": 49, "target": 48}
+    },
+    {
+      "id": 51,
+      "kind": "UseCase",
+      "name": "Place order",
+      "externalId": "u_uc_order",
+      "data": {
+        "subjects": [47]
+      },
+      "children": [
+        52,
+        53
+      ]
+    },
+    {
+      "id": 52,
+      "kind": "Include",
+      "externalId": "u_in_pay",
+      "data": {"source": 51, "target": 54}
+    },
+    {"id": 53, "kind": "ExtensionPoint", "name": "discount", "externalId": "u_ep_discount"},
+    {
+      "id": 54,
+      "kind": "UseCase",
+      "name": "Pay",
+      "externalId": "u_uc_pay",
+      "data": {
+        "subjects": [47]
+      }
+    },
+    {
+      "id": 55,
+      "kind": "UseCase",
+      "name": "Use coupon",
+      "externalId": "u_uc_coupon",
+      "data": {
+        "subjects": [47]
+      },
+      "children": [
+        56
+      ]
+    },
+    {
+      "id": 56,
+      "kind": "Extend",
+      "externalId": "u_ex_coupon",
+      "data": {
+        "source": 55,
+        "target": 51,
+        "condition": "has a coupon",
+        "extensionPoints": [53]
+      }
+    },
+    {
+      "id": 57,
+      "kind": "Association",
+      "externalId": "u_as_shopper",
+      "data": {
+        "memberEnds": [58, 59]
+      },
+      "children": [
+        58,
+        59
+      ]
+    },
+    {
+      "id": 58,
+      "kind": "Property",
+      "externalId": "u_en_uc",
+      "data": {"type": 51, "association": 57}
+    },
+    {
+      "id": 59,
+      "kind": "Property",
+      "externalId": "u_en_ac",
+      "data": {"type": 48, "association": 57}
+    },
+    {
+      "id": 60,
+      "kind": "Package",
+      "name": "States",
+      "externalId": "s_m_sm",
+      "children": [
+        61
+      ]
+    },
+    {
+      "id": 61,
+      "kind": "Class",
+      "name": "Order",
+      "externalId": "s_cl_order",
+      "children": [
+        62,
+        63
+      ]
+    },
+    {"id": 62, "kind": "Operation", "name": "pay", "externalId": "s_op_pay"},
+    {
+      "id": 63,
+      "kind": "StateMachine",
+      "name": "Order lifecycle",
+      "externalId": "s_sm_order",
+      "data": {"context": 61},
+      "children": [
+        64
+      ]
+    },
+    {
+      "id": 64,
+      "kind": "Region",
+      "name": "main",
+      "externalId": "s_re_top",
+      "children": [
+        65,
+        66,
+        67,
+        68,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78
+      ]
+    },
+    {"id": 65, "kind": "Pseudostate", "externalId": "s_ps_start"},
+    {
+      "id": 66,
+      "kind": "State",
+      "name": "Open",
+      "externalId": "s_s_open",
+      "data": {"entry": "reserveItems()"}
+    },
+    {
+      "id": 67,
+      "kind": "Pseudostate",
+      "externalId": "s_ps_choice",
+      "data": {"kind": "choice"}
+    },
+    {
+      "id": 68,
+      "kind": "State",
+      "name": "Delivery",
+      "externalId": "s_s_delivery",
+      "children": [
+        69
+      ]
+    },
+    {
+      "id": 69,
+      "kind": "Region",
+      "name": "delivery",
+      "externalId": "s_re_delivery",
+      "children": [
+        70,
+        71,
+        72
+      ]
+    },
+    {"id": 70, "kind": "State", "name": "Packed", "externalId": "s_s_packed"},
+    {"id": 71, "kind": "State", "name": "Sent", "externalId": "s_s_sent"},
+    {
+      "id": 72,
+      "kind": "Transition",
+      "externalId": "s_t_send",
+      "data": {
+        "source": 70,
+        "target": 71,
+        "triggers": [
+          {"kind": "time", "expression": "1 day"}
+        ]
+      }
+    },
+    {"id": 73, "kind": "FinalState", "name": "Closed", "externalId": "s_s_end"},
+    {
+      "id": 74,
+      "kind": "Transition",
+      "externalId": "s_t_start",
+      "data": {"source": 65, "target": 66}
+    },
+    {
+      "id": 75,
+      "kind": "Transition",
+      "externalId": "s_t_pay",
+      "data": {
+        "source": 66,
+        "target": 67,
+        "triggers": [
+          {"event": 62}
+        ],
+        "effect": "printInvoice()"
+      }
+    },
+    {
+      "id": 76,
+      "kind": "Transition",
+      "externalId": "s_t_ok",
+      "data": {"source": 67, "target": 68, "guard": "total > 0"}
+    },
+    {
+      "id": 77,
+      "kind": "Transition",
+      "externalId": "s_t_empty",
+      "data": {"source": 67, "target": 73, "guard": "else"}
+    },
+    {
+      "id": 78,
+      "kind": "Transition",
+      "externalId": "s_t_done",
+      "data": {"source": 68, "target": 73}
+    },
+    {
+      "id": 79,
+      "kind": "Package",
+      "name": "Activities",
+      "externalId": "a_m_ac",
+      "children": [
+        80,
+        82,
+        83
+      ]
+    },
+    {
+      "id": 80,
+      "kind": "Class",
+      "name": "Order",
+      "externalId": "a_cl_order",
+      "children": [
+        81
+      ]
+    },
+    {"id": 81, "kind": "Operation", "name": "pay", "externalId": "a_op_pay"},
+    {"id": 82, "kind": "Actor", "name": "Clerk", "externalId": "a_ac_clerk"},
+    {
+      "id": 83,
+      "kind": "Activity",
+      "name": "Checkout",
+      "externalId": "a_ac_checkout",
+      "children": [
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101
+      ]
+    },
+    {
+      "id": 84,
+      "kind": "Parameter",
+      "name": "order",
+      "externalId": "a_pa_order",
+      "data": {"type": 80}
+    },
+    {
+      "id": 85,
+      "kind": "ActivityParameterNode",
+      "name": "order",
+      "externalId": "a_n_order",
+      "data": {"type": 80, "parameter": 84}
+    },
+    {"id": 86, "kind": "InitialNode", "externalId": "a_n_start"},
+    {"id": 87, "kind": "DecisionNode", "externalId": "a_n_decide"},
+    {
+      "id": 88,
+      "kind": "CallOperationAction",
+      "name": "pay",
+      "externalId": "a_n_pay",
+      "data": {"operation": 81}
+    },
+    {
+      "id": 89,
+      "kind": "Action",
+      "name": "Call customer",
+      "externalId": "a_n_call",
+      "data": {"body": "phone the customer"}
+    },
+    {"id": 90, "kind": "MergeNode", "externalId": "a_n_merge"},
+    {
+      "id": 91,
+      "kind": "ObjectNode",
+      "name": "invoice",
+      "externalId": "a_n_invoice",
+      "data": {"type": 80}
+    },
+    {"id": 92, "kind": "ActivityFinalNode", "externalId": "a_n_end"},
+    {
+      "id": 93,
+      "kind": "ControlFlow",
+      "externalId": "a_e_1",
+      "data": {"source": 86, "target": 87}
+    },
+    {
+      "id": 94,
+      "kind": "ControlFlow",
+      "externalId": "a_e_2",
+      "data": {"source": 87, "target": 88, "guard": "in stock"}
+    },
+    {
+      "id": 95,
+      "kind": "ControlFlow",
+      "externalId": "a_e_3",
+      "data": {"source": 87, "target": 89, "guard": "else"}
+    },
+    {
+      "id": 96,
+      "kind": "ControlFlow",
+      "externalId": "a_e_4",
+      "data": {"source": 88, "target": 90}
+    },
+    {
+      "id": 97,
+      "kind": "ControlFlow",
+      "externalId": "a_e_5",
+      "data": {"source": 89, "target": 90}
+    },
+    {
+      "id": 98,
+      "kind": "ControlFlow",
+      "externalId": "a_e_6",
+      "data": {"source": 90, "target": 92}
+    },
+    {
+      "id": 99,
+      "kind": "ObjectFlow",
+      "externalId": "a_e_7",
+      "data": {"source": 85, "target": 91, "weight": "1"}
+    },
+    {
+      "id": 100,
+      "kind": "ActivityPartition",
+      "name": "Shop",
+      "externalId": "a_pt_shop",
+      "data": {
+        "nodes": [85, 86, 87, 88, 90, 91, 92]
+      }
+    },
+    {
+      "id": 101,
+      "kind": "ActivityPartition",
+      "name": "Clerk",
+      "externalId": "a_pt_clerk",
+      "data": {
+        "represents": 82,
+        "nodes": [89]
+      }
+    },
+    {
+      "id": 102,
+      "kind": "Package",
+      "name": "Interactions",
+      "externalId": "q_m_sq",
+      "children": [
+        103,
+        104,
+        108,
+        109
+      ]
+    },
+    {"id": 103, "kind": "Class", "name": "Customer", "externalId": "q_cl_customer"},
+    {
+      "id": 104,
+      "kind": "Class",
+      "name": "Order",
+      "externalId": "q_cl_order",
+      "children": [
+        105,
+        107
+      ]
+    },
+    {
+      "id": 105,
+      "kind": "Operation",
+      "name": "addItem",
+      "externalId": "q_op_add",
+      "children": [
+        106
+      ]
+    },
+    {
+      "id": 106,
+      "kind": "Parameter",
+      "name": "quantity",
+      "externalId": "q_pa_quantity",
+      "data": {"type": 3}
+    },
+    {"id": 107, "kind": "Operation", "name": "pay", "externalId": "q_op_pay"},
+    {"id": 108, "kind": "Signal", "name": "Paid", "externalId": "q_si_paid"},
+    {
+      "id": 109,
+      "kind": "Interaction",
+      "name": "Add item",
+      "externalId": "q_ia_add",
+      "children": [
+        110,
+        111,
+        112,
+        113,
+        126,
+        127,
+        128,
+        129,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ]
+    },
+    {
+      "id": 110,
+      "kind": "Property",
+      "name": "buyer",
+      "externalId": "q_pr_buyer",
+      "data": {"type": 103}
+    },
+    {
+      "id": 111,
+      "kind": "Property",
+      "name": "cart",
+      "externalId": "q_pr_cart",
+      "data": {"type": 104}
+    },
+    {
+      "id": 112,
+      "kind": "Lifeline",
+      "name": "buyer",
+      "externalId": "q_ll_buyer",
+      "data": {"represents": 110}
+    },
+    {
+      "id": 113,
+      "kind": "Lifeline",
+      "name": "cart",
+      "externalId": "q_ll_cart",
+      "data": {"represents": 111}
+    },
+    {
+      "id": 114,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_1s",
+      "data": {"covered": 112, "message": 126}
+    },
+    {
+      "id": 115,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_1r2",
+      "data": {"covered": 113, "message": 126}
+    },
+    {
+      "id": 116,
+      "kind": "ExecutionSpecification",
+      "externalId": "q_ex_1",
+      "data": {"covered": 113, "start": 115, "finish": 117}
+    },
+    {
+      "id": 117,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_1x",
+      "data": {"covered": 113, "message": 127}
+    },
+    {
+      "id": 118,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_1r",
+      "data": {"covered": 112, "message": 127}
+    },
+    {
+      "id": 119,
+      "kind": "CombinedFragment",
+      "externalId": "q_cf_1",
+      "data": {
+        "covered": [112, 113]
+      },
+      "children": [
+        120,
+        125
+      ]
+    },
+    {
+      "id": 120,
+      "kind": "InteractionOperand",
+      "externalId": "q_od_1",
+      "data": {"guard": "cart is not empty"},
+      "children": [
+        121,
+        122,
+        123,
+        124
+      ]
+    },
+    {
+      "id": 121,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_2s",
+      "data": {"covered": 112, "message": 128}
+    },
+    {
+      "id": 122,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_2r",
+      "data": {"covered": 113, "message": 128}
+    },
+    {
+      "id": 123,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_3s",
+      "data": {"covered": 113, "message": 129}
+    },
+    {
+      "id": 124,
+      "kind": "MessageOccurrence",
+      "externalId": "q_o_3r",
+      "data": {"covered": 112, "message": 129}
+    },
+    {
+      "id": 125,
+      "kind": "InteractionOperand",
+      "externalId": "q_od_2",
+      "data": {"guard": "else"}
+    },
+    {
+      "id": 126,
+      "kind": "Message",
+      "name": "addItem",
+      "externalId": "q_me_add",
+      "data": {
+        "sendEvent": 114,
+        "receiveEvent": 115,
+        "signature": 105,
+        "arguments": ["1"]
+      }
+    },
+    {
+      "id": 127,
+      "kind": "Message",
+      "name": "addItem",
+      "externalId": "q_me_reply",
+      "data": {"sort": "reply", "sendEvent": 117, "receiveEvent": 118, "signature": 105}
+    },
+    {
+      "id": 128,
+      "kind": "Message",
+      "name": "pay",
+      "externalId": "q_me_pay",
+      "data": {"sort": "asynchCall", "sendEvent": 121, "receiveEvent": 122, "signature": 107}
+    },
+    {
+      "id": 129,
+      "kind": "Message",
+      "name": "Paid",
+      "externalId": "q_me_paid",
+      "data": {"sort": "asynchSignal", "sendEvent": 123, "receiveEvent": 124, "signature": 108}
+    }
+  ],
+  "diagrams": [
+    {
+      "id": 130,
+      "name": "Classes",
+      "context": 7,
+      "nodes": [
+        {
+          "id": 131,
+          "element": 18,
+          "bounds": [230, 140, 120, 93]
+        },
+        {
+          "id": 132,
+          "element": 20,
+          "bounds": [40, 338, 120, 77]
+        },
+        {
+          "id": 133,
+          "element": 22,
+          "bounds": [200, 293, 341, 168]
+        },
+        {
+          "id": 135,
+          "element": 36,
+          "bounds": [382, 147, 120, 78]
+        },
+        {
+          "id": 137,
+          "element": 38,
+          "bounds": [542, 155, 120, 63]
+        },
+        {
+          "id": 139,
+          "element": 39,
+          "bounds": [70, 155, 120, 63]
+        },
+        {
+          "id": 142,
+          "element": 8,
+          "bounds": [158, 40, 258, 40]
+        }
+      ],
+      "edges": [
+        {
+          "id": 134,
+          "element": 24,
+          "source": 133,
+          "target": 131,
+          "bends": [
+            [354.5, 273],
+            [290, 273]
+          ]
+        },
+        {
+          "id": 136,
+          "element": 23,
+          "source": 133,
+          "target": 135,
+          "bends": [
+            [386.5, 253],
+            [442, 253]
+          ]
+        },
+        {
+          "id": 138,
+          "element": 40,
+          "source": 137,
+          "target": 133,
+          "bends": [
+            [602, 273],
+            [402.5, 273]
+          ]
+        },
+        {
+          "id": 140,
+          "element": 42,
+          "source": 139,
+          "target": 133,
+          "bends": [
+            [138, 253],
+            [338.5, 253]
+          ]
+        },
+        {
+          "id": 141,
+          "element": 45,
+          "source": 139,
+          "target": 132,
+          "bends": [
+            [122, 263]
+          ]
+        },
+        {
+          "id": 143,
+          "source": 142,
+          "target": 133,
+          "bends": [
+            [295, 110],
+            [366, 110],
+            [366, 253],
+            [370.5, 253]
+          ]
+        },
+        {
+          "id": 144,
+          "source": 142,
+          "target": 139,
+          "bends": [
+            [279, 110],
+            [130, 110]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 145,
+      "name": "types",
+      "context": 9,
+      "nodes": [
+        {
+          "id": 146,
+          "element": 10,
+          "bounds": [40, 40, 203, 108]
+        },
+        {
+          "id": 147,
+          "element": 13,
+          "bounds": [283, 40, 120, 107]
+        },
+        {
+          "id": 148,
+          "element": 17,
+          "bounds": [40, 208, 120, 60]
+        }
+      ]
+    },
+    {
+      "id": 149,
+      "name": "UseCases",
+      "context": 46,
+      "nodes": [
+        {
+          "id": 150,
+          "element": 47,
+          "bounds": [40, 40, 120, 63]
+        }
+      ]
+    },
+    {
+      "id": 151,
+      "name": "States",
+      "context": 60,
+      "nodes": [
+        {
+          "id": 152,
+          "element": 61,
+          "bounds": [40, 40, 120, 78]
+        }
+      ]
+    },
+    {
+      "id": 153,
+      "name": "Activities",
+      "context": 79,
+      "nodes": [
+        {
+          "id": 154,
+          "element": 80,
+          "bounds": [40, 40, 120, 78]
+        }
+      ]
+    },
+    {
+      "id": 155,
+      "name": "Interactions",
+      "context": 102,
+      "nodes": [
+        {
+          "id": 156,
+          "element": 103,
+          "bounds": [40, 40, 120, 63]
+        },
+        {
+          "id": 157,
+          "element": 104,
+          "bounds": [200, 40, 166, 93]
+        },
+        {
+          "id": 158,
+          "element": 108,
+          "bounds": [40, 193, 120, 62]
+        }
+      ]
+    },
+    {
+      "id": 159,
+      "kind": "useCase",
+      "name": "ModelioProba",
+      "context": 1,
+      "nodes": [
+        {
+          "id": 160,
+          "element": 47,
+          "bounds": [40, 40, 352, 292]
+        },
+        {
+          "id": 161,
+          "element": 51,
+          "parent": 160,
+          "bounds": [139, 87, 153, 109]
+        },
+        {
+          "id": 162,
+          "element": 54,
+          "parent": 160,
+          "bounds": [56, 256, 140, 60]
+        },
+        {
+          "id": 164,
+          "element": 55,
+          "parent": 160,
+          "bounds": [236, 256, 140, 60]
+        },
+        {
+          "id": 166,
+          "element": 48,
+          "bounds": [185, 392, 62, 91]
+        },
+        {
+          "id": 168,
+          "element": 49,
+          "bounds": [184, 543, 63, 91]
+        },
+        {
+          "id": 170,
+          "element": 82,
+          "bounds": [432, 40, 60, 91]
+        }
+      ],
+      "edges": [
+        {
+          "id": 163,
+          "element": 52,
+          "source": 161,
+          "target": 162,
+          "bends": [
+            [207.5, 226],
+            [126, 226]
+          ]
+        },
+        {
+          "id": 165,
+          "element": 56,
+          "source": 164,
+          "target": 161,
+          "bends": [
+            [306, 226],
+            [223.5, 226]
+          ]
+        },
+        {
+          "id": 167,
+          "element": 57,
+          "source": 161,
+          "target": 166,
+          "bends": [
+            [216, 362]
+          ]
+        },
+        {
+          "id": 169,
+          "element": 50,
+          "source": 168,
+          "target": 166,
+          "bends": [
+            [215.5, 513]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 171,
+      "kind": "stateMachine",
+      "name": "Order lifecycle",
+      "context": 63,
+      "nodes": [
+        {
+          "id": 172,
+          "element": 65,
+          "bounds": [151, 40, 20, 20]
+        },
+        {
+          "id": 173,
+          "element": 66,
+          "bounds": [97, 120, 128, 62]
+        },
+        {
+          "id": 175,
+          "element": 67,
+          "bounds": [146, 242, 30, 30]
+        },
+        {
+          "id": 177,
+          "element": 68,
+          "bounds": [40, 332, 132, 203]
+        },
+        {
+          "id": 179,
+          "element": 70,
+          "parent": 177,
+          "bounds": [56, 379, 100, 40]
+        },
+        {
+          "id": 180,
+          "element": 71,
+          "parent": 177,
+          "bounds": [56, 479, 100, 40]
+        },
+        {
+          "id": 182,
+          "element": 73,
+          "bounds": [149, 595, 24, 24]
+        }
+      ],
+      "edges": [
+        {"id": 174, "element": 74, "source": 172, "target": 173},
+        {"id": 176, "element": 75, "source": 173, "target": 175},
+        {
+          "id": 178,
+          "element": 76,
+          "source": 175,
+          "target": 177,
+          "bends": [
+            [155.75, 302],
+            [106, 302]
+          ]
+        },
+        {"id": 181, "element": 72, "source": 179, "target": 180},
+        {
+          "id": 183,
+          "element": 77,
+          "source": 175,
+          "target": 182,
+          "bends": [
+            [166.25, 302],
+            [188, 302],
+            [188, 565],
+            [165.2, 565]
+          ]
+        },
+        {
+          "id": 184,
+          "element": 78,
+          "source": 177,
+          "target": 182,
+          "bends": [
+            [106, 565],
+            [156.8, 565]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 185,
+      "kind": "activity",
+      "name": "Checkout",
+      "context": 83,
+      "nodes": [
+        {
+          "id": 186,
+          "element": 100,
+          "bounds": [40, 40, 230, 475]
+        },
+        {
+          "id": 187,
+          "element": 101,
+          "bounds": [270, 40, 132, 475]
+        },
+        {
+          "id": 188,
+          "element": 85,
+          "parent": 186,
+          "bounds": [60, 87, 85, 36]
+        },
+        {
+          "id": 189,
+          "element": 86,
+          "parent": 186,
+          "bounds": [194, 95, 20, 20]
+        },
+        {
+          "id": 190,
+          "element": 87,
+          "parent": 186,
+          "bounds": [189, 186, 30, 30]
+        },
+        {
+          "id": 192,
+          "element": 88,
+          "parent": 186,
+          "bounds": [154, 279, 100, 46]
+        },
+        {
+          "id": 194,
+          "element": 89,
+          "parent": 187,
+          "bounds": [286, 282, 100, 40]
+        },
+        {
+          "id": 196,
+          "element": 90,
+          "parent": 186,
+          "bounds": [189, 385, 30, 30]
+        },
+        {
+          "id": 199,
+          "element": 91,
+          "parent": 186,
+          "bounds": [56, 183, 92, 36]
+        },
+        {
+          "id": 201,
+          "element": 92,
+          "parent": 186,
+          "bounds": [192, 475, 24, 24]
+        }
+      ],
+      "edges": [
+        {"id": 191, "element": 93, "source": 189, "target": 190},
+        {"id": 193, "element": 94, "source": 190, "target": 192},
+        {
+          "id": 195,
+          "element": 95,
+          "source": 190,
+          "target": 194,
+          "bends": [
+            [204, 249],
+            [336, 249]
+          ]
+        },
+        {"id": 197, "element": 96, "source": 192, "target": 196},
+        {
+          "id": 198,
+          "element": 97,
+          "source": 194,
+          "target": 196,
+          "bends": [
+            [336, 355],
+            [204, 355]
+          ]
+        },
+        {
+          "id": 200,
+          "element": 99,
+          "source": 188,
+          "target": 199,
+          "bends": [
+            [102, 153]
+          ]
+        },
+        {"id": 202, "element": 98, "source": 196, "target": 201}
+      ]
+    },
+    {
+      "id": 203,
+      "kind": "sequence",
+      "name": "Add item",
+      "context": 109,
+      "nodes": [
+        {
+          "id": 205,
+          "element": 112,
+          "bounds": [40, 40, 106, 410]
+        },
+        {
+          "id": 206,
+          "element": 113,
+          "bounds": [300, 40, 100, 410]
+        },
+        {
+          "id": 207,
+          "element": 116,
+          "parent": 206,
+          "bounds": [345, 110, 10, 30],
+          "autoSize": false
+        },
+        {
+          "id": 212,
+          "element": 119,
+          "bounds": [20, 170, 400, 220],
+          "autoSize": false
+        },
+        {
+          "id": 213,
+          "element": 120,
+          "parent": 212,
+          "bounds": [20, 200, 400, 120]
+        },
+        {
+          "id": 214,
+          "element": 125,
+          "parent": 212,
+          "bounds": [20, 320, 400, 70]
+        }
+      ],
+      "edges": [
+        {
+          "id": 204,
+          "bends": [
+            [205, 0],
+            [0, 0],
+            [0, 0],
+            [40, 40],
+            [106, 410],
+            [-1, -1],
+            [206, 0],
+            [0, 0],
+            [0, 0],
+            [300, 40],
+            [100, 410],
+            [-1, -1],
+            [207, 0],
+            [0, 0],
+            [0, 0],
+            [345, 110],
+            [10, 30],
+            [-1, -1],
+            [208, 0],
+            [0, 0],
+            [0, 0],
+            [93, 110],
+            [93, 0],
+            [38, -1],
+            [209, 0],
+            [0, 0],
+            [208, 0],
+            [350, 140],
+            [350, 0],
+            [30, -1],
+            [210, 0],
+            [213, 0],
+            [213, 0],
+            [93, 250],
+            [93, 0],
+            [50, -1],
+            [211, 0],
+            [213, 0],
+            [210, 0],
+            [350, 280],
+            [350, 0],
+            [30, -1],
+            [212, 0],
+            [0, 0],
+            [209, 0],
+            [20, 170],
+            [400, 220],
+            [30, -1],
+            [213, 0],
+            [0, 0],
+            [0, 0],
+            [20, 200],
+            [400, 120],
+            [-1, -1],
+            [214, 0],
+            [0, 0],
+            [0, 0],
+            [20, 320],
+            [400, 70],
+            [-1, -1]
+          ]
+        },
+        {
+          "id": 208,
+          "element": 126,
+          "source": 205,
+          "target": 206,
+          "bends": [
+            [93, 110]
+          ]
+        },
+        {
+          "id": 209,
+          "element": 127,
+          "source": 206,
+          "target": 205,
+          "bends": [
+            [350, 140]
+          ]
+        },
+        {
+          "id": 210,
+          "element": 128,
+          "source": 205,
+          "target": 206,
+          "bends": [
+            [93, 250]
+          ]
+        },
+        {
+          "id": 211,
+          "element": 129,
+          "source": 206,
+          "target": 205,
+          "bends": [
+            [350, 280]
+          ]
+        }
+      ]
+    }
+  ]
+}

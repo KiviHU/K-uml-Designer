@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uml:Model xmi:version="20131001" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML" xmi:type="uml:Model" xmi:id="m_root" name="ModelioProba">
+  <eAnnotations xmi:id="m_root_kuml" source="KUmlDesigner">
+    <details xmi:id="m_root_kuml_ids" key="ids" value="1+m_root 2*String 3*Integer 4*Boolean 5*Real 6*UnlimitedNatural 7+k_m_shop 8+k_c_note 9+k_p_types 10+k_dt_money 11+k_at_amount 12+k_at_currency 13+k_en_status 14+k_li_open 15+k_li_paid 16+k_li_closed 17+k_pt_date 18+k_if_payable 19+k_op_payable_pay 20+k_si_paid 21+k_at_paid_amount 22+k_cl_order 23+k_ge_order 24+k_ir_order 25+k_at_status 26+k_at_tags 27+k_at_count 28+k_en_items 29+k_op_add 30+k_pa_name 31+k_pa_quantity 32+k_pa_result 33+k_op_total 34+k_pa_total 35+k_op_pay 36+k_cl_document 37+k_at_created 38+k_cl_item 39+k_cl_customer 40+k_as_items 41+k_en_order 42+k_as_places 43+k_en_customer 44+k_en_orders 45+k_de_customer 46+u_m_uc 47+u_cl_shop 48+u_ac_shopper 49+u_ac_member 50+u_ge_member 51+u_uc_order 52+u_in_pay 53+u_ep_discount 54+u_uc_pay 55+u_uc_coupon 56+u_ex_coupon 57+u_as_shopper 58+u_en_uc 59+u_en_ac 60+s_m_sm 61+s_cl_order 62+s_op_pay 63+s_sm_order 64+s_re_top 65+s_ps_start 66+s_s_open 67+s_ps_choice 68+s_s_delivery 69+s_re_delivery 70+s_s_packed 71+s_s_sent 72+s_t_send 73+s_s_end 74+s_t_start 75+s_t_pay 76+s_t_ok 77+s_t_empty 78+s_t_done 79+a_m_ac 80+a_cl_order 81+a_op_pay 82+a_ac_clerk 83+a_ac_checkout 84+a_pa_order 85+a_n_order 86+a_n_start 87+a_n_decide 88+a_n_pay 89+a_n_call 90+a_n_merge 91+a_n_invoice 92+a_n_end 93+a_e_1 94+a_e_2 95+a_e_3 96+a_e_4 97+a_e_5 98+a_e_6 99+a_e_7 100+a_pt_shop 101+a_pt_clerk 102+q_m_sq 103+q_cl_customer 104+q_cl_order 105+q_op_add 106+q_pa_quantity 107+q_op_pay 108+q_si_paid 109+q_ia_add 110+q_pr_buyer 111+q_pr_cart 112+q_ll_buyer 113+q_ll_cart 114+q_o_1s 115+q_o_1r2 116+q_ex_1 117+q_o_1x 118+q_o_1r 119+q_cf_1 120+q_od_1 121+q_o_2s 122+q_o_2r 123+q_o_3s 124+q_o_3r 125+q_od_2 126+q_me_add 127+q_me_reply 128+q_me_pay 129+q_me_paid" />
+    <details xmi:id="m_root_kuml_order" key="order" value="2 3 4 5 6 7 46 60 79 102" />
+    <details xmi:id="m_root_kuml_layout" key="layout" value="{&#10;  &quot;format&quot;: &quot;kuml&quot;,&#10;  &quot;version&quot;: 1,&#10;  &quot;root&quot;: 1,&#10;  &quot;elements&quot;: [&#10;    {&quot;id&quot;: 1, &quot;kind&quot;: &quot;Package&quot;}&#10;  ],&#10;  &quot;diagrams&quot;: [&#10;    {&#10;      &quot;id&quot;: 130,&#10;      &quot;name&quot;: &quot;Classes&quot;,&#10;      &quot;context&quot;: 7,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 131,&#10;          &quot;element&quot;: 18,&#10;          &quot;bounds&quot;: [230, 140, 120, 93]&#10;        },&#10;        {&#10;          &quot;id&quot;: 132,&#10;          &quot;element&quot;: 20,&#10;          &quot;bounds&quot;: [40, 338, 120, 77]&#10;        },&#10;        {&#10;          &quot;id&quot;: 133,&#10;          &quot;element&quot;: 22,&#10;          &quot;bounds&quot;: [200, 293, 341, 168]&#10;        },&#10;        {&#10;          &quot;id&quot;: 135,&#10;          &quot;element&quot;: 36,&#10;          &quot;bounds&quot;: [382, 147, 120, 78]&#10;        },&#10;        {&#10;          &quot;id&quot;: 137,&#10;          &quot;element&quot;: 38,&#10;          &quot;bounds&quot;: [542, 155, 120, 63]&#10;        },&#10;        {&#10;          &quot;id&quot;: 139,&#10;          &quot;element&quot;: 39,&#10;          &quot;bounds&quot;: [70, 155, 120, 63]&#10;        },&#10;        {&#10;          &quot;id&quot;: 142,&#10;          &quot;element&quot;: 8,&#10;          &quot;bounds&quot;: [158, 40, 258, 40]&#10;        }&#10;      ],&#10;      &quot;edges&quot;: [&#10;        {&#10;          &quot;id&quot;: 134,&#10;          &quot;element&quot;: 24,&#10;          &quot;source&quot;: 133,&#10;          &quot;target&quot;: 131,&#10;          &quot;bends&quot;: [&#10;            [354.5, 273],&#10;            [290, 273]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 136,&#10;          &quot;element&quot;: 23,&#10;          &quot;source&quot;: 133,&#10;          &quot;target&quot;: 135,&#10;          &quot;bends&quot;: [&#10;            [386.5, 253],&#10;            [442, 253]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 138,&#10;          &quot;element&quot;: 40,&#10;          &quot;source&quot;: 137,&#10;          &quot;target&quot;: 133,&#10;          &quot;bends&quot;: [&#10;            [602, 273],&#10;            [402.5, 273]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 140,&#10;          &quot;element&quot;: 42,&#10;          &quot;source&quot;: 139,&#10;          &quot;target&quot;: 133,&#10;          &quot;bends&quot;: [&#10;            [138, 253],&#10;            [338.5, 253]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 141,&#10;          &quot;element&quot;: 45,&#10;          &quot;source&quot;: 139,&#10;          &quot;target&quot;: 132,&#10;          &quot;bends&quot;: [&#10;            [122, 263]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 143,&#10;          &quot;source&quot;: 142,&#10;          &quot;target&quot;: 133,&#10;          &quot;bends&quot;: [&#10;            [295, 110],&#10;            [366, 110],&#10;            [366, 253],&#10;            [370.5, 253]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 144,&#10;          &quot;source&quot;: 142,&#10;          &quot;target&quot;: 139,&#10;          &quot;bends&quot;: [&#10;            [279, 110],&#10;            [130, 110]&#10;          ]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 145,&#10;      &quot;name&quot;: &quot;types&quot;,&#10;      &quot;context&quot;: 9,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 146,&#10;          &quot;element&quot;: 10,&#10;          &quot;bounds&quot;: [40, 40, 203, 108]&#10;        },&#10;        {&#10;          &quot;id&quot;: 147,&#10;          &quot;element&quot;: 13,&#10;          &quot;bounds&quot;: [283, 40, 120, 107]&#10;        },&#10;        {&#10;          &quot;id&quot;: 148,&#10;          &quot;element&quot;: 17,&#10;          &quot;bounds&quot;: [40, 208, 120, 60]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 149,&#10;      &quot;name&quot;: &quot;UseCases&quot;,&#10;      &quot;context&quot;: 46,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 150,&#10;          &quot;element&quot;: 47,&#10;          &quot;bounds&quot;: [40, 40, 120, 63]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 151,&#10;      &quot;name&quot;: &quot;States&quot;,&#10;      &quot;context&quot;: 60,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 152,&#10;          &quot;element&quot;: 61,&#10;          &quot;bounds&quot;: [40, 40, 120, 78]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 153,&#10;      &quot;name&quot;: &quot;Activities&quot;,&#10;      &quot;context&quot;: 79,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 154,&#10;          &quot;element&quot;: 80,&#10;          &quot;bounds&quot;: [40, 40, 120, 78]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 155,&#10;      &quot;name&quot;: &quot;Interactions&quot;,&#10;      &quot;context&quot;: 102,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 156,&#10;          &quot;element&quot;: 103,&#10;          &quot;bounds&quot;: [40, 40, 120, 63]&#10;        },&#10;        {&#10;          &quot;id&quot;: 157,&#10;          &quot;element&quot;: 104,&#10;          &quot;bounds&quot;: [200, 40, 166, 93]&#10;        },&#10;        {&#10;          &quot;id&quot;: 158,&#10;          &quot;element&quot;: 108,&#10;          &quot;bounds&quot;: [40, 193, 120, 62]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 159,&#10;      &quot;kind&quot;: &quot;useCase&quot;,&#10;      &quot;name&quot;: &quot;ModelioProba&quot;,&#10;      &quot;context&quot;: 1,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 160,&#10;          &quot;element&quot;: 47,&#10;          &quot;bounds&quot;: [40, 40, 352, 292]&#10;        },&#10;        {&#10;          &quot;id&quot;: 161,&#10;          &quot;element&quot;: 51,&#10;          &quot;parent&quot;: 160,&#10;          &quot;bounds&quot;: [139, 87, 153, 109]&#10;        },&#10;        {&#10;          &quot;id&quot;: 162,&#10;          &quot;element&quot;: 54,&#10;          &quot;parent&quot;: 160,&#10;          &quot;bounds&quot;: [56, 256, 140, 60]&#10;        },&#10;        {&#10;          &quot;id&quot;: 164,&#10;          &quot;element&quot;: 55,&#10;          &quot;parent&quot;: 160,&#10;          &quot;bounds&quot;: [236, 256, 140, 60]&#10;        },&#10;        {&#10;          &quot;id&quot;: 166,&#10;          &quot;element&quot;: 48,&#10;          &quot;bounds&quot;: [185, 392, 62, 91]&#10;        },&#10;        {&#10;          &quot;id&quot;: 168,&#10;          &quot;element&quot;: 49,&#10;          &quot;bounds&quot;: [184, 543, 63, 91]&#10;        },&#10;        {&#10;          &quot;id&quot;: 170,&#10;          &quot;element&quot;: 82,&#10;          &quot;bounds&quot;: [432, 40, 60, 91]&#10;        }&#10;      ],&#10;      &quot;edges&quot;: [&#10;        {&#10;          &quot;id&quot;: 163,&#10;          &quot;element&quot;: 52,&#10;          &quot;source&quot;: 161,&#10;          &quot;target&quot;: 162,&#10;          &quot;bends&quot;: [&#10;            [207.5, 226],&#10;            [126, 226]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 165,&#10;          &quot;element&quot;: 56,&#10;          &quot;source&quot;: 164,&#10;          &quot;target&quot;: 161,&#10;          &quot;bends&quot;: [&#10;            [306, 226],&#10;            [223.5, 226]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 167,&#10;          &quot;element&quot;: 57,&#10;          &quot;source&quot;: 161,&#10;          &quot;target&quot;: 166,&#10;          &quot;bends&quot;: [&#10;            [216, 362]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 169,&#10;          &quot;element&quot;: 50,&#10;          &quot;source&quot;: 168,&#10;          &quot;target&quot;: 166,&#10;          &quot;bends&quot;: [&#10;            [215.5, 513]&#10;          ]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 171,&#10;      &quot;kind&quot;: &quot;stateMachine&quot;,&#10;      &quot;name&quot;: &quot;Order lifecycle&quot;,&#10;      &quot;context&quot;: 63,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 172,&#10;          &quot;element&quot;: 65,&#10;          &quot;bounds&quot;: [151, 40, 20, 20]&#10;        },&#10;        {&#10;          &quot;id&quot;: 173,&#10;          &quot;element&quot;: 66,&#10;          &quot;bounds&quot;: [97, 120, 128, 62]&#10;        },&#10;        {&#10;          &quot;id&quot;: 175,&#10;          &quot;element&quot;: 67,&#10;          &quot;bounds&quot;: [146, 242, 30, 30]&#10;        },&#10;        {&#10;          &quot;id&quot;: 177,&#10;          &quot;element&quot;: 68,&#10;          &quot;bounds&quot;: [40, 332, 132, 203]&#10;        },&#10;        {&#10;          &quot;id&quot;: 179,&#10;          &quot;element&quot;: 70,&#10;          &quot;parent&quot;: 177,&#10;          &quot;bounds&quot;: [56, 379, 100, 40]&#10;        },&#10;        {&#10;          &quot;id&quot;: 180,&#10;          &quot;element&quot;: 71,&#10;          &quot;parent&quot;: 177,&#10;          &quot;bounds&quot;: [56, 479, 100, 40]&#10;        },&#10;        {&#10;          &quot;id&quot;: 182,&#10;          &quot;element&quot;: 73,&#10;          &quot;bounds&quot;: [149, 595, 24, 24]&#10;        }&#10;      ],&#10;      &quot;edges&quot;: [&#10;        {&quot;id&quot;: 174, &quot;element&quot;: 74, &quot;source&quot;: 172, &quot;target&quot;: 173},&#10;        {&quot;id&quot;: 176, &quot;element&quot;: 75, &quot;source&quot;: 173, &quot;target&quot;: 175},&#10;        {&#10;          &quot;id&quot;: 178,&#10;          &quot;element&quot;: 76,&#10;          &quot;source&quot;: 175,&#10;          &quot;target&quot;: 177,&#10;          &quot;bends&quot;: [&#10;            [155.75, 302],&#10;            [106, 302]&#10;          ]&#10;        },&#10;        {&quot;id&quot;: 181, &quot;element&quot;: 72, &quot;source&quot;: 179, &quot;target&quot;: 180},&#10;        {&#10;          &quot;id&quot;: 183,&#10;          &quot;element&quot;: 77,&#10;          &quot;source&quot;: 175,&#10;          &quot;target&quot;: 182,&#10;          &quot;bends&quot;: [&#10;            [166.25, 302],&#10;            [188, 302],&#10;            [188, 565],&#10;            [165.2, 565]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 184,&#10;          &quot;element&quot;: 78,&#10;          &quot;source&quot;: 177,&#10;          &quot;target&quot;: 182,&#10;          &quot;bends&quot;: [&#10;            [106, 565],&#10;            [156.8, 565]&#10;          ]&#10;        }&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 185,&#10;      &quot;kind&quot;: &quot;activity&quot;,&#10;      &quot;name&quot;: &quot;Checkout&quot;,&#10;      &quot;context&quot;: 83,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 186,&#10;          &quot;element&quot;: 100,&#10;          &quot;bounds&quot;: [40, 40, 230, 475]&#10;        },&#10;        {&#10;          &quot;id&quot;: 187,&#10;          &quot;element&quot;: 101,&#10;          &quot;bounds&quot;: [270, 40, 132, 475]&#10;        },&#10;        {&#10;          &quot;id&quot;: 188,&#10;          &quot;element&quot;: 85,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [60, 87, 85, 36]&#10;        },&#10;        {&#10;          &quot;id&quot;: 189,&#10;          &quot;element&quot;: 86,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [194, 95, 20, 20]&#10;        },&#10;        {&#10;          &quot;id&quot;: 190,&#10;          &quot;element&quot;: 87,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [189, 186, 30, 30]&#10;        },&#10;        {&#10;          &quot;id&quot;: 192,&#10;          &quot;element&quot;: 88,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [154, 279, 100, 46]&#10;        },&#10;        {&#10;          &quot;id&quot;: 194,&#10;          &quot;element&quot;: 89,&#10;          &quot;parent&quot;: 187,&#10;          &quot;bounds&quot;: [286, 282, 100, 40]&#10;        },&#10;        {&#10;          &quot;id&quot;: 196,&#10;          &quot;element&quot;: 90,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [189, 385, 30, 30]&#10;        },&#10;        {&#10;          &quot;id&quot;: 199,&#10;          &quot;element&quot;: 91,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [56, 183, 92, 36]&#10;        },&#10;        {&#10;          &quot;id&quot;: 201,&#10;          &quot;element&quot;: 92,&#10;          &quot;parent&quot;: 186,&#10;          &quot;bounds&quot;: [192, 475, 24, 24]&#10;        }&#10;      ],&#10;      &quot;edges&quot;: [&#10;        {&quot;id&quot;: 191, &quot;element&quot;: 93, &quot;source&quot;: 189, &quot;target&quot;: 190},&#10;        {&quot;id&quot;: 193, &quot;element&quot;: 94, &quot;source&quot;: 190, &quot;target&quot;: 192},&#10;        {&#10;          &quot;id&quot;: 195,&#10;          &quot;element&quot;: 95,&#10;          &quot;source&quot;: 190,&#10;          &quot;target&quot;: 194,&#10;          &quot;bends&quot;: [&#10;            [204, 249],&#10;            [336, 249]&#10;          ]&#10;        },&#10;        {&quot;id&quot;: 197, &quot;element&quot;: 96, &quot;source&quot;: 192, &quot;target&quot;: 196},&#10;        {&#10;          &quot;id&quot;: 198,&#10;          &quot;element&quot;: 97,&#10;          &quot;source&quot;: 194,&#10;          &quot;target&quot;: 196,&#10;          &quot;bends&quot;: [&#10;            [336, 355],&#10;            [204, 355]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 200,&#10;          &quot;element&quot;: 99,&#10;          &quot;source&quot;: 188,&#10;          &quot;target&quot;: 199,&#10;          &quot;bends&quot;: [&#10;            [102, 153]&#10;          ]&#10;        },&#10;        {&quot;id&quot;: 202, &quot;element&quot;: 98, &quot;source&quot;: 196, &quot;target&quot;: 201}&#10;      ]&#10;    },&#10;    {&#10;      &quot;id&quot;: 203,&#10;      &quot;kind&quot;: &quot;sequence&quot;,&#10;      &quot;name&quot;: &quot;Add item&quot;,&#10;      &quot;context&quot;: 109,&#10;      &quot;nodes&quot;: [&#10;        {&#10;          &quot;id&quot;: 205,&#10;          &quot;element&quot;: 112,&#10;          &quot;bounds&quot;: [40, 40, 106, 410]&#10;        },&#10;        {&#10;          &quot;id&quot;: 206,&#10;          &quot;element&quot;: 113,&#10;          &quot;bounds&quot;: [300, 40, 100, 410]&#10;        },&#10;        {&#10;          &quot;id&quot;: 207,&#10;          &quot;element&quot;: 116,&#10;          &quot;parent&quot;: 206,&#10;          &quot;bounds&quot;: [345, 110, 10, 30],&#10;          &quot;autoSize&quot;: false&#10;        },&#10;        {&#10;          &quot;id&quot;: 212,&#10;          &quot;element&quot;: 119,&#10;          &quot;bounds&quot;: [20, 170, 400, 220],&#10;          &quot;autoSize&quot;: false&#10;        },&#10;        {&#10;          &quot;id&quot;: 213,&#10;          &quot;element&quot;: 120,&#10;          &quot;parent&quot;: 212,&#10;          &quot;bounds&quot;: [20, 200, 400, 120]&#10;        },&#10;        {&#10;          &quot;id&quot;: 214,&#10;          &quot;element&quot;: 125,&#10;          &quot;parent&quot;: 212,&#10;          &quot;bounds&quot;: [20, 320, 400, 70]&#10;        }&#10;      ],&#10;      &quot;edges&quot;: [&#10;        {&#10;          &quot;id&quot;: 204,&#10;          &quot;bends&quot;: [&#10;            [205, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [40, 40],&#10;            [106, 410],&#10;            [-1, -1],&#10;            [206, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [300, 40],&#10;            [100, 410],&#10;            [-1, -1],&#10;            [207, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [345, 110],&#10;            [10, 30],&#10;            [-1, -1],&#10;            [208, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [93, 110],&#10;            [93, 0],&#10;            [38, -1],&#10;            [209, 0],&#10;            [0, 0],&#10;            [208, 0],&#10;            [350, 140],&#10;            [350, 0],&#10;            [30, -1],&#10;            [210, 0],&#10;            [213, 0],&#10;            [213, 0],&#10;            [93, 250],&#10;            [93, 0],&#10;            [50, -1],&#10;            [211, 0],&#10;            [213, 0],&#10;            [210, 0],&#10;            [350, 280],&#10;            [350, 0],&#10;            [30, -1],&#10;            [212, 0],&#10;            [0, 0],&#10;            [209, 0],&#10;            [20, 170],&#10;            [400, 220],&#10;            [30, -1],&#10;            [213, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [20, 200],&#10;            [400, 120],&#10;            [-1, -1],&#10;            [214, 0],&#10;            [0, 0],&#10;            [0, 0],&#10;            [20, 320],&#10;            [400, 70],&#10;            [-1, -1]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 208,&#10;          &quot;element&quot;: 126,&#10;          &quot;source&quot;: 205,&#10;          &quot;target&quot;: 206,&#10;          &quot;bends&quot;: [&#10;            [93, 110]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 209,&#10;          &quot;element&quot;: 127,&#10;          &quot;source&quot;: 206,&#10;          &quot;target&quot;: 205,&#10;          &quot;bends&quot;: [&#10;            [350, 140]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 210,&#10;          &quot;element&quot;: 128,&#10;          &quot;source&quot;: 205,&#10;          &quot;target&quot;: 206,&#10;          &quot;bends&quot;: [&#10;            [93, 250]&#10;          ]&#10;        },&#10;        {&#10;          &quot;id&quot;: 211,&#10;          &quot;element&quot;: 129,&#10;          &quot;source&quot;: 206,&#10;          &quot;target&quot;: 205,&#10;          &quot;bends&quot;: [&#10;            [350, 280]&#10;          ]&#10;        }&#10;      ]&#10;    }&#10;  ]&#10;}&#10;" />
+  </eAnnotations>
+  <packagedElement xmi:type="uml:Package" xmi:id="k_m_shop" name="Classes">
+    <ownedComment xmi:type="uml:Comment" xmi:id="k_c_note" annotatedElement="k_cl_order k_cl_customer">
+      <body>Orders are never deleted; they are only closed.</body>
+    </ownedComment>
+    <packagedElement xmi:type="uml:Package" xmi:id="k_p_types" name="types">
+      <packagedElement xmi:type="uml:DataType" xmi:id="k_dt_money" name="Money">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_amount" name="amount">
+          <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Real" />
+        </ownedAttribute>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_currency" name="currency" isReadOnly="true">
+          <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String" />
+          <defaultValue xmi:type="uml:LiteralString" xmi:id="k_at_currency_defaultValue" value="HUF" />
+        </ownedAttribute>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="k_en_status" name="OrderStatus">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="k_li_open" name="Open" />
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="k_li_paid" name="Paid" />
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="k_li_closed" name="Closed" />
+      </packagedElement>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="k_pt_date" name="Date" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Interface" xmi:id="k_if_payable" name="Payable">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="k_op_payable_pay" name="pay" isAbstract="true" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Signal" xmi:id="k_si_paid" name="PaymentReceived">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_paid_amount" name="amount" type="k_dt_money" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="k_cl_order" name="Order">
+      <eAnnotations xmi:id="k_cl_order_kuml" source="KUmlDesigner">
+        <details xmi:id="k_cl_order_kuml_stereotype" key="stereotype" value="entity" />
+      </eAnnotations>
+      <generalization xmi:type="uml:Generalization" xmi:id="k_ge_order" general="k_cl_document" />
+      <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="k_ir_order" client="k_cl_order" supplier="k_if_payable" contract="k_if_payable" />
+      <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_status" name="status" visibility="private" type="k_en_status">
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="k_at_status_defaultValue" value="Open" />
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_tags" name="tags" visibility="protected" isOrdered="true" isUnique="false">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String" />
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="k_at_tags_lowerValue" value="0" />
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="k_at_tags_upperValue" value="*" />
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_count" name="count" visibility="package" isStatic="true" isDerived="true">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Integer" />
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="k_en_items" name="items" aggregation="composite" type="k_cl_item" association="k_as_items">
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="k_en_items_lowerValue" value="1" />
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="k_en_items_upperValue" value="*" />
+      </ownedAttribute>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="k_op_add" name="addItem">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="k_pa_name" name="name">
+          <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String" />
+        </ownedParameter>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="k_pa_quantity" name="quantity" direction="inout">
+          <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Integer" />
+          <defaultValue xmi:type="uml:LiteralString" xmi:id="k_pa_quantity_defaultValue" value="1" />
+        </ownedParameter>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="k_pa_result" direction="return">
+          <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean" />
+        </ownedParameter>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="k_op_total" name="total" visibility="private" isQuery="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="k_pa_total" direction="return" type="k_dt_money" />
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="k_op_pay" name="pay" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="k_cl_document" name="Document" isAbstract="true">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="k_at_created" name="created" type="k_pt_date" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="k_cl_item" name="Item" isLeaf="true" />
+    <packagedElement xmi:type="uml:Class" xmi:id="k_cl_customer" name="Customer" />
+    <packagedElement xmi:type="uml:Association" xmi:id="k_as_items" name="contains" memberEnd="k_en_items k_en_order">
+      <ownedEnd xmi:type="uml:Property" xmi:id="k_en_order" name="order" type="k_cl_order" association="k_as_items" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="k_as_places" name="places" memberEnd="k_en_customer k_en_orders" navigableOwnedEnd="k_en_orders">
+      <ownedEnd xmi:type="uml:Property" xmi:id="k_en_customer" name="customer" type="k_cl_customer" association="k_as_places" />
+      <ownedEnd xmi:type="uml:Property" xmi:id="k_en_orders" name="orders" type="k_cl_order" association="k_as_places">
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="k_en_orders_lowerValue" value="0" />
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="k_en_orders_upperValue" value="*" />
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Dependency" xmi:id="k_de_customer" name="notifies" client="k_cl_customer" supplier="k_si_paid" />
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="u_m_uc" name="UseCases">
+    <packagedElement xmi:type="uml:Class" xmi:id="u_cl_shop" name="Shop" />
+    <packagedElement xmi:type="uml:Actor" xmi:id="u_ac_shopper" name="Shopper" />
+    <packagedElement xmi:type="uml:Actor" xmi:id="u_ac_member" name="Member">
+      <generalization xmi:type="uml:Generalization" xmi:id="u_ge_member" general="u_ac_shopper" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="u_uc_order" name="Place order" subject="u_cl_shop">
+      <include xmi:type="uml:Include" xmi:id="u_in_pay" addition="u_uc_pay" />
+      <extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="u_ep_discount" name="discount" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="u_uc_pay" name="Pay" subject="u_cl_shop" />
+    <packagedElement xmi:type="uml:UseCase" xmi:id="u_uc_coupon" name="Use coupon" subject="u_cl_shop">
+      <extend xmi:type="uml:Extend" xmi:id="u_ex_coupon" extendedCase="u_uc_order" extensionLocation="u_ep_discount">
+        <condition xmi:type="uml:Constraint" xmi:id="u_ex_coupon_condition">
+          <specification xmi:type="uml:LiteralString" xmi:id="u_ex_coupon_specification" value="has a coupon" />
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="u_as_shopper" memberEnd="u_en_uc u_en_ac">
+      <ownedEnd xmi:type="uml:Property" xmi:id="u_en_uc" type="u_uc_order" association="u_as_shopper" />
+      <ownedEnd xmi:type="uml:Property" xmi:id="u_en_ac" type="u_ac_shopper" association="u_as_shopper" />
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="s_m_sm" name="States">
+    <packagedElement xmi:type="uml:Class" xmi:id="s_cl_order" name="Order">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="s_op_pay" name="pay" />
+      <ownedBehavior xmi:type="uml:StateMachine" xmi:id="s_sm_order" name="Order lifecycle">
+        <region xmi:type="uml:Region" xmi:id="s_re_top" name="main">
+          <subvertex xmi:type="uml:Pseudostate" xmi:id="s_ps_start" />
+          <subvertex xmi:type="uml:State" xmi:id="s_s_open" name="Open">
+            <entry xmi:type="uml:OpaqueBehavior" xmi:id="s_s_open_entry">
+              <body>reserveItems()</body>
+            </entry>
+          </subvertex>
+          <subvertex xmi:type="uml:Pseudostate" xmi:id="s_ps_choice" kind="choice" />
+          <subvertex xmi:type="uml:State" xmi:id="s_s_delivery" name="Delivery">
+            <region xmi:type="uml:Region" xmi:id="s_re_delivery" name="delivery">
+              <subvertex xmi:type="uml:State" xmi:id="s_s_packed" name="Packed" />
+              <subvertex xmi:type="uml:State" xmi:id="s_s_sent" name="Sent" />
+              <transition xmi:type="uml:Transition" xmi:id="s_t_send" source="s_s_packed" target="s_s_sent">
+                <trigger xmi:type="uml:Trigger" xmi:id="s_t_send_trigger" event="s_t_send_event" />
+              </transition>
+            </region>
+          </subvertex>
+          <subvertex xmi:type="uml:FinalState" xmi:id="s_s_end" name="Closed" />
+          <transition xmi:type="uml:Transition" xmi:id="s_t_start" source="s_ps_start" target="s_s_open" />
+          <transition xmi:type="uml:Transition" xmi:id="s_t_pay" source="s_s_open" target="s_ps_choice">
+            <trigger xmi:type="uml:Trigger" xmi:id="s_t_pay_trigger" event="s_t_pay_event" />
+            <effect xmi:type="uml:OpaqueBehavior" xmi:id="s_t_pay_effect">
+              <body>printInvoice()</body>
+            </effect>
+          </transition>
+          <transition xmi:type="uml:Transition" xmi:id="s_t_ok" source="s_ps_choice" target="s_s_delivery" guard="s_t_ok_ownedRule">
+            <ownedRule xmi:type="uml:Constraint" xmi:id="s_t_ok_ownedRule">
+              <specification xmi:type="uml:LiteralString" xmi:id="s_t_ok_specification" value="total > 0" />
+            </ownedRule>
+          </transition>
+          <transition xmi:type="uml:Transition" xmi:id="s_t_empty" source="s_ps_choice" target="s_s_end" guard="s_t_empty_ownedRule">
+            <ownedRule xmi:type="uml:Constraint" xmi:id="s_t_empty_ownedRule">
+              <specification xmi:type="uml:LiteralString" xmi:id="s_t_empty_specification" value="else" />
+            </ownedRule>
+          </transition>
+          <transition xmi:type="uml:Transition" xmi:id="s_t_done" source="s_s_delivery" target="s_s_end" />
+        </region>
+      </ownedBehavior>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="a_m_ac" name="Activities">
+    <packagedElement xmi:type="uml:Class" xmi:id="a_cl_order" name="Order">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="a_op_pay" name="pay" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="a_ac_clerk" name="Clerk" />
+    <packagedElement xmi:type="uml:Activity" xmi:id="a_ac_checkout" name="Checkout" partition="a_pt_shop a_pt_clerk">
+      <ownedParameter xmi:type="uml:Parameter" xmi:id="a_pa_order" name="order" type="a_cl_order" />
+      <node xmi:type="uml:ActivityParameterNode" xmi:id="a_n_order" name="order" inPartition="a_pt_shop" type="a_cl_order" parameter="a_pa_order" />
+      <node xmi:type="uml:InitialNode" xmi:id="a_n_start" inPartition="a_pt_shop" />
+      <node xmi:type="uml:DecisionNode" xmi:id="a_n_decide" inPartition="a_pt_shop" />
+      <node xmi:type="uml:CallOperationAction" xmi:id="a_n_pay" name="pay" inPartition="a_pt_shop" operation="a_op_pay" />
+      <node xmi:type="uml:OpaqueAction" xmi:id="a_n_call" name="Call customer" inPartition="a_pt_clerk">
+        <body>phone the customer</body>
+      </node>
+      <node xmi:type="uml:MergeNode" xmi:id="a_n_merge" inPartition="a_pt_shop" />
+      <node xmi:type="uml:CentralBufferNode" xmi:id="a_n_invoice" name="invoice" inPartition="a_pt_shop" type="a_cl_order" />
+      <node xmi:type="uml:ActivityFinalNode" xmi:id="a_n_end" inPartition="a_pt_shop" />
+      <edge xmi:type="uml:ControlFlow" xmi:id="a_e_1" source="a_n_start" target="a_n_decide" />
+      <edge xmi:type="uml:ControlFlow" xmi:id="a_e_2" source="a_n_decide" target="a_n_pay">
+        <guard xmi:type="uml:LiteralString" xmi:id="a_e_2_guard" value="in stock" />
+      </edge>
+      <edge xmi:type="uml:ControlFlow" xmi:id="a_e_3" source="a_n_decide" target="a_n_call">
+        <guard xmi:type="uml:LiteralString" xmi:id="a_e_3_guard" value="else" />
+      </edge>
+      <edge xmi:type="uml:ControlFlow" xmi:id="a_e_4" source="a_n_pay" target="a_n_merge" />
+      <edge xmi:type="uml:ControlFlow" xmi:id="a_e_5" source="a_n_call" target="a_n_merge" />
+      <edge xmi:type="uml:ControlFlow" xmi:id="a_e_6" source="a_n_merge" target="a_n_end" />
+      <edge xmi:type="uml:ObjectFlow" xmi:id="a_e_7" source="a_n_order" target="a_n_invoice">
+        <weight xmi:type="uml:LiteralString" xmi:id="a_e_7_weight" value="1" />
+      </edge>
+      <group xmi:type="uml:ActivityPartition" xmi:id="a_pt_shop" name="Shop" node="a_n_order a_n_start a_n_decide a_n_pay a_n_merge a_n_invoice a_n_end" />
+      <group xmi:type="uml:ActivityPartition" xmi:id="a_pt_clerk" name="Clerk" represents="a_ac_clerk" node="a_n_call" />
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="q_m_sq" name="Interactions">
+    <packagedElement xmi:type="uml:Class" xmi:id="q_cl_customer" name="Customer" />
+    <packagedElement xmi:type="uml:Class" xmi:id="q_cl_order" name="Order">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="q_op_add" name="addItem">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="q_pa_quantity" name="quantity">
+          <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Integer" />
+        </ownedParameter>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="q_op_pay" name="pay" />
+    </packagedElement>
+    <packagedElement xmi:type="uml:Signal" xmi:id="q_si_paid" name="Paid" />
+    <packagedElement xmi:type="uml:Interaction" xmi:id="q_ia_add" name="Add item">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="q_pr_buyer" name="buyer" type="q_cl_customer" />
+      <ownedAttribute xmi:type="uml:Property" xmi:id="q_pr_cart" name="cart" type="q_cl_order" />
+      <lifeline xmi:type="uml:Lifeline" xmi:id="q_ll_buyer" name="buyer" represents="q_pr_buyer" />
+      <lifeline xmi:type="uml:Lifeline" xmi:id="q_ll_cart" name="cart" represents="q_pr_cart" />
+      <message xmi:type="uml:Message" xmi:id="q_me_add" name="addItem" sendEvent="q_o_1s" receiveEvent="q_o_1r2" signature="q_op_add">
+        <argument xmi:type="uml:LiteralString" xmi:id="q_me_add_argument" value="1" />
+      </message>
+      <message xmi:type="uml:Message" xmi:id="q_me_reply" name="addItem" messageSort="reply" sendEvent="q_o_1x" receiveEvent="q_o_1r" signature="q_op_add" />
+      <message xmi:type="uml:Message" xmi:id="q_me_pay" name="pay" messageSort="asynchCall" sendEvent="q_o_2s" receiveEvent="q_o_2r" signature="q_op_pay" />
+      <message xmi:type="uml:Message" xmi:id="q_me_paid" name="Paid" messageSort="asynchSignal" sendEvent="q_o_3s" receiveEvent="q_o_3r" signature="q_si_paid" />
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_1s" covered="q_ll_buyer" message="q_me_add" />
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_1r2" covered="q_ll_cart" message="q_me_add" />
+      <fragment xmi:type="uml:BehaviorExecutionSpecification" xmi:id="q_ex_1" covered="q_ll_cart" start="q_o_1r2" finish="q_o_1x" />
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_1x" covered="q_ll_cart" message="q_me_reply" />
+      <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_1r" covered="q_ll_buyer" message="q_me_reply" />
+      <fragment xmi:type="uml:CombinedFragment" xmi:id="q_cf_1" interactionOperator="alt" covered="q_ll_buyer q_ll_cart">
+        <operand xmi:type="uml:InteractionOperand" xmi:id="q_od_1">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="q_od_1_guard">
+            <specification xmi:type="uml:LiteralString" xmi:id="q_od_1_specification" value="cart is not empty" />
+          </guard>
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_2s" covered="q_ll_buyer" message="q_me_pay" />
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_2r" covered="q_ll_cart" message="q_me_pay" />
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_3s" covered="q_ll_cart" message="q_me_paid" />
+          <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="q_o_3r" covered="q_ll_buyer" message="q_me_paid" />
+        </operand>
+        <operand xmi:type="uml:InteractionOperand" xmi:id="q_od_2">
+          <guard xmi:type="uml:InteractionConstraint" xmi:id="q_od_2_guard">
+            <specification xmi:type="uml:LiteralString" xmi:id="q_od_2_specification" value="else" />
+          </guard>
+        </operand>
+      </fragment>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:TimeEvent" xmi:id="s_t_send_event" isRelative="true">
+    <when xmi:type="uml:TimeExpression" xmi:id="s_t_send_when">
+      <expr xmi:type="uml:LiteralString" xmi:id="s_t_send_expr" value="1 day" />
+    </when>
+  </packagedElement>
+  <packagedElement xmi:type="uml:CallEvent" xmi:id="s_t_pay_event" operation="s_op_pay" />
+</uml:Model>
