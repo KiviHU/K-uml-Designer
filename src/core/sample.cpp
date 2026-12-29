@@ -79,7 +79,7 @@ Project makeSampleProject() {
     const ElementId buy = tx.create(K::UseCase, root, "Place order").id;
     tx.edit(buy).as<UseCaseData>().subjects = {order};
     const DiagramId useCases = tx.createDiagram(DiagramKind::UseCase, root, "Use cases").id;
-    tx.addNode(useCases, actor, {{60, 80}, {60, 100}});
+    tx.addNode(useCases, actor, {{60, 80}, {80, 100}});
     tx.addNode(useCases, buy, {{220, 90}, {180, 70}});
 
     // --- State machine of Order; the trigger is one of its operations ---

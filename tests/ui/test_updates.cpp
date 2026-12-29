@@ -105,7 +105,8 @@ TEST_CASE("a new name reaches the diagrams that show the element and no others")
             for (const auto& [view, node] : diagram.nodes)
                 for (const Element* e = before.find(node.element); e; e = before.find(e->owner))
                     related |= e->id == id;
-            if (!related && diagram.kind != DiagramKind::Sequence) // lifelines show the name of their class
+            // Lifelines and called operations show the name of their class.
+            if (!related && diagram.kind != DiagramKind::Sequence && diagram.kind != DiagramKind::Activity)
                 CHECK(f.context.project.get(diagramId) == diagram);
         }
         while (f.context.stack.canUndo())
