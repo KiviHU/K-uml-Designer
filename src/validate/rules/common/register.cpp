@@ -1,3 +1,4 @@
+#include "core/command/model_edits.h"
 #include "validate/rule.h"
 #include "validate/rules/common/references.h"
 
@@ -18,8 +19,23 @@ std::string label(const std::string& name, std::uint64_t id) {
 // at the project again and does nothing if the problem is gone.
 
 void clearReference(Transaction& tx, ElementId from, const std::string& field, ElementId missing) {
-    if (!tx.project().find(from) || tx.project().find(missing))
+    const Element* element = tx.project().find(from);
+    if (!element || tx.project().find(missing))
         return;
+    // A line that lost an end cannot stay: without it, it would only be a
+    // problem of another rule. It goes, as when the end itself is deleted.
+    ElementId line;
+    if (field == "source" || field == "target" || field == "memberEnd") {
+        line = from;
+    } else if (const auto* property = element->tryAs<PropertyData>(); property && field == "type" &&
+                                                                       property->type == missing &&
+                                                                       tx.project().find(property->association)) {
+        line = property->association;
+    }
+    if (line) {
+        eraseElements(tx, {line});
+        return;
+    }
     forEachReference(tx.edit(from).data, [&](const char* name, auto& reference) {
         if (field != name)
             return;

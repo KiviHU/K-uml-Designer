@@ -107,12 +107,23 @@ std::optional<XmiDialect::Substitute> XmiDialect::substitute(std::string_view um
         return Substitute{"Dependency", "abstraction"};
     if (umlType == "Realization")
         return Substitute{"Dependency", "realize"};
+    if (umlType == "ActionExecutionSpecification")
+        return Substitute{"BehaviorExecutionSpecification", ""};
+    if (umlType == "DataStoreNode")
+        return Substitute{"CentralBufferNode", "datastore"};
+    if (umlType == "ObjectNode")
+        return Substitute{"CentralBufferNode", ""};
     return std::nullopt;
 }
 
 bool XmiDialect::isRedundantAttribute(std::string_view name) {
     // Opposite ends of references that we read from the other side.
-    return name == "clientDependency" || name == "supplierDependency";
+    static constexpr std::string_view kNames[] = {
+        "clientDependency", "supplierDependency", "incoming",  "outgoing",           "useCase",
+        "includingCase",    "extension",          "container", "activity",           "interaction",
+        "partition",        "stateMachine",       "state",     "enclosingOperand",   "enclosingInteraction",
+    };
+    return std::ranges::find(kNames, name) != std::end(kNames);
 }
 
 bool XmiDialect::isAnnotation(pugi::xml_node node) { return std::string_view(node.name()) == kAnnotationNode; }

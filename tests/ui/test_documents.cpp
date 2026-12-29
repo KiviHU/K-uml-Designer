@@ -4,6 +4,7 @@
 #include "canvas/canvas_fonts.h"
 #include "canvas/node_bounds.h"
 #include "core/sample.h"
+#include "diagrams/common/registry.h"
 #include "ui/document.h"
 #include "ui/panels/edit_actions.h"
 #include "ui/panels/panel.h"
@@ -16,6 +17,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <set>
 
 using namespace kuml;
 
@@ -74,6 +76,7 @@ TEST_CASE("a saved project opens again") {
     const TemporaryFolder folder;
     selectElement(f.context, f.named("Customer"));
     f.run(Command::Delete);
+    f.ui.frame([&] { answerDeletion(f.context, true); });
     CHECK(f.context.stack.isModified());
     const auto file = folder.path / withKumlExtension(u8"árvíz.v2");
     CHECK(file.filename() == std::filesystem::path(u8"árvíz.v2.kuml"));
@@ -115,14 +118,11 @@ TEST_CASE("an exported model can be imported, and what is missing is reported") 
     CHECK(withXmiExtension("a.uml") == std::filesystem::path("a.uml"));
     REQUIRE(exportDocument(f.context, file));
     CHECK(f.context.projectFile.empty()); // not the file of the project
-    CHECK_FALSE(f.context.report.summary.empty()); // diagrams and behaviors are left out
-    CHECK_FALSE(f.context.report.lines.empty());
-    for (const std::string& line : f.context.report.lines)
-        CHECK(line.find("xmi.") != 0); // translated
+    CHECK(f.context.report.lines.empty());
 
+    const Project exported = f.context.project;
     REQUIRE(importDocument(f.context, file));
-    CHECK(f.context.project.find(f.named("Customer")));
-    CHECK(f.context.project.diagrams().empty());
+    CHECK(f.context.project == exported); // our own file brings its diagrams
     CHECK(f.context.projectFile.empty());
     CHECK(f.context.stack.isModified()); // closing must ask
     REQUIRE(saveDocument(f.context, folder.path / "imported.kuml"));
@@ -149,6 +149,7 @@ TEST_CASE("deleting removes from the model, removing only from the diagram") {
     }
     SUBCASE("delete") {
         f.run(Command::Delete);
+        f.ui.frame([&] { answerDeletion(f.context, true); });
         CHECK_FALSE(f.context.project.find(customer));
     }
     CHECK(f.context.selection.views.empty());
@@ -282,4 +283,43 @@ TEST_CASE("a click on the minimap moves the canvas") {
     const auto minimap = createMinimapPanel();
     f.ui.click({30, 30}, [&] { minimap->draw(f.context); });
     CHECK_FALSE(f.context.canvases.at(f.classes).viewport().scroll == before);
+}
+
+TEST_CASE("a file without our layout gets fitting diagrams, and what is missing is reported") {
+    AppContext context;
+    context.diagramTypes = createDiagramTypes();
+    test::Headless ui;
+    for (const char* name : {"class", "usecase", "state", "activity", "sequence"}) {
+        CAPTURE(name);
+        ui.frame([&] {
+            CHECK(importDocument(context, std::string(KUML_FIXTURES_DIR) + "/xmi/" + name + ".xmi"));
+        });
+        CHECK(context.stack.isModified());
+        CHECK_FALSE(context.stack.canUndo());
+        CHECK(context.project.find(context.selection.diagram));
+        for (const std::string& line : context.report.lines)
+            CHECK(line.find("xmi.") != 0); // translated
+
+        // Every element that can be a node or a line is on some diagram.
+        std::set<ElementId> shown;
+        for (const auto& [id, diagram] : context.project.diagrams()) {
+            for (const auto& [view, node] : diagram.nodes)
+                shown.insert(node.element);
+            for (const auto& [view, edge] : diagram.edges)
+                shown.insert(edge.element);
+        }
+        using K = ElementKind;
+        constexpr K kShown[] = {K::Class,      K::Interface,   K::UseCase,  K::State,   K::Transition,
+                                K::Action,     K::ControlFlow, K::ObjectFlow, K::ActivityPartition,
+                                K::Lifeline,   K::Message,     K::CombinedFragment, K::Include, K::Extend};
+        for (const auto& [id, element] : context.project.elements())
+        {
+            const bool visible = std::ranges::find(kShown, element.kind) != std::end(kShown);
+            if (visible) {
+                CAPTURE(kindName(element.kind));
+                CAPTURE(element.name);
+                CHECK(shown.contains(id));
+            }
+            }
+    }
 }

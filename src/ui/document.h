@@ -17,8 +17,8 @@ bool openDocument(AppContext& context, const std::filesystem::path& file);
 bool saveDocument(AppContext& context, const std::filesystem::path& file);
 
 // XMI, for other tools. They also set context.report if something was left
-// out. An imported model is a new, unsaved project without diagrams; exporting
-// does not count as saving.
+// out. An imported model is a new, unsaved project; a file without our layout
+// gets diagrams made and arranged for it. Exporting does not count as saving.
 bool importDocument(AppContext& context, const std::filesystem::path& file);
 bool exportDocument(AppContext& context, const std::filesystem::path& file);
 

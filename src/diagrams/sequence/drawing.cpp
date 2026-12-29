@@ -230,8 +230,10 @@ EdgeAppearance SequenceDiagramType::edgeAppearance(const Project& project, const
     }
     if (!occurrence(project, data->sendEvent))
         look.source = EdgeEnd::Circle;
-    if (!occurrence(project, data->receiveEvent))
+    if (!occurrence(project, data->receiveEvent)) { // lost: the head touches the dot
+        look.targetExtra = look.target;
         look.target = EdgeEnd::Circle;
+    }
     return look;
 }
 

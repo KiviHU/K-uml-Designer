@@ -86,16 +86,9 @@ void describeBox(const Project& project, const Element& element, NodeContent& co
         content.compartments.push_back(std::move(literals));
 }
 
-// The end of the line at member end `index`; 11.5.4.
-EdgeEnd associationEnd(const Project& project, const AssociationData& association, std::size_t index) {
+// Whether the end at member end `index` is navigable; 11.5.4.
+EdgeEnd navigabilityMark(const Project& project, const AssociationData& association, std::size_t index) {
     const Element* end = project.find(association.memberEnds[index]);
-    const Element* opposite = project.find(association.memberEnds[1 - index]);
-    if (const auto* other = opposite ? opposite->tryAs<PropertyData>() : nullptr) {
-        if (other->aggregation == Aggregation::Shared)
-            return EdgeEnd::HollowDiamond;
-        if (other->aggregation == Aggregation::Composite)
-            return EdgeEnd::FilledDiamond;
-    }
     const auto* property = end ? end->tryAs<PropertyData>() : nullptr;
     if (!property)
         return EdgeEnd::None;
@@ -104,6 +97,21 @@ EdgeEnd associationEnd(const Project& project, const AssociationData& associatio
     if (property->navigability == Navigability::Navigable || (owner && owner->kind != ElementKind::Association))
         return EdgeEnd::OpenArrow;
     return property->navigability == Navigability::NotNavigable ? EdgeEnd::Cross : EdgeEnd::None;
+}
+
+// The marks of the line at member end `index`: the one at the tip and the one
+// behind it. A diamond goes first and keeps the navigability.
+std::pair<EdgeEnd, EdgeEnd> associationEnd(const Project& project, const AssociationData& association,
+                                           std::size_t index) {
+    const EdgeEnd navigability = navigabilityMark(project, association, index);
+    const Element* opposite = project.find(association.memberEnds[1 - index]);
+    if (const auto* other = opposite ? opposite->tryAs<PropertyData>() : nullptr) {
+        if (other->aggregation == Aggregation::Shared)
+            return {EdgeEnd::HollowDiamond, navigability};
+        if (other->aggregation == Aggregation::Composite)
+            return {EdgeEnd::FilledDiamond, navigability};
+    }
+    return {navigability, EdgeEnd::None};
 }
 
 // "+ /orders {ordered}": a Property (9.5.4) without what has a label of its own.
@@ -178,7 +186,9 @@ EdgeAppearance ClassDiagramType::edgeAppearance(const Project& project, const Ed
     case ElementKind::Dependency: return {true, EdgeEnd::None, EdgeEnd::OpenArrow};
     case ElementKind::Association: {
         const auto& association = element->as<AssociationData>();
-        return {false, associationEnd(project, association, 0), associationEnd(project, association, 1)};
+        const auto [source, sourceExtra] = associationEnd(project, association, 0);
+        const auto [target, targetExtra] = associationEnd(project, association, 1);
+        return {false, source, target, sourceExtra, targetExtra};
     }
     default: return {};
     }

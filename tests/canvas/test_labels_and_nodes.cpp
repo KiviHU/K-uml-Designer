@@ -90,6 +90,23 @@ TEST_CASE("every line end points forward and stays behind the tip") {
     CHECK(endShape(EdgeEnd::FilledDiamond, {}, {1, 0}).fill == EndFill::Line);
 }
 
+TEST_CASE("the second mark of a line end stands behind the first") {
+    for (const EdgeEnd first : {EdgeEnd::HollowDiamond, EdgeEnd::FilledDiamond, EdgeEnd::Circle}) {
+        const float length = first == EdgeEnd::Circle ? 10.0f : 18.0f;
+        for (const EdgeEnd second : {EdgeEnd::OpenArrow, EdgeEnd::FilledArrow, EdgeEnd::Cross}) {
+            const EndMarks marks = endMarks(first, second, {100, 0}, {1, 0});
+            std::vector<Vec2> points = marks.shapes[1].outline;
+            for (const Points& stroke : marks.shapes[1].strokes)
+                points.insert(points.end(), stroke.begin(), stroke.end());
+            REQUIRE_FALSE(points.empty());
+            for (const Vec2 p : points)
+                CHECK(p.x <= 100 - length);
+            CHECK(marks.inset >= marks.shapes[0].inset);
+        }
+    }
+    CHECK(endMarks(EdgeEnd::OpenArrow, EdgeEnd::None, {}, {1, 0}).inset == 0.0f);
+}
+
 TEST_CASE("trimming and dashes") {
     CHECK(trimmed({{0, 0}, {100, 0}, {100, 100}}, 10, 20) == Points{{10, 0}, {100, 0}, {100, 80}});
     CHECK(trimmed({{0, 0}, {10, 0}}, 50, 50).size() == 2);

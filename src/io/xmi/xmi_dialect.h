@@ -30,7 +30,17 @@ inline constexpr const char* owner = "owner"; // xmi:id, if the model owner is n
 inline constexpr const char* index = "index"; // position below that owner
 inline constexpr const char* role = "role";   // "documentation" on a comment
 inline constexpr const char* primitives = "primitives"; // on the model: which predefined types exist
-inline constexpr const char* layout = "layout";         // on the model: reserved for task O
+inline constexpr const char* layout = "layout";         // on the model: the diagrams
+inline constexpr const char* ids = "ids";               // on the model: our element ids
+inline constexpr const char* order = "order";           // on the model: the order below the root
+inline constexpr const char* context = "context";       // of a behavior, if not its owner
+inline constexpr const char* specifies = "specifies";   // a use case elaborated by a behavior
+inline constexpr const char* operation = "operation";   // of an opaque action
+inline constexpr const char* body = "body";             // of a call operation action
+inline constexpr const char* parameter = "parameter";   // of an object node
+inline constexpr const char* replyTo = "replyTo";       // of a message
+inline constexpr const char* event = "event";           // on a trigger
+inline constexpr const char* expression = "expression"; // on a trigger
 } // namespace key
 
 class XmiDialect {

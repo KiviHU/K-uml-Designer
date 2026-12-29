@@ -87,13 +87,14 @@ ElementId existingLink(const Project& project, K kind, ElementId source, Element
     return {};
 }
 
-bool canGeneralize(const Project& project, const Element& specific, const Element& general) {
+bool canGeneralize(const Project& project, const Element& specific, const Element& general, bool severalSuperclasses) {
     const auto* parent = general.tryAs<ClassifierData>();
     if (specific.id == general.id || !maySpecialize(specific.kind, general.kind) || !parent || parent->isLeaf)
         return false;
     const Hierarchy hierarchy(project);
     const auto isClass = [&](ElementId id) { return project.get(id).kind == K::Class; };
-    if (specific.kind == K::Class && std::ranges::any_of(hierarchy.directGenerals(specific.id), isClass))
+    if (!severalSuperclasses && specific.kind == K::Class &&
+        std::ranges::any_of(hierarchy.directGenerals(specific.id), isClass))
         return false; // CLS-01
     return !contains(hierarchy.allGenerals(general.id), specific.id);
 }
@@ -240,7 +241,7 @@ bool ClassDiagramType::canConnect(const Project& project, const Diagram& diagram
         // Drawing a line that exists, but is not shown here, only shows it.
         if (const ElementId existing = existingLink(project, tool->kind, source->id, target->id))
             return !isShown(diagram, existing);
-        return tool->kind == K::Generalization ? canGeneralize(project, *source, *target)
+        return tool->kind == K::Generalization ? canGeneralize(project, *source, *target, severalSuperclasses_)
                                                : source->kind == K::Class && target->kind == K::Interface;
     case K::Dependency:
         return source->id != target->id && source->kind != K::Comment && target->kind != K::Comment;

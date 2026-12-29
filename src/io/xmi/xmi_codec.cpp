@@ -6,8 +6,8 @@ namespace kuml::xmi {
 
 namespace {
 
-// Every group of codecs. Task O adds the behaviour elements here.
-std::array<std::span<const Codec>, 1> allCodecs() { return {structureCodecs()}; }
+// Every group of codecs.
+std::array<std::span<const Codec>, 2> allCodecs() { return {structureCodecs(), behaviorCodecs()}; }
 
 } // namespace
 

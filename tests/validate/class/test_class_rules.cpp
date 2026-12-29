@@ -1,4 +1,5 @@
 #include "../../core/builder.h"
+#include "../fix_check.h"
 #include "core/command/model_edits.h"
 #include "core/sample.h"
 #include "validate/rule.h"
@@ -67,24 +68,8 @@ Diagnostic single(const Project& project, const std::string& rule) {
 
 // The fix solves the problem in one undoable step and is harmless afterwards.
 void applyFix(Builder& b, const Diagnostic& d) {
-    REQUIRE(d.fix);
-    const Project before = b.project;
-    {
-        Transaction tx(b.project);
-        d.fix(tx);
-        CHECK(tx.commit(b.stack, "test"));
-    }
+    test::checkFix(b, d);
     CHECK(check(b.project).empty());
-    {
-        Transaction tx(b.project);
-        d.fix(tx);
-        CHECK_FALSE(tx.commit(b.stack, "test"));
-    }
-    const Project after = b.project;
-    b.stack.undo(b.project);
-    CHECK(b.project == before);
-    b.stack.redo(b.project);
-    CHECK(b.project == after);
 }
 
 ElementId associate(Builder& b, ElementId first, ElementId second, std::string name = {}) {
@@ -481,4 +466,14 @@ TEST_CASE("the class rules handle a long chain and a large cycle") {
     CHECK(d.elements.size() == kClasses);
     CHECK(d.args[0].second.size() < 100); // not all names
     CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+}
+
+TEST_CASE("a rule that is turned off allows what it forbids") {
+    Builder b;
+    const ElementId car = b.cls("Car");
+    b.extend(car, b.cls("Vehicle"));
+    b.extend(car, b.cls("Asset"));
+    const RuleRegistry rules = RuleRegistry::createDefault();
+    CHECK(validate(b.project, rules, {}).size() == 1);
+    CHECK(validate(b.project, rules, {{"CLS-01", Severity::Off}}).empty());
 }

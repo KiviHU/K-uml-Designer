@@ -8,7 +8,6 @@
   "export.association_ends": "Association \"{name}\" does not have two ends",
   "export.id_changed": "\"{name}\" got a new xmi:id, because \"{id}\" is invalid or already in use",
   "export.text_repaired": "\"{name}\": characters that XML does not allow were replaced",
-  "export.layout_skipped": "The layout of {count} diagrams was not exported: not supported in XMI yet",
   "import.unsupported": "{kind} \"{name}\" and {count} nested elements were not imported: not supported",
   "import.wrong_owner": "{kind} \"{name}\" and {count} nested elements were not imported: not allowed at its place in the file",
   "import.too_deep": "{kind} \"{name}\" and {count} nested elements were not imported: nested too deeply",
@@ -27,5 +26,12 @@
   "import.duplicate_id": "The id \"{id}\" occurs more than once; references use the first element",
   "import.text_repaired": "\"{name}\": invalid characters were replaced",
   "import.doctype_ignored": "The document type definition of the file was ignored",
-  "import.unknown_version": "Unknown UML version, the import may be incomplete: {namespace}"
+  "import.unknown_version": "Unknown UML version, the import may be incomplete: {namespace}",
+  "export.modelio_regions": "State machine \"{name}\" has several regions; Modelio supports one",
+  "export.modelio_triggers": "Transition \"{name}\" has several triggers; Modelio imports the first one only",
+  "export.modelio_lost_message": "Message \"{name}\" has an open end; Modelio leaves lost and found messages out",
+  "export.modelio_operation": "Message \"{name}\": Modelio links operations to synchronous calls only",
+  "import.layout_invalid": "The diagram layout in the file is damaged and was ignored",
+  "import.layout_partial": "{count} diagrams or diagram parts were left out, because their elements are missing",
+  "import.diagrams_skipped": "{count} diagrams were not created automatically, because the model is too large"
 }

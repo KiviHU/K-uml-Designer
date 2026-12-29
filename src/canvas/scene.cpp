@@ -11,6 +11,32 @@ namespace {
 constexpr float kLineRadius = 5.0f; // pixels
 constexpr float kHandleRadius = 7.0f;
 constexpr float kMinHandleSegment = 24.0f;
+constexpr float kLaneGap = 14.0f; // between parallel lines
+
+// Sideways offsets for lines without bends that join the same two nodes.
+std::map<ViewId, float> lanes(const Diagram& diagram, const std::map<ViewId, NodeOutline>& outlines) {
+    std::map<std::pair<ViewId, ViewId>, std::vector<ViewId>> pairs;
+    for (const auto& [id, view] : diagram.edges)
+        if (view.bends.empty() && view.style == RouteStyle::Orthogonal && outlines.contains(view.source) &&
+            outlines.contains(view.target))
+            pairs[std::minmax(view.source, view.target)].push_back(id);
+    std::map<ViewId, float> result;
+    for (const auto& [ends, edges] : pairs) {
+        if (edges.size() < 2)
+            continue;
+        const bool loop = ends.first == ends.second;
+        const Vec2 a = outlines.at(ends.first).bounds.size;
+        const Vec2 b = outlines.at(ends.second).bounds.size;
+        const float side = std::min({a.x, a.y, b.x, b.y});
+        const float count = static_cast<float>(edges.size());
+        const float gap = loop ? kLaneGap : std::min(kLaneGap, side / count);
+        for (std::size_t i = 0; i < edges.size(); ++i) {
+            const float index = static_cast<float>(i);
+            result[edges[i]] = gap * (loop ? index : index - (count - 1.0f) * 0.5f);
+        }
+    }
+    return result;
+}
 
 } // namespace
 
@@ -38,7 +64,11 @@ std::optional<Rect> Scene::bounds() const {
 }
 
 Scene buildScene(const Project& project, const Diagram& diagram, const DiagramType& type,
-                 const ITextMeasurer& measurer) {
+                 const ITextMeasurer& measurer, RouteCache* cache) {
+    // Callers without their own cache, such as the overview, draw every frame
+    // too. Sharing one is safe: it checks all that a route depends on.
+    static thread_local RouteCache shared;
+    RouteCache& routes = cache ? *cache : shared;
     Scene scene;
     std::map<ViewId, NodeOutline> outlines;
     for (const ViewId id : drawingOrder(diagram)) {
@@ -48,6 +78,11 @@ Scene buildScene(const Project& project, const Diagram& diagram, const DiagramTy
         outlines.emplace(id, outline);
         scene.nodes.push_back({id, outline, content.minSize, content.isContainer});
     }
+    std::map<ViewId, Obstacle> obstacles;
+    for (const SceneNode& node : scene.nodes)
+        obstacles.emplace(node.id, Obstacle{node.outline.bounds, node.isContainer});
+    routes.update(std::move(obstacles));
+    const std::map<ViewId, float> offsets = lanes(diagram, outlines);
     for (const auto& [id, view] : diagram.edges) {
         SceneEdge edge;
         edge.id = id;
@@ -60,11 +95,15 @@ Scene buildScene(const Project& project, const Diagram& diagram, const DiagramTy
         edge.shape.selfLoop = view.source == view.target;
         edge.shape.style = view.style;
         edge.shape.bends = view.bends;
+        if (const auto lane = offsets.find(id); lane != offsets.end())
+            edge.shape.lane = lane->second;
         if (auto fixed = type.fixedRoute(project, diagram, view); fixed && fixed->size() >= 2) {
             edge.fixed = true;
             edge.route = std::move(*fixed);
         } else if (source != outlines.end() && target != outlines.end()) {
-            edge.route = computeRoute(edge.shape);
+            edge.route = view.bends.empty() && !edge.shape.selfLoop && view.style == RouteStyle::Orthogonal
+                             ? routes.route(id, edge.shape)
+                             : computeRoute(edge.shape);
         } else {
             continue;
         }
@@ -74,13 +113,32 @@ Scene buildScene(const Project& project, const Diagram& diagram, const DiagramTy
             const Vec2 size = measurer.measure(label.text, FontStyle::Regular);
             requests.push_back({label.role, std::move(label.text), size});
         }
-        edge.labels = placeLabels(edge.route, requests, view.labels);
+        // Labels stay off the end nodes, but not off one that encloses the other.
+        std::vector<Rect> avoid;
+        const Rect& s = edge.shape.source.bounds;
+        const Rect& t = edge.shape.target.bounds;
+        for (const auto& [end, other] : {std::pair{source, t}, std::pair{target, s}})
+            if (end != outlines.end()) {
+                const Rect& r = end->second.bounds;
+                if (r == other || !(r.contains(other.min()) && r.contains(other.max())))
+                    avoid.push_back(r);
+            }
+        edge.labels = placeLabels(edge.route, requests, view.labels, avoid);
         edge.bounds = {edge.route.front(), {}};
         for (const Vec2 p : edge.route)
             edge.bounds = unite(edge.bounds, {p, {}});
         scene.edges.push_back(std::move(edge));
     }
     return scene;
+}
+
+EdgeShape editShape(const SceneEdge& edge) {
+    EdgeShape shape = edge.shape;
+    if (!shape.bends.empty() || shape.selfLoop || shape.style != RouteStyle::Orthogonal || edge.route.size() < 3)
+        return shape;
+    if (computeRoute(shape) != edge.route)
+        shape.bends.assign(edge.route.begin() + 1, edge.route.end() - 1);
+    return shape;
 }
 
 std::vector<EdgeHandle> visibleHandles(const SceneEdge& edge, float pixel) {

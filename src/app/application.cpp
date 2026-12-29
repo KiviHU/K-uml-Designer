@@ -6,12 +6,14 @@
 #include "ui/dialogs/properties_dialog.h"
 #include "ui/document.h"
 #include "ui/panels/edit_actions.h"
+#include "ui/panels/navigation.h"
 #include "ui/settings/settings_window.h"
 #include "ui/theme/widgets.h"
 
 #include <imgui.h>
 #include <imgui_internal.h> // DockBuilder
 
+#include <set>
 #include <utility>
 
 namespace kuml {
@@ -138,6 +140,11 @@ void Application::applySettings() {
     if (applied_ == wanted)
         return;
     applyTheme(wanted);
+    std::set<std::string> relaxed;
+    for (const auto& [id, severity] : wanted.rules)
+        if (severity != Severity::Error)
+            relaxed.insert(id);
+    context_.diagramTypes.setRelaxedRules(relaxed);
     // A language that no longer exists counts as "follow the system".
     if (wanted.language.empty() || !translator().setLanguage(wanted.language))
         translator().setLanguage(context_.systemLanguage);
@@ -164,6 +171,7 @@ void Application::drawFrame() {
     drawError();
     drawReport();
     drawPropertiesDialog(context_);
+    drawDeletionDialog(context_); // also when every panel is hidden
 }
 
 void Application::drawPanels() {
@@ -234,9 +242,14 @@ void Application::drawMenu() {
         item(Command::FitToContent);
         item(Command::Arrange);
         item(Command::ZoomToFit);
+        ImGui::Separator();
+        item(Command::Validate);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("app.menu.view"))) {
+        item(Command::Back);
+        item(Command::Forward);
+        ImGui::Separator();
         for (auto& panel : panels_)
             ImGui::MenuItem(windowName(panel->id()).c_str(), nullptr, &panel->visible);
         ImGui::Separator();

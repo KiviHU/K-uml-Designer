@@ -1,0 +1,15 @@
+{
+  "back": "Vissza",
+  "forward": "Előre",
+  "key.alt": "Alt",
+  "go_to": "Ugrás a kapcsolt diagramra",
+  "usages": "Használatok megjelenítése",
+  "no_usages": "Sehol sincs használatban",
+  "new_diagram": "Új kapcsolt diagram",
+  "cancel": "Mégse",
+  "delete.title": "Törlöd mindazzal, ami vele jár?",
+  "delete.erased": "Vele együtt törlődik",
+  "delete.users": "Elveszítik a hivatkozásukat",
+  "delete.lost": "Törlődő diagramok",
+  "delete.changed": "Más diagramok, amelyek változnak"
+}

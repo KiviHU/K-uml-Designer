@@ -1,4 +1,5 @@
 #include "../../core/builder.h"
+#include "../fix_check.h"
 #include "core/sample.h"
 #include "validate/rule.h"
 
@@ -36,15 +37,7 @@ struct Model : test::Builder {
         std::erase_if(found, [&](const Diagnostic& d) { return d.ruleId != rule; });
         return found;
     }
-    // Applies the fix twice; the second time must not matter.
-    void fix(const Diagnostic& d) {
-        REQUIRE(d.fix);
-        change([&](Transaction& tx) {
-            d.fix(tx);
-            d.fix(tx);
-            return true;
-        });
-    }
+    void fix(const Diagnostic& d) { test::checkFix(*this, d); }
 };
 
 bool is(const Diagnostic& d, const char* key, std::vector<ElementId> elements) {

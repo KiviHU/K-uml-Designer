@@ -1,0 +1,15 @@
+{
+  "back": "Back",
+  "forward": "Forward",
+  "key.alt": "Alt",
+  "go_to": "Go to linked diagram",
+  "usages": "Show usages",
+  "no_usages": "Not used anywhere",
+  "new_diagram": "New linked diagram",
+  "cancel": "Cancel",
+  "delete.title": "Delete and everything that goes with it?",
+  "delete.erased": "Also deleted",
+  "delete.users": "Lose their reference",
+  "delete.lost": "Diagrams that are deleted",
+  "delete.changed": "Other diagrams that change"
+}

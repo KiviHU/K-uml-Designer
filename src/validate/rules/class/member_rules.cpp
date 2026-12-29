@@ -54,7 +54,7 @@ private:
     }
 };
 
-// What tells two members of a classifier apart (7.4.3). Attributes and literals
+// What tells two members of a classifier apart (7.8.10, members_distinguishable). Attributes and literals
 // differ by name, operations also by their parameters (9.9.2). The names of the
 // parameters and the result do not count, as in most programming languages.
 struct Signature {
@@ -85,7 +85,7 @@ std::optional<Signature> signatureOf(const Project& project, const Element& memb
 
 class DistinctMembers : public ClassRule {
 public:
-    DistinctMembers() : ClassRule("CLS-08", "7.4") {}
+    DistinctMembers() : ClassRule("CLS-08", "7.8.10, 9.9.2") {}
 
     void check(const Project& project, std::vector<Diagnostic>& out) const override {
         for (const auto& [id, element] : project.elements()) {

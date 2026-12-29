@@ -2,6 +2,7 @@
 
 #include "core/command/transaction.h"
 #include "core/sample.h"
+#include "io/kuml/kuml_file.h"
 
 #include <pugixml.hpp>
 
@@ -137,6 +138,258 @@ Project makeClassModel() {
     tx.create(K::Comment, package, "named comment");
 
     tx.commit(stack, "edit.create_sample");
+    return project;
+}
+
+// Export and import with the layout: not a single bit may differ.
+void checkIdentical(const Project& project) {
+    for (const XmiVariant variant : kVariants) {
+        CAPTURE(static_cast<int>(variant));
+        const XmiExportResult first = exportXmi(project, {variant});
+        CHECK_MESSAGE(withoutModelioLimits(first.warnings).empty(), describe(first.warnings));
+        const XmiImportResult back = importXmi(first.text);
+        CHECK_MESSAGE(back.warnings.empty(), describe(back.warnings));
+        CHECK(back.hasLayout);
+        const std::string expected = toKuml(project);
+        const std::string actual = toKuml(back.project);
+        if (expected != actual) { // show the first difference
+            const auto [a, b] = std::ranges::mismatch(expected, actual);
+            const auto at = static_cast<std::size_t>(a - expected.begin());
+            const std::size_t from = at < 300 ? 0 : at - 300;
+            INFO(expected.substr(from, 500));
+            INFO(actual.substr(from, 500));
+            FAIL_CHECK("the projects differ");
+        }
+        CHECK(back.project == project);
+        CHECK(exportXmi(back.project, {variant}).text == first.text);
+    }
+}
+
+// Every kind of element where UML allows it, with random field values, plus
+// diagrams with arbitrary views of them.
+Project makeRandomModel(std::mt19937& random) {
+    const auto below = [&](std::size_t n) { return static_cast<std::size_t>(random() % n); };
+    const std::string texts[] = {"", "a", "A b", "ű", "<&>\"'", "x\ny", "1", " ", "else", "日本", "  t\t\r\n "};
+    const auto text = [&] { return texts[below(std::size(texts))]; };
+
+    Project project = Project::create();
+    CommandStack stack;
+    Transaction tx(project);
+    const ElementId root = project.root();
+    std::map<K, std::vector<ElementId>> made;
+    made[K::Package].push_back(root);
+    for (const ElementId id : project.get(root).children)
+        made[K::PrimitiveType].push_back(id);
+
+    const auto any = [&](std::initializer_list<K> kinds) {
+        std::vector<ElementId> all;
+        for (const K kind : kinds)
+            all.insert(all.end(), made[kind].begin(), made[kind].end());
+        return all.empty() ? ElementId{} : all[below(all.size())];
+    };
+    const auto maybe = [&](std::initializer_list<K> kinds) { return below(4) ? any(kinds) : ElementId{}; };
+    const auto several = [&](std::initializer_list<K> kinds) {
+        std::vector<ElementId> result;
+        for (std::size_t n = below(3); n > 0; --n)
+            if (const ElementId id = any(kinds))
+                result.push_back(id);
+        return result;
+    };
+    const auto add = [&](K kind, ElementId owner) {
+        const ElementId id = tx.create(kind, owner, text()).id;
+        made[kind].push_back(id);
+        return id;
+    };
+    const auto vertices = {K::State, K::FinalState, K::Pseudostate};
+    const auto nodes = {K::Action,        K::CallOperationAction, K::ObjectNode, K::ActivityParameterNode,
+                        K::InitialNode,   K::ActivityFinalNode,   K::FlowFinalNode, K::DecisionNode,
+                        K::MergeNode,     K::ForkNode,            K::JoinNode};
+    const auto occurrences = {K::MessageOccurrence, K::DestructionOccurrence};
+
+    for (int i = 0; i < 3; ++i) {
+        add(K::Package, any({K::Package}));
+        const ElementId cls = add(K::Class, any({K::Package}));
+        add(K::Operation, cls);
+        add(K::Signal, any({K::Package}));
+        add(K::Actor, any({K::Package, K::Class}));
+        const ElementId useCase = add(K::UseCase, any({K::Package, K::Class}));
+        add(K::ExtensionPoint, useCase);
+    }
+    for (int i = 0; i < 8; ++i)
+        tx.edit(any({K::UseCase})).as<UseCaseData>().subjects = several({K::Class, K::Actor});
+    for (int i = 0; i < 4; ++i) {
+        const ElementId owner = below(2) ? any({K::Package}) : any({K::UseCase});
+        const ElementId include = add(K::Include, below(2) ? owner : any({K::UseCase}));
+        tx.edit(include).as<RelationshipData>() = {any({K::UseCase}), any({K::UseCase})};
+        if (project.get(include).owner != project.get(include).as<RelationshipData>().source &&
+            project.get(project.get(include).owner).kind == K::UseCase)
+            tx.edit(include).as<RelationshipData>().source = project.get(include).owner;
+        const ElementId source = any({K::UseCase});
+        const ElementId extend = add(K::Extend, source);
+        tx.edit(extend).as<ExtendData>() = {source, any({K::UseCase}), text(), several({K::ExtensionPoint})};
+    }
+
+    const auto behavior = [&](K kind) {
+        const ElementId id = add(kind, any({K::Package, K::Class, K::Actor, K::UseCase}));
+        auto& data = tx.edit(id).as<BehaviorData>();
+        data.context = below(2) ? maybe({K::Class}) : ElementId{};
+        data.specifies = maybe({K::Operation, K::UseCase});
+        return id;
+    };
+
+    for (int m = 0; m < 2; ++m) {
+        const ElementId machine = behavior(K::StateMachine);
+        std::vector<ElementId> regions{add(K::Region, machine)};
+        for (int i = 0; i < 20; ++i) {
+            const ElementId region = regions[below(regions.size())];
+            switch (below(6)) {
+            case 0: {
+                const ElementId state = add(K::State, region);
+                tx.edit(state).as<StateData>() = {text(), text(), text(), maybe({K::StateMachine})};
+                if (!below(3))
+                    regions.push_back(add(K::Region, state));
+                if (!below(3))
+                    tx.edit(add(K::Pseudostate, state)).as<PseudostateData>().kind = PseudostateKind::EntryPoint;
+                break;
+            }
+            case 1: add(K::FinalState, region); break;
+            case 2:
+                tx.edit(add(K::Pseudostate, below(5) ? region : machine)).as<PseudostateData>().kind =
+                    static_cast<PseudostateKind>(below(10));
+                break;
+            default: {
+                const ElementId id = add(K::Transition, region);
+                auto data = TransitionData{maybe(vertices), maybe(vertices), {}, text(), text(),
+                                           static_cast<TransitionKind>(below(3))};
+                for (std::size_t n = below(3); n > 0; --n) {
+                    const auto kind = static_cast<TriggerKind>(below(5));
+                    ElementId event;
+                    if (kind == TriggerKind::Call)
+                        event = maybe({K::Operation});
+                    else if (kind == TriggerKind::Signal)
+                        event = maybe({K::Signal});
+                    else if (!below(5))
+                        event = any({K::Class});
+                    data.triggers.push_back({kind, event, below(2) ? text() : std::string()});
+                }
+                tx.edit(id).as<TransitionData>() = data;
+            }
+            }
+        }
+    }
+
+    for (int a = 0; a < 2; ++a) {
+        const ElementId activity = behavior(K::Activity);
+        add(K::Parameter, activity);
+        std::vector<ElementId> partitions{add(K::ActivityPartition, activity)};
+        for (int i = 0; i < 24; ++i) {
+            const std::vector<K> kinds(nodes);
+            const K kind = kinds[below(kinds.size())];
+            const ElementId id = add(kind, activity);
+            if (kind == K::Action || kind == K::CallOperationAction)
+                tx.edit(id).as<ActionData>() = {text(), maybe({K::Operation})};
+            if (kind == K::ObjectNode || kind == K::ActivityParameterNode)
+                tx.edit(id).as<ObjectNodeData>() = {maybe({K::Class, K::PrimitiveType}), maybe({K::Parameter})};
+            if (!below(5))
+                partitions.push_back(add(K::ActivityPartition, below(2) ? activity : partitions[below(partitions.size())]));
+            const ElementId flow = add(below(2) ? K::ControlFlow : K::ObjectFlow, activity);
+            tx.edit(flow).as<ActivityEdgeData>() = {maybe(nodes), maybe(nodes), text(), text()};
+        }
+        for (const ElementId partition : partitions)
+            tx.edit(partition).as<PartitionData>() = {maybe({K::Class, K::Actor, K::Property}), several(nodes)};
+    }
+
+    for (int n = 0; n < 2; ++n) {
+        const ElementId interaction = behavior(K::Interaction);
+        std::vector<ElementId> places{interaction};
+        for (int i = 0; i < 3; ++i) {
+            const ElementId property = add(K::Property, interaction);
+            tx.edit(property).as<PropertyData>().type = maybe({K::Class});
+            const ElementId lifeline = add(K::Lifeline, interaction);
+            tx.edit(lifeline).as<LifelineData>() = {property, text()};
+        }
+        for (int i = 0; i < 24; ++i) {
+            const ElementId place = places[below(places.size())];
+            switch (below(6)) {
+            case 0: {
+                const ElementId fragment = add(K::CombinedFragment, place);
+                tx.edit(fragment).as<CombinedFragmentData>() = {static_cast<InteractionOperator>(below(5)),
+                                                               several({K::Lifeline})};
+                for (std::size_t k = 1 + below(2); k > 0; --k) {
+                    const ElementId operand = add(K::InteractionOperand, fragment);
+                    tx.edit(operand).as<OperandData>() = {text(), text(), text()};
+                    places.push_back(operand);
+                }
+                break;
+            }
+            case 1: {
+                const ElementId use = add(K::InteractionUse, place);
+                tx.edit(use).as<InteractionUseData>() = {maybe({K::Interaction}), several({K::Lifeline})};
+                break;
+            }
+            case 2: {
+                const ElementId execution = add(K::ExecutionSpecification, place);
+                tx.edit(execution).as<ExecutionData>() = {maybe({K::Lifeline}), maybe(occurrences), maybe(occurrences)};
+                break;
+            }
+            default: {
+                const ElementId message = add(K::Message, interaction);
+                const ElementId send = add(K::MessageOccurrence, place);
+                const ElementId receive =
+                    add(below(5) ? K::MessageOccurrence : K::DestructionOccurrence, place);
+                tx.edit(send).as<OccurrenceData>() = {maybe({K::Lifeline}), message};
+                tx.edit(receive).as<OccurrenceData>() = {maybe({K::Lifeline}), message};
+                MessageData data{static_cast<MessageSort>(below(6)), below(5) ? send : ElementId{},
+                                 below(5) ? receive : ElementId{}, maybe({K::Operation, K::Signal}),
+                                 maybe({K::Message}), {}};
+                for (std::size_t k = below(3); k > 0; --k)
+                    data.arguments.push_back(text());
+                tx.edit(message).as<MessageData>() = data;
+            }
+            }
+        }
+    }
+
+    // Common fields, and ids of other tools.
+    for (const auto& [kind, list] : made)
+        for (const ElementId id : list) {
+            if (kind == K::PrimitiveType || below(4))
+                continue;
+            Element& element = tx.edit(id);
+            element.visibility = static_cast<Visibility>(below(4));
+            element.stereotype = text();
+            element.documentation = text();
+            if (below(2))
+                element.externalId = "EAID-" + std::to_string(id.value);
+        }
+
+    // Diagrams of every kind, with nodes inside each other, bends and moved labels.
+    std::vector<ElementId> elements;
+    for (const auto& [id, element] : project.elements())
+        elements.push_back(id);
+    const auto number = [&] { return static_cast<float>(random() % 2000000) / 997.0f - 500.0f; };
+    for (int d = 0; d < 5; ++d) {
+        const DiagramId diagram =
+            tx.createDiagram(static_cast<DiagramKind>(d), elements[below(elements.size())], text()).id;
+        std::vector<ViewId> views;
+        for (int i = 0; i < 8; ++i) {
+            const ViewId parent = !views.empty() && !below(3) ? views[below(views.size())] : ViewId{};
+            NodeView& node = tx.addNode(diagram, elements[below(elements.size())],
+                                        {{number(), number()}, {number(), number()}}, parent);
+            node.autoSize = below(2);
+            views.push_back(node.id);
+        }
+        for (int i = 0; i < 8; ++i) {
+            EdgeView& edge = tx.addEdge(diagram, below(4) ? elements[below(elements.size())] : ElementId{},
+                                        below(6) ? views[below(views.size())] : ViewId{}, views[below(views.size())]);
+            edge.style = below(2) ? RouteStyle::Free : RouteStyle::Orthogonal;
+            for (std::size_t k = below(3); k > 0; --k)
+                edge.bends.push_back({number(), number()});
+            if (below(2))
+                edge.labels = {{static_cast<LabelRole>(below(8)), 0.25f, {number(), number()}}};
+        }
+    }
+    tx.commit(stack, "edit.create");
     return project;
 }
 
@@ -293,23 +546,6 @@ TEST_CASE("imported ids are kept, bad and doubled ones are replaced") {
     checkSameStructure(project, back);
 }
 
-TEST_CASE("everything that is not exported is reported") {
-    const Project project = makeSampleProject();
-    const XmiExportResult result = exportXmi(project, {});
-    CHECK(arguments(result.warnings, "export.unsupported", "name") ==
-          std::vector<std::string>{"Shopper", "Place order", "Checkout", "Add item", "Order lifecycle"});
-    CHECK(count(result.warnings, "export.layout_skipped") == 1);
-    CHECK(count(exportXmi(project, {XmiVariant::OmgUml241, false}).warnings, "export.layout_skipped") == 0);
-
-    // The skipped elements and those that were exported add up to the whole model.
-    std::size_t skipped = 0;
-    for (const std::string& nested : arguments(result.warnings, "export.unsupported", "count"))
-        skipped += 1 + std::stoul(nested);
-    const XmiImportResult back = importXmi(result.text);
-    CHECK_MESSAGE(back.warnings.empty(), describe(back.warnings));
-    CHECK(back.project.elements().size() + skipped == project.elements().size());
-}
-
 TEST_CASE("the exporter copes with inconsistent models") {
     Project project = Project::create();
     CommandStack stack;
@@ -335,9 +571,46 @@ TEST_CASE("the exporter copes with inconsistent models") {
     CHECK(count(result.warnings, "export.too_deep") == 1);
     CHECK(count(result.warnings, "export.association_ends") == 1);
     CHECK(count(result.warnings, "export.text_repaired") == 1);
-    CHECK(count(result.warnings, "export.reference_lost") == 4);
+    CHECK(count(result.warnings, "export.reference_lost") == 2);
     const XmiImportResult back = importXmi(result.text);
     CHECK(named(back.project, K::Comment, "").as<CommentData>().body == "bad \xEF\xBF\xBD \xEF\xBF\xBD text");
+}
+
+TEST_CASE("the sample project comes back identical, diagrams included") {
+    const Project project = makeSampleProject();
+    checkIdentical(project);
+    for (const XmiVariant variant : kVariants) { // without the layout the model still survives
+        const XmiExportResult result = exportXmi(project, {variant, false});
+        const XmiImportResult back = importXmi(result.text);
+        CHECK_MESSAGE(back.warnings.empty(), describe(back.warnings));
+        CHECK_FALSE(back.hasLayout);
+        CHECK(back.project.diagrams().empty());
+        checkSameStructure(project, back.project);
+    }
+}
+
+TEST_CASE("views of elements that another tool removed are left out") {
+    const Project project = makeSampleProject();
+    pugi::xml_document file;
+    REQUIRE(file.load_string(exportXmi(project, {}).text.c_str()));
+    const pugi::xml_node actor =
+        file.select_node("//packagedElement[@name='Shopper']").node();
+    REQUIRE(actor);
+    actor.parent().remove_child(actor);
+    std::ostringstream text;
+    file.save(text);
+    const XmiImportResult back = importXmi(text.str());
+    CHECK(back.hasLayout);
+    CHECK(count(back.warnings, "import.layout_partial") == 1);
+    CHECK(back.project.diagrams().size() == project.diagrams().size());
+}
+
+TEST_CASE("models with every kind of element come back identical") {
+    std::mt19937 random(20261229);
+    for (int round = 0; round < 40; ++round) {
+        CAPTURE(round);
+        checkIdentical(makeRandomModel(random));
+    }
 }
 
 TEST_CASE("the document frame follows the variant") {

@@ -293,9 +293,9 @@ public:
                     report("message",
                            {{"target", label(project, flowOf(project, flow)->target)}, {"activity", placeOf(project, id)}},
                            {flow, id});
-                if (canBeElse(project, flow))
+                if (canBeElse(project, flows, flow))
                     d.fix = [flow](Transaction& tx) {
-                        if (canBeElse(tx.project(), flow))
+                        if (canBeElse(tx.project(), Flows(tx.project()), flow))
                             tx.edit(flow).as<ActivityEdgeData>().guard = "else";
                     };
                 out.push_back(std::move(d));
@@ -305,12 +305,11 @@ public:
 
 private:
     // "else" may stand at one flow only (15.3.3.6), so all others need a guard.
-    static bool canBeElse(const Project& project, ElementId flow) {
+    static bool canBeElse(const Project& project, const Flows& flows, ElementId flow) {
         const ActivityEdgeData* data = flowOf(project, flow);
         const Element* decision = data ? project.find(data->source) : nullptr;
         if (!decision || decision->kind != K::DecisionNode || !data->guard.empty())
             return false;
-        const Flows flows(project);
         const Ids& leaving = flows.from(decision->id);
         return leaving.size() > 1 && std::all_of(leaving.begin(), leaving.end(), [&](ElementId id) {
                    const std::string& guard = flowOf(project, id)->guard;

@@ -127,13 +127,14 @@ void drawRules(AppContext& context) {
     constexpr ImGuiTableFlags flags =
         ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY;
     const float height = ImGui::GetFrameHeightWithSpacing() * std::min(static_cast<float>(rules.size()) + 1.5f, 10.0f);
-    if (!ImGui::BeginTable("rules", 4, flags, {ImGui::GetFontSize() * 42.0f, height}))
+    if (!ImGui::BeginTable("rules", 5, flags, {ImGui::GetFontSize() * 50.0f, height}))
         return;
     ImGui::TableSetupScrollFreeze(0, 1);
     ImGui::TableSetupColumn(tr("settings.rules.id"), ImGuiTableColumnFlags_WidthFixed);
     ImGui::TableSetupColumn(tr("settings.rules.title"), ImGuiTableColumnFlags_WidthStretch);
     ImGui::TableSetupColumn(tr("settings.rules.reference"), ImGuiTableColumnFlags_WidthFixed);
     ImGui::TableSetupColumn(tr("settings.rules.severity"), ImGuiTableColumnFlags_WidthFixed, comboSize);
+    ImGui::TableSetupColumn("##reset", ImGuiTableColumnFlags_WidthFixed);
     ImGui::TableHeadersRow();
     for (const auto& rule : rules) {
         const std::string id = rule->id();
@@ -166,9 +167,19 @@ void drawRules(AppContext& context) {
             }
             ImGui::EndCombo();
         }
+        ImGui::TableNextColumn();
+        ImGui::BeginDisabled(!context.settings.rules.contains(id));
+        if (ImGui::Button(tr("settings.rules.reset")))
+            context.settings.rules.erase(id);
+        ImGui::EndDisabled();
         ImGui::PopID();
     }
     ImGui::EndTable();
+
+    ImGui::BeginDisabled(context.settings.rules.empty());
+    if (ImGui::Button(tr("settings.rules.reset_all")))
+        context.settings.rules.clear();
+    ImGui::EndDisabled();
 }
 
 } // namespace

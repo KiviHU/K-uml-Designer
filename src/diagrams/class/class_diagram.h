@@ -34,6 +34,10 @@ public:
     std::vector<MenuAction> menuActions(const Project& project, const Diagram& diagram, ViewId view) const override;
     // Removes comment lines to elements that are no longer annotated.
     void normalize(Transaction& tx, DiagramId diagram) const override;
+    void setRelaxedRules(const std::set<std::string>& ids) override { severalSuperclasses_ = ids.contains("CLS-01"); }
+
+private:
+    bool severalSuperclasses_ = false;
 };
 
 } // namespace kuml

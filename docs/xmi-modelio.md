@@ -7,7 +7,9 @@ Ez a dokumentum két célt szolgál:
 
 **Állapot:** minden sor a Modelio importerének forrásából (`modelio/app/app.xmi`, 2026. decemberi `master`), az UML 2.5.1-ből vagy általános UML2-ismeretből származik. **Futó Modelióval még semmi nincs ellenőrizve.** A Modelio GPL, ez a repó MIT: csak a viselkedését írjuk le, kódot nem vettünk át belőle.
 
-Ha egy feltevés hibásnak bizonyul, a javítás helye az `XmiDialect` osztály (`src/io/xmi/xmi_dialect.cpp`), kivéve ahol a táblázat mást ír.
+Ha egy feltevés hibásnak bizonyul, a javítás helye az `XmiDialect` osztály (`src/io/xmi/xmi_dialect.cpp`), a viselkedési elemeknél a `src/io/xmi/xmi_behavior.cpp`, kivéve ahol a táblázat mást ír.
+
+Exportkor a program a jelentésben előre szól arról, amit a Modelio várhatóan nem vesz át: több trigger (S1), több legfelső régió (S5), aszinkron vagy létrehozó üzenet művelettel (Q2), elveszett és talált üzenet (Q4).
 
 ---
 
@@ -19,7 +21,7 @@ Ha egy feltevés hibásnak bizonyul, a javítás helye az `XmiDialect` osztály 
 4. Mentsd el az import végén megjelenő jelentést (hibák és figyelmeztetések listája). Ez a legfontosabb adat a javításhoz.
 5. Exportáld a betöltött modellt Modelióból UML 2.4.1 formában, egyszer a kompatibilitási (annotációs) kapcsolóval, egyszer nélküle. Mindkét fájlt add vissza; bekerülnek a `tests/fixtures/xmi` mappába.
 
-A `tests/fixtures/xmi` kézzel írt mintái ugyanígy, közvetlenül is betölthetők Modelióba, még az O feladat elkészülte előtt:
+A `tests/fixtures/xmi` kézzel írt mintái ugyanígy, közvetlenül is betölthetők Modelióba:
 
 | Fájl | Tartalom |
 |---|---|
@@ -63,7 +65,7 @@ A `tests/fixtures/xmi` kézzel írt mintái ugyanígy, közvetlenül is betölth
 
 ## 4. Viselkedési diagramok (az O feladathoz)
 
-Ezeket az elemeket a program még nem írja és nem olvassa, csak jelenti a kihagyásukat. A kézi minták viszont már most is betölthetők Modelióba.
+A program ezeket írja és olvassa. Az ellenőrzést a kézi mintákkal **és** a program saját exportjával is érdemes elvégezni (mintaprojekt, vagy a minták importja utáni export).
 
 | ID | Feltevés | Alap | Ellenőrzés Modelióban |
 |---|---|---|---|
@@ -87,6 +89,11 @@ Ezeket az elemeket a program még nem írja és nem olvassa, csak jelenti a kiha
 | Q7 | A `loop` határai és az interakció-hivatkozás célja elvész. | Az importer az operandusnál csak a guardot olvassa, az `InteractionUse` célját nem. | Az O feladat mintájával kell kipróbálni. |
 | Q8 | Interakcióhoz magától készül szekvenciadiagram, más elemhez nem. | Az importer csak itt hoz létre diagramot. | `sequence.xmi` után van megnyitható diagram. |
 | Q9 | Az időrendet a `fragment` elemek sorrendje adja. | UML 2.5.1, 17.3.3.1. | Az üzenetek a mintabeli sorrendben állnak. |
+| Q10 | A `covered` elég a fragmenteken; `coveredBy` értéket az életvonalra nem írunk. | Az UML-ben egy asszociáció két vége, az UML2 a másikat maga tölti ki. | Az exportunk importja után az `alt` doboz mindkét életvonalat lefedi. Ha nem: a `coveredBy` értéket is írni kell. |
+| E1 | Az esemény nélküli `Call` és `Signal` trigger esemény-eleme hivatkozás nélkül, a `TimeEvent` `isRelative="true"` értékkel íródik ki. | UML 2.5.1, 13.3; a szöveg az „after (…)” belseje. | Időzített triggeres átmenet exportja: az átmeneten `1 day` esemény látszik. |
+| E2 | Az `extend` feltétele, a régió guardja és az operandus határai `LiteralString` értékek. | Az UML 2.5.1 bármely `ValueSpecification` elemet enged. | `loop` operandus határaival exportálva; Q7 szerint a határ elveszhet. |
+| E3 | Több partícióba tartozó csomópont `inPartition` listát kap. | UML 2.5.1, 15.7.7. | A1: csak a legbelső marad meg. |
+| D1 | Az elrendezésünk nélküli fájlhoz a program maga készít diagramokat: csomagonként osztálydiagramot, egy use case diagramot, viselkedésenként egyet. 3000 csomópontnál nagyobb diagramot és 200-nál több diagramot nem készít. | Saját döntés, nem Modelio-feltevés. | A Modelióból visszaexportált fájl importja után a diagramok megvannak és olvashatók. |
 
 ## 5. Saját és Modelio-annotációk
 
@@ -110,7 +117,14 @@ Csak akkor kerül a fájlba, ha az adat az UML-ben nem fejezhető ki.
 | `owner`, `index` | öröklés, megvalósítás és függőség helye a mi modellünkben, ha az XMI máshová teszi |
 | `role` = `documentation` | a megjegyzés valójában az elem dokumentációja |
 | `primitives` | mely beépített típusok vannak meg, ha nem mind az öt |
-| `layout` | **fenntartva** az O feladat elrendezés-annotációjának, a `uml:Model` elemen |
+| `layout` | a `uml:Model` elemen: a diagramok a `.kuml` formátum JSON-jában (csak elrendezéssel együtt exportálva) |
+| `ids` | a `uml:Model` elemen: a saját elemazonosítóink, `szám` + jel + `xmi:id`; `+`: az `xmi:id` importált azonosító, `-`: generált, `*`: a fájlba nem írt beépített típus neve |
+| `order` | a `uml:Model` elemen: a gyökér gyerekeinek sorrendje |
+| `context`, `specifies` | viselkedés: kontextus, ha nem a tulajdonosa; a megvalósított use case (a művelet `specification` attribútum) |
+| `operation`, `body` | `OpaqueAction` művelete, `CallOperationAction` törzse |
+| `parameter` | paraméter-csomóponttól eltérő objektumcsomópont paramétere |
+| `replyTo` | a válaszüzenet melyik hívásra felel |
+| `event`, `expression` | a `trigger` elemen: ami a trigger fajtájához az UML eseményében nem fér el |
 
 ---
 

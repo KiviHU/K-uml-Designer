@@ -12,6 +12,7 @@
 // may read the position from there in fixedRoute() and normalize().
 
 #include "canvas/diagram_type.h"
+#include "canvas/router.h"
 #include "canvas/scene.h"
 #include "canvas/viewport.h"
 #include "core/view/selection.h"
@@ -120,6 +121,7 @@ private:
     float pixel() const { return 1.0f / viewport_.zoom; }
     float grid(const Frame& f) const;
 
+    RouteCache routes_;
     Viewport viewport_;
     CanvasOptions options_;
     Drag drag_;

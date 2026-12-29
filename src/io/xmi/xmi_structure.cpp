@@ -35,6 +35,15 @@ void readClassifier(Input& in, Element& element) {
     data.isLeaf = in.flag("isFinalSpecialization") || leaf;
 }
 
+// A foreign file may say on the class only which behavior is its own.
+void completeClassifier(Input& in, Element& element) {
+    for (const ElementId id : in.references("classifierBehavior", isBehavior)) {
+        Element& behavior = in.element(id);
+        if (behavior.owner != element.id && !in.annotationOf(id, key::context))
+            behavior.as<BehaviorData>().context = element.id;
+    }
+}
+
 // --- Comment -----------------------------------------------------------------
 
 void writeComment(Output& out, const Element& element, pugi::xml_node node) {
@@ -310,8 +319,8 @@ void readDependency(Input& in, Element& element) {
 
 constexpr Codec kCodecs[] = {
     {K::Package, "Package", writeNothing, readNothing},
-    {K::Class, "Class", writeClassifier, readClassifier},
-    {K::Interface, "Interface", writeClassifier, readClassifier},
+    {K::Class, "Class", writeClassifier, readClassifier, completeClassifier},
+    {K::Interface, "Interface", writeClassifier, readClassifier, completeClassifier},
     {K::DataType, "DataType", writeClassifier, readClassifier},
     {K::PrimitiveType, "PrimitiveType", writeClassifier, readClassifier},
     {K::Enumeration, "Enumeration", writeClassifier, readClassifier},

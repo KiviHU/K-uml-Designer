@@ -133,6 +133,7 @@ TEST_CASE_FIXTURE(SequenceEditor, "lost, found and self messages") {
     CHECK_FALSE(message(lost).receiveEvent);
     CHECK_FALSE(message(found).sendEvent);
     CHECK(type.edgeAppearance(project, edge(lost)).target == EdgeEnd::Circle);
+    CHECK(type.edgeAppearance(project, edge(lost)).targetExtra == EdgeEnd::OpenArrow);
     CHECK(type.edgeAppearance(project, edge(found)).source == EdgeEnd::Circle);
     const auto route = type.fixedRoute(project, view(), edge(self));
     REQUIRE(route);

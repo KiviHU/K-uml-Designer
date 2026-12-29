@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/model/fields.h"
 #include "core/project.h"
 #include "io/xmi/xmi_file.h"
 
@@ -31,6 +32,12 @@ inline std::string describe(const std::vector<XmiMessage>& messages) {
         text += '\n';
     }
     return text;
+}
+
+// The warnings without those that only say what Modelio will do with the file.
+inline std::vector<XmiMessage> withoutModelioLimits(std::vector<XmiMessage> messages) {
+    std::erase_if(messages, [](const XmiMessage& m) { return m.messageKey.starts_with("xmi.export.modelio_"); });
+    return messages;
 }
 
 inline std::size_t count(const std::vector<XmiMessage>& messages, const std::string& key) {
@@ -87,21 +94,26 @@ inline std::vector<Element> structure(const Project& project) {
         map(element.owner);
         for (ElementId& child : element.children)
             map(child);
-        if (auto* comment = std::get_if<CommentData>(&element.data)) {
-            for (ElementId& target : comment->annotatedElements)
-                map(target);
-        } else if (auto* property = std::get_if<PropertyData>(&element.data)) {
-            map(property->type);
-            map(property->association);
-        } else if (auto* parameter = std::get_if<ParameterData>(&element.data)) {
-            map(parameter->type);
-        } else if (auto* association = std::get_if<AssociationData>(&element.data)) {
-            for (ElementId& end : association->memberEnds)
-                map(end);
-        } else if (auto* relationship = std::get_if<RelationshipData>(&element.data)) {
-            map(relationship->source);
-            map(relationship->target);
-        }
+        std::visit(
+            [&](auto& data) {
+                visitFields(data, [&](const char*, auto& field) {
+                    using F = std::remove_cvref_t<decltype(field)>;
+                    if constexpr (std::same_as<F, ElementId>) {
+                        if (field)
+                            map(field);
+                    } else if constexpr (std::same_as<F, std::vector<ElementId>> ||
+                                         std::same_as<F, std::array<ElementId, 2>>) {
+                        for (ElementId& target : field)
+                            if (target)
+                                map(target);
+                    } else if constexpr (std::same_as<F, std::vector<Trigger>>) {
+                        for (Trigger& trigger : field)
+                            if (trigger.event)
+                                map(trigger.event);
+                    }
+                });
+            },
+            element.data);
         result.push_back(std::move(element));
     }
     return result;
