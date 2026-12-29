@@ -1,0 +1,7 @@
+An AppImage starts with a small program, the AppImage type 2 runtime, which
+mounts the rest of the file. It is not part of K-uml Designer and is included
+unmodified from https://github.com/AppImage/type2-runtime (MIT licence).
+
+It is statically linked with libfuse (LGPL 2.1), squashfuse (BSD 2-clause),
+zstd (BSD), zlib (zlib licence) and musl (MIT). Their sources and the build
+scripts of the runtime are available from the address above.

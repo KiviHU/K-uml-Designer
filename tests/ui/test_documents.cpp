@@ -17,7 +17,9 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <set>
+#include <string>
 
 using namespace kuml;
 
@@ -58,9 +60,9 @@ struct Fixture {
 };
 
 struct TemporaryFolder {
-    std::filesystem::path path = std::filesystem::temp_directory_path() / u8"kuml-test-documents-Őű";
+    std::filesystem::path path = std::filesystem::temp_directory_path() / u8"kuml-test-documents-Őű-";
     TemporaryFolder() {
-        std::filesystem::remove_all(path);
+        path += std::to_string(std::random_device{}()); // several builds may be tested at once
         std::filesystem::create_directories(path);
     }
     ~TemporaryFolder() {

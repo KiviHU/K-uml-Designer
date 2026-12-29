@@ -80,6 +80,24 @@ std::filesystem::path toPath(const char* utf8) {
     return std::filesystem::path(reinterpret_cast<const char8_t*>(utf8));
 }
 
+// Next to the program in the build folder and on Windows, under share/ once
+// installed (also inside an AppImage).
+std::filesystem::path findAssets() {
+    const SdlPtr<char> base(SDL_GetBasePath());
+    const std::filesystem::path program = toPath(base ? base.get() : "");
+    if (std::filesystem::is_directory(program / "assets"))
+        return program / "assets";
+    return (program / KUML_ASSETS_FROM_BIN).lexically_normal();
+}
+
+// A missing icon is not worth refusing to start.
+void setWindowIcon(SDL_Window* window, const std::filesystem::path& assets) {
+    const std::u8string file = (assets / "icons" / "k-uml-designer.bmp").u8string();
+    const SdlPtr<SDL_Surface> icon(SDL_LoadBMP(reinterpret_cast<const char*>(file.c_str())));
+    if (icon)
+        SDL_SetWindowIcon(window, icon.get());
+}
+
 std::string systemLanguage() {
     const SdlPtr<SDL_Locale> locales(SDL_GetPreferredLocales());
     return translator().match(locales && locales->language ? locales->language : "");
@@ -159,8 +177,7 @@ private:
 void run(const Options& options) {
     const SdlSession sdl;
 
-    const SdlPtr<char> base(SDL_GetBasePath());
-    const std::filesystem::path assets = toPath(base ? base.get() : "") / "assets";
+    const std::filesystem::path assets = findAssets();
     translator().load(assets / "lang");
     if (!options.language.empty() && !translator().setLanguage(options.language))
         throw std::invalid_argument("Unknown language: " + options.language);
@@ -176,6 +193,7 @@ void run(const Options& options) {
         SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI));
     if (!window)
         throw std::runtime_error(std::string("Cannot open a window: ") + SDL_GetError());
+    setWindowIcon(window.get(), assets);
     const GlContext gl(window.get());
     // Before the ImGui session, which saves the layout when it ends.
     const std::u8string iniFile = prefs.empty() ? std::u8string() : (prefs / "layout.ini").u8string();

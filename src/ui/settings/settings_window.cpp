@@ -126,7 +126,10 @@ void drawRules(AppContext& context) {
 
     constexpr ImGuiTableFlags flags =
         ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY;
-    const float height = ImGui::GetFrameHeightWithSpacing() * std::min(static_cast<float>(rules.size()) + 1.5f, 10.0f);
+    // Ten rows, fewer in a low window: else the settings would not fit into it.
+    const float row = ImGui::GetFrameHeightWithSpacing();
+    const float height = std::min(row * std::min(static_cast<float>(rules.size()) + 1.5f, 10.0f),
+                                  std::max(row * 4.0f, ImGui::GetMainViewport()->WorkSize.y * 0.35f));
     if (!ImGui::BeginTable("rules", 5, flags, {ImGui::GetFontSize() * 50.0f, height}))
         return;
     ImGui::TableSetupScrollFreeze(0, 1);

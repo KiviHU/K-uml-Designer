@@ -20,3 +20,10 @@ kuml_test(validate)
 kuml_test(canvas)
 kuml_test(diagrams)
 kuml_test(ui)
+
+# The acceptance tests run the whole application, without its window.
+if(TARGET test_ui)
+  set(app "${CMAKE_SOURCE_DIR}/src/app")
+  target_sources(test_ui PRIVATE ${app}/application.cpp ${app}/dock_layout.cpp ${app}/file_dialog.cpp)
+  target_link_libraries(test_ui PRIVATE nfd::nfd)
+endif()

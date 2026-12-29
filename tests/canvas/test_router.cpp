@@ -313,3 +313,48 @@ TEST_CASE("labels of a line keep apart and off its end nodes") {
                                    [](const PlacedLabel& p) { return p.role == LabelRole::Name; });
     CHECK(name->bounds.center() == route.front());
 }
+
+TEST_CASE("a line keeps its distance from nodes it does not reach") {
+    // The default route would run 4 below the node in the middle.
+    const Rect close{{200, -74}, {100, 100}};
+    const EdgeShape line = between(leftNode, rightNode);
+    REQUIRE_FALSE(crosses(computeRoute(line), close));
+    for (const float lane : {-7.0f, 0.0f, 7.0f}) {
+        CAPTURE(lane);
+        const Points route = routeAround(between(leftNode, rightNode, lane), {{leftNode}, {close}, {rightNode}});
+        CHECK_FALSE(crosses(route, grow(close, 9.5f)));
+    }
+}
+
+TEST_CASE("the first and last segment hold the marks of their end") {
+    const Rect to{{124, 200}, {100, 60}}; // the default corner would be 12 from each node
+    const Rect beside{{124, 130}, {100, 60}};
+    for (const Rect& target : {to, beside, Rect{{300, 83}, {100, 60}}}) {
+        CAPTURE(target.pos.x);
+        CAPTURE(target.pos.y);
+        EdgeShape line = between(leftNode, target);
+        line.sourceStub = 33.0f; // a diamond with an arrow behind it
+        line.targetStub = 18.0f;
+        const Points route = routeAround(line, {{leftNode}, {target}});
+        REQUIRE(isStraightAndSquare(route));
+        if (route.size() > 2) {
+            CHECK(length({route[0], route[1]}) >= 32.5f);
+            CHECK(length({route[route.size() - 2], route.back()}) >= 17.5f);
+        }
+    }
+}
+
+TEST_CASE("labels keep off nodes beside the line") {
+    Drawing drawing({leftNode, rightNode, {{200, -20}, {100, 45}}}, {{0, 1}});
+    {
+        Transaction tx(drawing.project);
+        tx.edit(drawing.view().edges.at(drawing.edges[0]).element).name = "a rather long name";
+        tx.commit(drawing.stack, "test");
+    }
+    const Scene scene = drawing.scene();
+    for (const SceneEdge& edge : scene.edges)
+        for (const PlacedLabel& label : edge.labels)
+            for (const SceneNode& node : scene.nodes)
+                CHECK_FALSE(node.outline.bounds.intersects(label.bounds));
+    REQUIRE_FALSE(scene.edges.front().labels.empty());
+}
