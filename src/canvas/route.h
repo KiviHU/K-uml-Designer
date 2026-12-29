@@ -36,6 +36,9 @@ struct EdgeShape {
     // Sideways offset of a line without bends, so that several lines between the
     // same two nodes do not lie on top of each other. Loops grow by it.
     float lane = 0.0f;
+    // Shortest first and last segment that still holds the marks of that end.
+    float sourceStub = 0.0f;
+    float targetStub = 0.0f;
 };
 
 enum class NodeSide { Left, Right, Top, Bottom };

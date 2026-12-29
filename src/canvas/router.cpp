@@ -16,6 +16,8 @@ namespace kuml {
 namespace {
 
 constexpr float kClearance = 12.0f;  // wanted distance from nodes
+constexpr float kKeep = 10.0f;       // a line this far from every node stays
+constexpr float kHalf = 5.0f;        // where kClearance does not fit
 constexpr float kTight = 2.0f;       // for narrow gaps
 constexpr float kTurnCost = 40.0f;   // a corner is as bad as this much length
 constexpr float kSamePlace = 0.5f;   // grid lines closer than this are one
@@ -117,6 +119,17 @@ bool clear(const Points& route, const std::vector<Rect>& obstacles) {
     return std::none_of(obstacles.begin(), obstacles.end(), [&](const Rect& r) { return crosses(route, r); });
 }
 
+// Far enough from every node, with room for the marks at the ends.
+bool comfortable(const EdgeShape& edge, const Points& route, const std::vector<Rect>& obstacles) {
+    if (route.size() > 2) {
+        if (length({route[0], route[1]}) < edge.sourceStub - kSamePlace ||
+            length({route[route.size() - 2], route.back()}) < edge.targetStub - kSamePlace)
+            return false;
+    }
+    return std::none_of(obstacles.begin(), obstacles.end(),
+                        [&](const Rect& r) { return crosses(route, grow(r, kKeep)); });
+}
+
 void uniqueSorted(std::vector<float>& values) {
     std::sort(values.begin(), values.end());
     values.erase(std::unique(values.begin(), values.end(),
@@ -140,7 +153,7 @@ struct Port {
 
 // The ports of one end. `inward` is set for a node that encloses the other end.
 // `extra` adds a port for every coordinate that lies on a side.
-void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& other, float lane, float c,
+void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& other, float lane, float out_,
               bool inward, const std::array<std::vector<float>, 2>* extra) {
     for (int i = 0; i < 4; ++i) {
         const NodeSide side = kSides[i];
@@ -168,7 +181,7 @@ void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& oth
                                : i == 1 ? node.bounds.min().x
                                : i == 2 ? node.bounds.max().y
                                         : node.bounds.min().y;
-            const float out = edge + static_cast<float>(kDx[direction] + kDy[direction]) * c;
+            const float out = edge + static_cast<float>(kDx[direction] + kDy[direction]) * out_;
             port.start = vertical ? Vec2{out, v} : Vec2{v, out};
             port.side = side;
             port.outward = direction;
@@ -180,7 +193,7 @@ void addPorts(std::vector<Port>& ports, const NodeOutline& node, const Rect& oth
 
 // A* over the grid of all node edges. Empty if there is no way.
 Points search(const EdgeShape& edge, const std::vector<Rect>& obstacles, const std::optional<Rect>& window,
-              float c, bool allPorts) {
+              float c, bool allPorts, bool stubs = true) {
     const Rect& s = edge.source.bounds;
     const Rect& t = edge.target.bounds;
     const bool sInside = covers(t, s);
@@ -219,8 +232,10 @@ Points search(const EdgeShape& edge, const std::vector<Rect>& obstacles, const s
     std::vector<Port> starts;
     std::vector<Port> goals;
     const std::array<std::vector<float>, 2> grid = lines;
-    addPorts(starts, edge.source, t, edge.lane, c, tInside, allPorts ? &grid : nullptr);
-    addPorts(goals, edge.target, s, edge.lane, c, sInside, allPorts ? &grid : nullptr);
+    const float startOut = stubs ? std::max(c, edge.sourceStub) : c;
+    const float goalOut = stubs ? std::max(c, edge.targetStub) : c;
+    addPorts(starts, edge.source, t, edge.lane, startOut, tInside, allPorts ? &grid : nullptr);
+    addPorts(goals, edge.target, s, edge.lane, goalOut, sInside, allPorts ? &grid : nullptr);
     for (const auto* ports : {&starts, &goals})
         for (const Port& port : *ports) {
             xs.push_back(port.start.x);
@@ -324,8 +339,9 @@ Points search(const EdgeShape& edge, const std::vector<Rect>& obstacles, const s
              it != goalAt.end() && it->first == v; ++it) {
             const Port& port = goals[it->second];
             const int wanted = port.outward ^ 1;
-            const float done = g + port.cost +
-                               (direction == wanted ? 0.0f : (direction ^ 1) == wanted ? 2 * kTurnCost : kTurnCost);
+            if ((direction ^ 1) == wanted) // turning back would shorten the last piece
+                continue;
+            const float done = g + port.cost + (direction == wanted ? 0.0f : kTurnCost);
             if (done < best) {
                 best = done;
                 last = state;
@@ -394,29 +410,40 @@ Points routeAround(const EdgeShape& edge, const std::vector<Obstacle>& nodes, Ro
         return route;
     }
     const std::vector<Rect> obstacles = relevant(edge, nodes);
-    if (!clear(route, obstacles)) {
-        const float wide = std::max(4.0f, kClearance + edge.lane);
+    if (!comfortable(edge, route, obstacles)) {
+        // The sides of a pair of lines go around at different distances.
+        const float wide = edge.lane >= 0.0f ? kClearance + edge.lane : kClearance + kHalf - edge.lane;
         const Rect ends = unite(edge.source.bounds, edge.target.bounds);
+        // A line that is merely close is only worth a slightly longer way.
+        const bool through = !clear(route, obstacles);
+        const float longest = through ? std::numeric_limits<float>::max() : 1.3f * length(route) + 60.0f;
         bool found = false;
+        float tried = 0.0f; // the result depends on the nodes this near
         // Near the line first: cheaper, and far changes cannot move the line.
-        for (const float margin : {120.0f, 480.0f}) {
+        for (const auto& [margin, c] : {std::pair{120.0f, wide}, std::pair{480.0f, wide}, std::pair{120.0f, kHalf}}) {
             const Rect window = grow(ends, margin);
+            tried = std::max(tried, margin);
             std::vector<Rect> near;
             for (const Rect& r : obstacles)
                 if (overlaps(grow(r, wide), window))
                     near.push_back(r);
-            Points around = search(edge, near, window, wide, false);
-            if (!around.empty()) {
+            Points around = search(edge, near, window, c, false);
+            if (!around.empty() && length(around) <= longest) {
                 route = std::move(around);
-                area.window = window;
+                area.window = grow(ends, tried);
                 found = true;
                 break;
             }
         }
-        if (!found) {
+        if (!found && !through) {
+            area.window = grow(ends, 480.0f);
+        } else if (!found) {
             area.everything = true;
-            for (const auto& [c, allPorts] : {std::pair{wide, false}, std::pair{kTight, false}, std::pair{kTight, true}}) {
-                Points around = search(edge, obstacles, std::nullopt, c, allPorts);
+            // Less and less room, at last also with a short first and last piece.
+            for (const auto& [c, allPorts, stubs] :
+                 {std::tuple{wide, false, true}, std::tuple{kHalf, false, true}, std::tuple{kTight, false, true},
+                  std::tuple{kTight, true, false}}) {
+                Points around = search(edge, obstacles, std::nullopt, c, allPorts, stubs);
                 if (!around.empty()) {
                     route = std::move(around);
                     break;
@@ -465,7 +492,7 @@ void RouteCache::update(std::map<ViewId, Obstacle> nodes) {
             return true;
         return std::any_of(changed.begin(), changed.end(), [&](const Rect& r) {
             const Rect wide = grow(r, kClearance * 3);
-            return entry.area.window ? overlaps(wide, *entry.area.window) : crosses(entry.route, r);
+            return entry.area.window ? overlaps(wide, *entry.area.window) : crosses(entry.route, wide);
         });
     });
 }
@@ -473,7 +500,8 @@ void RouteCache::update(std::map<ViewId, Obstacle> nodes) {
 const Points& RouteCache::route(ViewId edge, const EdgeShape& shape) {
     Entry& entry = entries_[edge];
     const bool same = !entry.route.empty() && entry.shape.source == shape.source &&
-                      entry.shape.target == shape.target && entry.shape.lane == shape.lane;
+                      entry.shape.target == shape.target && entry.shape.lane == shape.lane &&
+                      entry.shape.sourceStub == shape.sourceStub && entry.shape.targetStub == shape.targetStub;
     if (!same) {
         entry.shape = shape;
         entry.route = routeAround(shape, list_, &entry.area);

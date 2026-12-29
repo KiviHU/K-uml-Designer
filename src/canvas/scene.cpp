@@ -1,5 +1,7 @@
 #include "canvas/scene.h"
 
+#include "canvas/edge_ends.h"
+
 #include <algorithm>
 #include <map>
 #include <utility>
@@ -12,6 +14,10 @@ constexpr float kLineRadius = 5.0f; // pixels
 constexpr float kHandleRadius = 7.0f;
 constexpr float kMinHandleSegment = 24.0f;
 constexpr float kLaneGap = 14.0f; // between parallel lines
+constexpr float kShortestStub = 10.0f;
+
+// The first and last segment are longer than the marks on them.
+float stub(float marks) { return std::max(kShortestStub, marks + 4.0f); }
 
 // Sideways offsets for lines without bends that join the same two nodes.
 std::map<ViewId, float> lanes(const Diagram& diagram, const std::map<ViewId, NodeOutline>& outlines) {
@@ -97,6 +103,10 @@ Scene buildScene(const Project& project, const Diagram& diagram, const DiagramTy
         edge.shape.bends = view.bends;
         if (const auto lane = offsets.find(id); lane != offsets.end())
             edge.shape.lane = lane->second;
+        edge.appearance = type.edgeAppearance(project, view);
+        const EdgeAppearance& look = edge.appearance;
+        edge.shape.sourceStub = stub(markLength(look.source, look.sourceExtra));
+        edge.shape.targetStub = stub(markLength(look.target, look.targetExtra));
         if (auto fixed = type.fixedRoute(project, diagram, view); fixed && fixed->size() >= 2) {
             edge.fixed = true;
             edge.route = std::move(*fixed);
@@ -107,7 +117,6 @@ Scene buildScene(const Project& project, const Diagram& diagram, const DiagramTy
         } else {
             continue;
         }
-        edge.appearance = type.edgeAppearance(project, view);
         std::vector<LabelRequest> requests;
         for (EdgeLabel& label : type.edgeLabels(project, view)) {
             const Vec2 size = measurer.measure(label.text, FontStyle::Regular);

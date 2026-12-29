@@ -120,12 +120,12 @@ Points attach(const NodeOutline& node, Vec2 p, Vec2 next) {
     return {sidePoint(node, y, p.x > c.x), {p.x, y}};
 }
 
-Points defaultSelfLoop(const NodeOutline& node, float lane) {
+Points defaultSelfLoop(const NodeOutline& node, float lane, float sourceStub, float targetStub) {
     const Rect& r = node.bounds;
     const float y = r.min().y + r.size.y * 0.25f;
     const float x = r.max().x - r.size.x * 0.25f;
-    const float outX = r.max().x + kMinDistance + lane;
-    const float outY = r.min().y - kMinDistance - lane;
+    const float outX = r.max().x + std::max(kMinDistance, sourceStub) + lane;
+    const float outY = r.min().y - std::max(kMinDistance, targetStub) - lane;
     return {sidePoint(node, y, true), {outX, y}, {outX, outY}, {x, outY}, topPoint(node, x, false)};
 }
 
@@ -307,7 +307,7 @@ Vec2 borderPoint(const NodeOutline& node, Vec2 toward) {
 Points computeRoute(const EdgeShape& edge) {
     const Points bends = visibleBends(edge);
     if (edge.selfLoop && bends.size() < 2)
-        return defaultSelfLoop(edge.source, std::max(edge.lane, 0.0f));
+        return defaultSelfLoop(edge.source, std::max(edge.lane, 0.0f), edge.sourceStub, edge.targetStub);
     if (edge.style == RouteStyle::Free)
         return freeRoute(edge, bends);
     return simplify(orthogonalRoute(edge, bends));

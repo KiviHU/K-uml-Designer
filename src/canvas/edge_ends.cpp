@@ -42,13 +42,8 @@ EndShape endShape(EdgeEnd end, Vec2 tip, Vec2 direction) {
     return shape;
 }
 
-EndMarks endMarks(EdgeEnd first, EdgeEnd second, Vec2 tip, Vec2 direction) {
-    EndMarks marks;
-    marks.shapes[0] = endShape(first, tip, direction);
-    marks.inset = marks.shapes[0].inset;
-    if (second == EdgeEnd::None)
-        return marks;
-    float length = 0.0f; // of the first mark along the line
+float markLength(EdgeEnd first, EdgeEnd second) {
+    float length = 0.0f;
     switch (first) {
     case EdgeEnd::None: break;
     case EdgeEnd::Circle: length = 10.0f; break;
@@ -59,6 +54,16 @@ EndMarks endMarks(EdgeEnd first, EdgeEnd second, Vec2 tip, Vec2 direction) {
     case EdgeEnd::FilledArrow: length = 11.0f; break;
     case EdgeEnd::Cross: length = 14.0f; break;
     }
+    return second == EdgeEnd::None ? length : length + markLength(second, EdgeEnd::None);
+}
+
+EndMarks endMarks(EdgeEnd first, EdgeEnd second, Vec2 tip, Vec2 direction) {
+    EndMarks marks;
+    marks.shapes[0] = endShape(first, tip, direction);
+    marks.inset = marks.shapes[0].inset;
+    if (second == EdgeEnd::None)
+        return marks;
+    const float length = markLength(first, EdgeEnd::None);
     marks.shapes[1] = endShape(second, tip - direction * length, direction);
     // A filled head covers the line; other marks sit on it.
     if (marks.shapes[1].inset > 0.0f)
