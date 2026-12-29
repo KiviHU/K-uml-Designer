@@ -54,7 +54,10 @@ TEST_CASE("deleting any element leaves tidy diagrams and can be undone") {
     for (const ElementId id : elements) {
         CAPTURE(before.get(id).name);
         CAPTURE(static_cast<int>(before.get(id).kind));
-        f.ui.frame([&] { deleteElement(f.context, id); });
+        f.ui.frame([&] {
+            deleteElement(f.context, id);
+            answerDeletion(f.context, true); // if it asked
+        });
         const Project after = f.context.project;
         CHECK_FALSE(after.find(id));
         CHECK_FALSE(f.tidy());

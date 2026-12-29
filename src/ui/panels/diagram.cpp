@@ -7,6 +7,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <functional>
 
 namespace kuml {
 
@@ -18,6 +19,7 @@ public:
     std::string id() const override { return "diagram"; }
 
     void draw(AppContext& context) override {
+        drawDeletionDialog(context);
         std::erase_if(context.openDiagrams, [&](DiagramId id) { return !context.project.find(id); });
         const DiagramId active = context.selection.diagram;
         if (context.project.find(active) && std::ranges::find(context.openDiagrams, active) == context.openDiagrams.end())
@@ -86,6 +88,13 @@ private:
         shown_ = context.selection.diagram;
     }
 
+    static ElementId elementOf(const Diagram& diagram, ViewId view) {
+        if (const auto node = diagram.nodes.find(view); node != diagram.nodes.end())
+            return node->second.element;
+        const auto edge = diagram.edges.find(view);
+        return edge == diagram.edges.end() ? ElementId{} : edge->second.element;
+    }
+
     static void drawDiagram(AppContext& context, const Diagram& diagram) {
         const DiagramType* type = context.diagramTypes.find(diagram.kind);
         if (!type) {
@@ -94,7 +103,8 @@ private:
         }
         std::optional<Command> chosen;
         bool first = true;
-        for (const Command command : {Command::FitToContent, Command::Arrange, Command::ZoomToFit}) {
+        for (const Command command : {Command::Back, Command::Forward, Command::FitToContent, Command::Arrange,
+                                      Command::ZoomToFit}) {
             if (!first)
                 ImGui::SameLine();
             first = false;
@@ -112,7 +122,13 @@ private:
 
         canvas.options().gridStyle = gridLook(context.settings.theme).style;
         const DiagramColors colors = diagramColors(context.settings);
+        std::function<void()> action; // chosen in the menu, run once the canvas is drawn
         const auto menu = [&] {
+            if (context.selection.views.size() == 1) {
+                const ElementId element = elementOf(diagram, *context.selection.views.begin());
+                linkMenu(context, element, action);
+                newLinkedDiagramMenu(context, element, action);
+            }
             for (const Command command : {Command::FitToContent, Command::RemoveView, Command::Delete})
                 if (commandMenuItem(context, command))
                     chosen = command;
@@ -125,6 +141,8 @@ private:
             context.openProperties = events.doubleClicked;
         if (chosen)
             runEditCommand(context, *chosen);
+        if (action)
+            action();
     }
 
     DiagramId shown_;  // active when the panel was last drawn

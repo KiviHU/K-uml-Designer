@@ -1,6 +1,7 @@
 #include "ui/panels/selecting.h"
 
 #include "i18n/translator.h"
+#include "ui/panels/navigation.h"
 
 #include <set>
 #include <type_traits>
@@ -78,6 +79,7 @@ void revealElement(AppContext& context, ElementId element) {
 }
 
 void selectDiagram(AppContext& context, DiagramId diagram) {
+    recordVisit(context, diagram);
     context.selection.clear();
     context.selection.diagram = diagram;
 }

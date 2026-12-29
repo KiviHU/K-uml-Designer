@@ -1,0 +1,15 @@
+{
+  "back": "Zurück",
+  "forward": "Vorwärts",
+  "key.alt": "Alt",
+  "go_to": "Zum verknüpften Diagramm",
+  "usages": "Verwendungen anzeigen",
+  "no_usages": "Wird nirgends verwendet",
+  "new_diagram": "Neues verknüpftes Diagramm",
+  "cancel": "Abbrechen",
+  "delete.title": "Mit allem Zugehörigen löschen?",
+  "delete.erased": "Wird mitgelöscht",
+  "delete.users": "Verlieren ihren Verweis",
+  "delete.lost": "Diagramme, die gelöscht werden",
+  "delete.changed": "Andere Diagramme, die sich ändern"
+}

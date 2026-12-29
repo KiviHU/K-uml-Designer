@@ -25,19 +25,59 @@ bool commit(AppContext& context, const char* label, Change&& change) {
     return change(tx) && tx.commit(context.stack, label);
 }
 
-void erase(AppContext& context, std::set<ElementId> elements, const std::set<ViewId>& views) {
+// Takes the annotation away that a line without an element stands for: between a
+// comment and what it comments on. Lines for it on other diagrams go too.
+void eraseAnnotations(Transaction& tx, DiagramId diagram, const std::set<ViewId>& lines) {
+    const Project& project = tx.project();
+    std::vector<std::pair<ElementId, ElementId>> pairs; // comment, annotated
+    if (const Diagram* shown = project.find(diagram))
+        for (const ViewId line : lines) {
+            const auto edge = shown->edges.find(line);
+            if (edge == shown->edges.end() || edge->second.element)
+                continue;
+            const auto source = shown->nodes.find(edge->second.source);
+            const auto target = shown->nodes.find(edge->second.target);
+            if (source != shown->nodes.end() && target != shown->nodes.end()) {
+                pairs.emplace_back(source->second.element, target->second.element);
+                pairs.emplace_back(target->second.element, source->second.element);
+            }
+        }
+    for (const auto& [comment, annotated] : pairs) {
+        const Element* element = project.find(comment);
+        const auto* data = element ? element->tryAs<CommentData>() : nullptr;
+        if (!data || std::ranges::find(data->annotatedElements, annotated) == data->annotatedElements.end())
+            continue;
+        std::erase(tx.edit(comment).as<CommentData>().annotatedElements, annotated);
+        std::vector<std::pair<DiagramId, std::set<ViewId>>> stale;
+        for (const auto& [id, other] : project.diagrams()) {
+            const auto shows = [&](ViewId node, ElementId of) {
+                const auto found = other.nodes.find(node);
+                return found != other.nodes.end() && found->second.element == of;
+            };
+            std::set<ViewId> views;
+            for (const auto& [view, edge] : other.edges)
+                if (!edge.element && ((shows(edge.source, comment) && shows(edge.target, annotated)) ||
+                                      (shows(edge.source, annotated) && shows(edge.target, comment))))
+                    views.insert(view);
+            if (!views.empty())
+                stale.emplace_back(id, std::move(views));
+        }
+        for (const auto& [id, views] : stale)
+            eraseViews(tx, id, views);
+    }
+}
+
+// Deletes at once, or asks first if that has effects elsewhere.
+void erase(AppContext& context, std::set<ElementId> elements, std::set<ViewId> lines) {
     elements.erase(context.project.root());
     std::erase_if(elements, [&](ElementId id) { return !context.project.find(id); });
-    if (elements.empty() && views.empty())
+    if (elements.empty() && lines.empty())
         return;
-    commit(context, "edit.delete", [&](Transaction& tx) {
-        eraseElements(tx, elements);
-        if (context.project.find(context.selection.diagram))
-            eraseViews(tx, context.selection.diagram, views);
-        updateDiagrams(tx, context.diagramTypes, kMeasurer); // e.g. the class that lost an attribute
-        return true;
-    });
-    context.selection.clear();
+    Deletion deletion{std::move(elements), std::move(lines), context.selection.diagram};
+    if (deletionEffects(context.project, deletion.elements, deletion.diagram).empty())
+        eraseNow(context, deletion);
+    else
+        askBeforeDeleting(context, std::move(deletion));
 }
 
 void deleteSelection(AppContext& context) {
@@ -59,10 +99,22 @@ void deleteSelection(AppContext& context) {
     }
     if (elements.empty() && orphans.empty())
         elements.insert(context.selection.element);
-    erase(context, std::move(elements), orphans);
+    erase(context, std::move(elements), std::move(orphans));
 }
 
 } // namespace
+
+void eraseNow(AppContext& context, const Deletion& deletion) {
+    commit(context, "edit.delete", [&](Transaction& tx) {
+        eraseAnnotations(tx, deletion.diagram, deletion.lines);
+        eraseElements(tx, deletion.elements);
+        if (context.project.find(deletion.diagram))
+            eraseViews(tx, deletion.diagram, deletion.lines);
+        updateDiagrams(tx, context.diagramTypes, kMeasurer); // e.g. the class that lost an attribute
+        return true;
+    });
+    context.selection.clear();
+}
 
 bool runEditCommand(AppContext& context, Command command) {
     const DiagramId id = context.selection.diagram;
@@ -103,6 +155,8 @@ bool runEditCommand(AppContext& context, Command command) {
         context.canvases[id].zoomToFit();
         return true;
     case Command::ZoomToFit: context.canvases[id].zoomToFit(); return true;
+    case Command::Back: goBack(context); return true;
+    case Command::Forward: goForward(context); return true;
     default: return false;
     }
 }
@@ -117,9 +171,25 @@ void createDiagram(AppContext& context, DiagramKind kind, ElementId place) {
         name = base + " " + std::to_string(i);
     if (!context.project.find(place))
         place = context.project.root();
+    // A behavior made for a use case is linked to it (PLAN.md 3.1).
+    const Element* useCase = context.project.find(place);
+    if (useCase && (useCase->kind != ElementKind::UseCase || kind == DiagramKind::Class ||
+                    kind == DiagramKind::UseCase))
+        useCase = nullptr;
+    const ElementId specifies = useCase ? useCase->id : ElementId{};
+    if (useCase)
+        for (const ElementId subject : useCase->as<UseCaseData>().subjects) {
+            const Element* owner = context.project.find(subject);
+            if (owner && owner->kind == ElementKind::Class) {
+                place = subject;
+                break;
+            }
+        }
     DiagramId created;
     commit(context, "app.edit.create_diagram", [&](Transaction& tx) {
         created = createDiagramFor(tx, kind, place, name);
+        if (specifies)
+            tx.edit(tx.project().get(created).context).as<BehaviorData>().specifies = specifies;
         return true;
     });
     selectDiagram(context, created);

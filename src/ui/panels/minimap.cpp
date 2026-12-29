@@ -1,6 +1,7 @@
 #include "canvas/canvas_fonts.h"
 #include "canvas/imgui_painter.h"
 #include "canvas/scene.h"
+#include "ui/panels/navigation.h"
 #include "ui/panels/panel.h"
 #include "ui/theme/theme.h"
 
@@ -18,6 +19,7 @@ public:
     std::string id() const override { return "minimap"; }
 
     void draw(AppContext& context) override {
+        drawDeletionDialog(context);
         const Diagram* diagram = context.project.find(context.selection.diagram);
         const DiagramType* type = diagram ? context.diagramTypes.find(diagram->kind) : nullptr;
         const auto canvas = context.canvases.find(context.selection.diagram);
