@@ -11,6 +11,8 @@
   "rules.title": "Szabály",
   "rules.reference": "UML 2.5.1",
   "rules.severity": "Súlyosság",
+  "rules.reset": "Alapérték",
+  "rules.reset_all": "Minden szabály alapértékre",
   "severity.error": "Hiba",
   "severity.warning": "Figyelmeztetés",
   "severity.info": "Megjegyzés",

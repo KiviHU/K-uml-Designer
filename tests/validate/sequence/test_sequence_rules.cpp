@@ -1,4 +1,5 @@
 #include "../../core/builder.h"
+#include "../fix_check.h"
 #include "core/command/model_edits.h"
 #include "validate/rule.h"
 
@@ -72,22 +73,20 @@ struct Model : Builder {
                 result.push_back(std::move(d));
         return result;
     }
-    // Every fix must remove its problem, and do nothing when run again.
+    // Every fix must remove its problem, and an outdated one must do nothing.
     void fixAll(const std::string& rule) {
         const auto problems = found(rule);
         REQUIRE_FALSE(problems.empty());
-        for (int round = 0; round < 2; ++round)
-            for (const Diagnostic& d : problems) {
-                REQUIRE(d.fix);
-                const Project before = project;
-                change([&](Transaction& tx) {
-                    d.fix(tx);
-                    return true;
-                });
-                if (round == 1)
-                    CHECK((project == before));
-            }
-        CHECK(found(rule).empty());
+        for (auto now = problems; !now.empty(); now = found(rule))
+            test::checkFix(*this, now.front());
+        for (const Diagnostic& d : problems) {
+            const Project before = project;
+            change([&](Transaction& tx) {
+                d.fix(tx);
+                return true;
+            });
+            CHECK((project == before));
+        }
     }
 };
 

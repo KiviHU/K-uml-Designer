@@ -11,6 +11,8 @@
   "rules.title": "Regel",
   "rules.reference": "UML 2.5.1",
   "rules.severity": "Schweregrad",
+  "rules.reset": "Zurücksetzen",
+  "rules.reset_all": "Alle Regeln zurücksetzen",
   "severity.error": "Fehler",
   "severity.warning": "Warnung",
   "severity.info": "Hinweis",

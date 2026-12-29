@@ -1,4 +1,5 @@
 #include "../../core/builder.h"
+#include "../fix_check.h"
 #include "core/sample.h"
 #include "validate/rule.h"
 
@@ -35,15 +36,7 @@ struct ActivityModel : test::Builder {
         std::erase_if(found, [&](const Diagnostic& d) { return d.ruleId != rule; });
         return found;
     }
-    // Applies the fix twice; the second time must not matter.
-    void fix(const Diagnostic& d) {
-        REQUIRE(d.fix);
-        change([&](Transaction& tx) {
-            d.fix(tx);
-            d.fix(tx);
-            return true;
-        });
-    }
+    void fix(const Diagnostic& d) { test::checkFix(*this, d); }
     std::size_t count(K kind) const {
         return static_cast<std::size_t>(std::count_if(project.elements().begin(), project.elements().end(),
                                                       [&](const auto& e) { return e.second.kind == kind; }));
