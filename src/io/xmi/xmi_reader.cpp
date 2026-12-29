@@ -3,6 +3,7 @@
 // the text is ever opened, so external references stay unresolved.
 
 #include "io/xmi/xmi_codec.h"
+#include "io/xmi/xmi_layout.h"
 #include "io/xmi/xmi_support.h"
 
 #include <algorithm>
@@ -75,6 +76,15 @@ public:
         const auto it = annotations_.own.find(key);
         return it == annotations_.own.end() ? std::nullopt : std::optional(it->second);
     }
+    void consume(pugi::xml_node part) override;
+    void use(std::string_view name) override { used_.emplace_back(name); }
+    std::string typeOf(pugi::xml_node part) const override;
+    std::optional<std::string> valueOf(pugi::xml_node part) override;
+    pugi::xml_node nodeWithId(const std::string& id) const override;
+    std::string linkOf(pugi::xml_node part, const char* feature) const override;
+    ElementId referenceById(const std::string& id, const char* feature, KindFilter allowed) override;
+    std::string clean(std::string_view text) override;
+    void report(pugi::xml_node part) override;
     Element& element(ElementId id) override;
     std::optional<std::string> annotationOf(ElementId id, const char* key) const override;
     void warn(XmiMessage finding) override;
@@ -85,7 +95,6 @@ public:
     void reportLeftovers();
 
 private:
-    void use(std::string_view name) { used_.emplace_back(name); }
     bool isUsed(std::string_view name) const { return std::ranges::find(used_, name) != used_.end(); }
     void addReference(std::vector<ElementId>& result, const char* feature, const std::string& target, bool external,
                       KindFilter allowed);
@@ -124,10 +133,20 @@ public:
         restoreOwners();
         for (const pugi::xml_node node : applications_)
             applyStereotype(node);
+        for (const pugi::xml_node event : events_)
+            if (!used_.contains(event.hash_value()))
+                reportSkipped(event, "import.unsupported");
 
         XmiImportResult result;
+        std::map<DiagramId, Diagram> diagrams;
+        if (const auto ids = annotationOf(root_, key::ids)) {
+            std::map<std::string, ElementId> known(ids_.begin(), ids_.end());
+            restoreIds(elements_, root_, *ids, annotationOf(rootBefore_, key::order).value_or(""), known);
+        }
+        if (const auto layout = annotationOf(rootBefore_, key::layout))
+            result.hasLayout = readLayout(*layout, elements_, diagrams, warnings_);
         try {
-            result.project = Project::assemble(root_, std::move(elements_), {});
+            result.project = Project::assemble(root_, std::move(elements_), std::move(diagrams));
         } catch (const std::exception& error) { // would be a bug in this file
             throw std::runtime_error(std::string("inconsistent model: ") + error.what());
         }
@@ -139,6 +158,15 @@ public:
 
     void warn(XmiMessage finding) { warnings_.push_back(std::move(finding)); }
     Element& element(ElementId id) { return elements_.at(id); }
+    // An event or a constraint: part of an element, though it may stand elsewhere.
+    void consume(pugi::xml_node node) {
+        handled_.insert(node.hash_value());
+        used_.insert(node.hash_value());
+    }
+    pugi::xml_node nodeWithId(const std::string& id) const {
+        const auto it = nodes_.find(id);
+        return it == nodes_.end() ? pugi::xml_node() : it->second;
+    }
     const std::string& idRefAttribute() const { return idRef_; }
 
     std::optional<std::string> annotationOf(ElementId id, const char* key) const {
@@ -226,6 +254,8 @@ private:
     void indexIds() {
         visitBelow(document_, [&](pugi::xml_node node) {
             const pugi::xml_attribute id = node.attribute(id_.c_str());
+            if (id)
+                nodes_.try_emplace(id.value(), node);
             if (id && !ids_.try_emplace(id.value()).second) {
                 duplicates_.insert(node.hash_value());
                 warn(message("import.duplicate_id", {{"id", cleanText(id.value())}}));
@@ -292,7 +322,7 @@ private:
 
         std::vector<Open> open;
         if (models.size() == 1) {
-            root_ = add(ElementKind::Package, {}, models.front());
+            root_ = rootBefore_ = add(ElementKind::Package, {}, models.front());
             addPredefinedTypes(annotationOf(root_, key::primitives).value_or(kPredefinedList));
             pushChildren(open, models.front(), root_, 1);
         } else {
@@ -333,6 +363,14 @@ private:
                                                      {"target", substitute->umlType}});
             type = substitute->umlType;
             stereotype = substitute->stereotype;
+        }
+        if (type == "CallEvent" || type == "SignalEvent" || type == "ChangeEvent" || type == "TimeEvent" ||
+            type == "AnyReceiveEvent") { // read by the triggers that use them
+            if (elements_.at(next.owner).kind == ElementKind::Package) {
+                handled_.insert(node.hash_value());
+                events_.push_back(node);
+                return;
+            }
         }
         const Codec* codec = codecFor(type);
         if (!codec) // may be a value that the codec of the owner knows; else reported later
@@ -509,6 +547,10 @@ private:
     std::vector<pugi::xml_node> applications_;
 
     ElementId root_;
+    ElementId rootBefore_; // its id while reading, which its annotations are stored under
+    std::unordered_map<std::string, pugi::xml_node> nodes_;
+    std::vector<pugi::xml_node> events_;
+    std::unordered_set<std::size_t> used_; // events and constraints that were read
     std::map<ElementId, Element> elements_;
     std::vector<ElementId> predefined_;
     std::deque<ElementInput> inputs_; // in document order; addresses are stable
@@ -524,6 +566,31 @@ std::optional<std::string> ElementInput::annotationOf(ElementId id, const char* 
 }
 
 void ElementInput::warn(XmiMessage finding) { reader_.warn(std::move(finding)); }
+
+void ElementInput::consume(pugi::xml_node part) { reader_.consume(part); }
+
+std::string ElementInput::typeOf(pugi::xml_node part) const { return reader_.typeOf(part); }
+
+pugi::xml_node ElementInput::nodeWithId(const std::string& id) const { return reader_.nodeWithId(id); }
+
+std::string ElementInput::linkOf(pugi::xml_node part, const char* feature) const {
+    if (const pugi::xml_attribute attribute = part.attribute(feature))
+        return attribute.value();
+    return part.child(feature).attribute(reader_.idRefAttribute().c_str()).value();
+}
+
+ElementId ElementInput::referenceById(const std::string& id, const char* feature, KindFilter allowed) {
+    std::vector<ElementId> result;
+    addReference(result, feature, id, false, allowed);
+    return result.empty() ? ElementId{} : result.front();
+}
+
+std::string ElementInput::clean(std::string_view text) { return reader_.clean(text, element(id_)); }
+
+void ElementInput::report(pugi::xml_node part) {
+    if (!reader_.isHandled(part))
+        reader_.reportSkipped(part, "import.unsupported");
+}
 
 void ElementInput::invalid(const char* property, std::string_view value) {
     warn(message("import.invalid_value",
@@ -623,6 +690,18 @@ std::optional<std::string> ElementInput::value(const char* feature) {
     const pugi::xml_node child = node_.child(feature);
     if (!child || reader_.isHandled(child))
         return std::nullopt;
+    std::optional<std::string> result = valueOf(child);
+    if (!result)
+        return std::nullopt; // left over, therefore reported
+    use(feature);
+    for (pugi::xml_node extra = child.next_sibling(feature); extra; extra = extra.next_sibling(feature))
+        report(extra);
+    return result;
+}
+
+std::optional<std::string> ElementInput::valueOf(pugi::xml_node child) {
+    if (!child)
+        return std::nullopt;
     const std::string type = reader_.typeOf(child);
     const pugi::xml_attribute attribute = child.attribute("value");
     const pugi::xml_node nested = child.child("value");
@@ -646,8 +725,9 @@ std::optional<std::string> ElementInput::value(const char* feature) {
         }
     }
     if (!result)
-        return std::nullopt; // left over, therefore reported
-    use(feature);
+        return std::nullopt;
+    consume(child);
+    const std::string feature = child.name();
     for (const pugi::xml_attribute extra : child.attributes()) {
         const std::string_view name = extra.name();
         if (name != "value" && name != "body" && name.find(':') == std::string_view::npos && *extra.value())
@@ -658,9 +738,6 @@ std::optional<std::string> ElementInput::value(const char* feature) {
     for (const pugi::xml_node extra : child.children())
         if (extra.type() == pugi::node_element && std::string_view(extra.name()) != "value" &&
             std::string_view(extra.name()) != "body")
-            reader_.reportSkipped(extra, "import.unsupported");
-    for (pugi::xml_node extra = child.next_sibling(feature); extra; extra = extra.next_sibling(feature))
-        if (!reader_.isHandled(extra))
             reader_.reportSkipped(extra, "import.unsupported");
     return reader_.clean(*result, element(id_));
 }
@@ -681,14 +758,16 @@ void ElementInput::reportLeftovers() {
     }
     for (const pugi::xml_node child : node_.children())
         if (child.type() == pugi::node_element && !XmiDialect::isAnnotation(child) && !isUsed(child.name()) &&
-            !reader_.isHandled(child))
+            !XmiDialect::isRedundantAttribute(child.name()) && !reader_.isHandled(child))
             reader_.reportSkipped(child, "import.unsupported");
     for (const std::string& source : annotations_.unknown)
         warn(message("import.annotation_lost", {{"name", reader_.label(own)}, {"source", cleanText(source)}}));
     for (const auto& [name, value] : annotations_.own) {
         static constexpr const char* kKnown[] = {key::stereotype, key::name,  key::visibility, key::navigability,
-                                                 key::owner,      key::index, key::role,       key::primitives};
-        // Task O: read key::layout here and set XmiImportResult::hasLayout.
+                                                 key::owner,      key::index, key::role,       key::primitives,
+                                                 key::layout,     key::ids,   key::order,      key::context,
+                                                 key::specifies,  key::operation, key::body,   key::parameter,
+                                                 key::replyTo};
         if (std::ranges::find(kKnown, name) == std::end(kKnown))
             warn(message("import.annotation_lost",
                          {{"name", reader_.label(own)}, {"source", "KUmlDesigner:" + cleanText(name)}}));

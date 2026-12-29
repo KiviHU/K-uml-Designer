@@ -1,4 +1,5 @@
 #include "io/xmi/xmi_codec.h"
+#include "io/xmi/xmi_layout.h"
 #include "io/xmi/xmi_support.h"
 
 #include <iterator>
@@ -30,7 +31,10 @@ public:
         assignIds();
 
         pugi::xml_document document;
-        write(project_.get(project_.root()), dialect_.createModel(document));
+        pugi::xml_node model = dialect_.createModel(document);
+        write(project_.get(project_.root()), model);
+        for (const pugi::xml_node node : packaged_.children())
+            model.append_copy(node);
         std::ostringstream stream;
         document.save(stream, "  ", pugi::format_default, pugi::encoding_utf8);
         return {stream.str(), std::move(warnings_)};
@@ -41,6 +45,36 @@ public:
     const Project& project() const override { return project_; }
     const XmiDialect& dialect() const override { return dialect_; }
     void warn(XmiMessage finding) override { warnings_.push_back(std::move(finding)); }
+    std::string idOf(ElementId target, const char* property) override {
+        if (const auto it = ids_.find(target); it != ids_.end())
+            return it->second;
+        lost(target, property);
+        return {};
+    }
+
+    std::string partId(const std::string& part) override { return uniqueId(ids_.at(current_->id) + '_' + part); }
+
+    pugi::xml_node packaged(const char* umlType, const std::string& id) override {
+        pugi::xml_node node = packaged_.append_child("packagedElement");
+        node.append_attribute("xmi:type") = (std::string("uml:") + umlType).c_str();
+        node.append_attribute("xmi:id") = id.c_str();
+        return node;
+    }
+
+    std::vector<ElementId> partitionsOf(ElementId node) override {
+        if (!partitions_) {
+            partitions_.emplace();
+            for (const auto& [id, place] : places_)
+                if (const auto* data = project_.get(id).tryAs<PartitionData>())
+                    for (const ElementId member : data->nodes)
+                        if (std::vector<ElementId>& list = (*partitions_)[member];
+                            list.empty() || list.back() != id)
+                            list.push_back(id);
+        }
+        const auto it = partitions_->find(node);
+        return it == partitions_->end() ? std::vector<ElementId>{} : it->second;
+    }
+
     void annotate(const char* key, std::string value) override { annotation_.emplace_back(key, clean(value)); }
 
     void text(pugi::xml_node node, const char* name, std::string_view value) override {
@@ -61,10 +95,7 @@ public:
                 valid.push_back(id);
                 external = external || predefined_.contains(id);
             } else {
-                const Element* target = project_.find(id);
-                warn(message("export.reference_lost", {{"name", label(*current_)},
-                                                       {"property", feature},
-                                                       {"target", target ? label(*target) : "?"}}));
+                lost(id, feature);
             }
         }
         if (valid.empty())
@@ -112,6 +143,13 @@ private:
         }
         const Element* owner = project_.find(element.owner);
         return owner ? owner->name + "::" : std::string("?");
+    }
+
+    void lost(ElementId id, const char* property) {
+        const Element* target = project_.find(id);
+        warn(message("export.reference_lost", {{"name", label(*current_)},
+                                               {"property", property},
+                                               {"target", target ? label(*target) : "?"}}));
     }
 
     std::string clean(std::string_view text) {
@@ -197,7 +235,8 @@ private:
             while (project_.get(home).kind != ElementKind::Package)
                 home = project_.get(home).owner;
         } else { // contained in its source: the specific or the implementing classifier
-            home = element.as<RelationshipData>().source;
+            const auto* extend = element.tryAs<ExtendData>();
+            home = extend ? extend->source : element.as<RelationshipData>().source;
             if (!places_.contains(home) || !containmentRole(project_.get(home).kind, element.kind)) {
                 skip(element, "export.no_source");
                 return;
@@ -248,9 +287,6 @@ private:
             id = wanted + '.' + std::to_string(i);
         return id;
     }
-
-    // An id for something that is not an element of our model.
-    std::string partId(const std::string& part) { return uniqueId(ids_.at(current_->id) + '_' + part); }
 
     // --- Writing ----------------------------------------------------------------
 
@@ -312,9 +348,17 @@ private:
     void annotateModel() {
         if (predefinedList_ != kPredefinedList)
             annotate(key::primitives, predefinedList_);
-        // Task O: annotate(key::layout, <diagrams>) if options_.includeLayout.
-        if (options_.includeLayout && !project_.diagrams().empty())
-            warn(message("export.layout_skipped", {{"count", std::to_string(project_.diagrams().size())}}));
+        if (!options_.includeLayout)
+            return;
+        std::map<ElementId, std::string> predefined;
+        for (const ElementId id : predefined_)
+            predefined[id] = project_.get(id).name;
+        annotate(key::ids, idMapText(ids_, predefined, project_));
+        std::string order;
+        for (const ElementId id : project_.get(project_.root()).children)
+            order += (order.empty() ? "" : " ") + std::to_string(id.value);
+        annotate(key::order, order);
+        annotate(key::layout, layoutText(project_, warnings_));
     }
 
     void writeDocumentation(const Element& element, pugi::xml_node node) {
@@ -343,6 +387,8 @@ private:
 
     const Element* current_ = nullptr;
     Annotation annotation_; // of the current element
+    pugi::xml_document packaged_;
+    std::optional<std::map<ElementId, std::vector<ElementId>>> partitions_; // by node
 };
 
 } // namespace
