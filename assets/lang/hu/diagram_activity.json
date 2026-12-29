@@ -1,0 +1,15 @@
+{
+  "menu.add_partition": "Partíció hozzáadása mellé",
+  "menu.add_subpartition": "Alpartíció hozzáadása",
+  "menu.represents_nothing": "Semmit sem képvisel",
+  "menu.to_merge": "Átalakítás egyesítéssé",
+  "menu.to_decision": "Átalakítás döntéssé",
+  "menu.to_join": "Átalakítás összefutássá",
+  "menu.to_fork": "Átalakítás szétágazássá",
+  "menu.rotate": "Sáv elforgatása",
+  "menu.input": "Bemenő paraméter",
+  "menu.output": "Kimenő paraméter",
+  "menu.in_out": "Be- és kimenő paraméter",
+  "menu.return": "Visszatérési érték",
+  "menu.show_flows": "Hiányzó folyamok megjelenítése"
+}
