@@ -19,7 +19,9 @@ function(kuml_declare name url hash)
 endfunction()
 
 # --- SDL2: the system package on Linux, a static build elsewhere -------------
-if(UNIX AND NOT APPLE)
+# Linux packages use the static build too (KUML_SDL2_STATIC). SDL then loads the
+# X11 and Wayland libraries of the computer it runs on.
+if(UNIX AND NOT APPLE AND NOT KUML_SDL2_STATIC)
   find_package(SDL2 REQUIRED)
   add_library(kuml_sdl2 INTERFACE)
   target_link_libraries(kuml_sdl2 INTERFACE SDL2::SDL2)
@@ -28,6 +30,10 @@ else()
   set(SDL_STATIC ON CACHE BOOL "" FORCE)
   set(SDL_TEST OFF CACHE BOOL "" FORCE)
   set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+  set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
+  if(UNIX)
+    set(SDL_AUDIO OFF CACHE BOOL "" FORCE) # silent program, fewer requirements
+  endif()
   kuml_declare(sdl2
     https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
     5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165)
@@ -39,6 +45,7 @@ endif()
 find_package(OpenGL REQUIRED)
 
 # --- pugixml, nlohmann/json, doctest -----------------------------------------
+set(PUGIXML_INSTALL OFF CACHE BOOL "" FORCE)
 kuml_declare(pugixml
   https://github.com/zeux/pugixml/archive/refs/tags/v1.16.tar.gz
   357bcab8877dc9943f355d3a72daba1b053238ba955f50fa81586afb65090219)

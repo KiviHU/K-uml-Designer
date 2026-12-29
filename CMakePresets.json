@@ -23,12 +23,39 @@
       "inherits": "debug",
       "cacheVariables": { "KUML_SANITIZE": "ON" },
       "condition": { "type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "package-linux",
+      "inherits": "release",
+      "cacheVariables": {
+        "KUML_SDL2_STATIC": "ON",
+        "OpenGL_GL_PREFERENCE": "LEGACY",
+        "KUML_BUILD_TESTS": "OFF",
+        "KUML_WERROR": "OFF",
+        "CMAKE_EXE_LINKER_FLAGS": "-static-libstdc++ -static-libgcc"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "package-windows",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "architecture": "x64",
+      "cacheVariables": {
+        "KUML_BUILD_TESTS": "OFF",
+        "KUML_WERROR": "OFF",
+        "CMAKE_POLICY_DEFAULT_CMP0091": "NEW",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>",
+        "SDL_FORCE_STATIC_VCRT": "ON"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug", "jobs": 4 },
     { "name": "release", "configurePreset": "release", "jobs": 4 },
-    { "name": "asan", "configurePreset": "asan", "jobs": 4 }
+    { "name": "asan", "configurePreset": "asan", "jobs": 4 },
+    { "name": "package-linux", "configurePreset": "package-linux", "jobs": 4 },
+    { "name": "package-windows", "configurePreset": "package-windows", "configuration": "Release", "jobs": 4 }
   ],
   "testPresets": [
     { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true } },
