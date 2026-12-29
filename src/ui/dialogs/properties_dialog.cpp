@@ -69,7 +69,9 @@ private:
             drawElementForm(form, element_);
         ImGui::EndChild();
         form.finish();
-        wasBusy_ = ImGui::IsAnyItemActive() || !ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+        // A list that is still open takes the next Escape, even without a text field.
+        wasBusy_ = ImGui::IsAnyItemActive() || !ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) ||
+                   ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId);
         return drawFooter(context, gone) && !escape;
     }
 
