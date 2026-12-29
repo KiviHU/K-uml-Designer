@@ -129,6 +129,7 @@ public:
     SingleInitial() : StateRule("SM-01", "14.5.8") {}
 
     void check(const Project& project, std::vector<Diagnostic>& out) const override {
+        const Connections connections(project);
         for (const auto& [id, element] : project.elements()) {
             if (element.kind != ElementKind::Region)
                 continue;
@@ -137,12 +138,12 @@ public:
                 continue;
             Diagnostic d = report(
                 "message", {{"state", placeOf(project, element)}, {"count", std::to_string(initials.size())}}, {});
-            if (!unused(project, element).empty())
+            if (!unused(project, connections, element).empty())
                 d.fix = [region = id](Transaction& tx) {
                     const Element* current = tx.project().find(region);
                     if (!current)
                         return;
-                    const Ids surplus = unused(tx.project(), *current);
+                    const Ids surplus = unused(tx.project(), Connections(tx.project()), *current);
                     eraseElements(tx, {surplus.begin(), surplus.end()});
                 };
             std::rotate(initials.begin(), initials.begin() + 1, initials.end()); // the second one is too many
@@ -153,11 +154,10 @@ public:
 
 private:
     // Those without any transition can go, as long as one remains.
-    static Ids unused(const Project& project, const Element& region) {
+    static Ids unused(const Project& project, const Connections& connections, const Element& region) {
         Ids initials = initialsOf(project, region);
         if (initials.size() < 2)
             return {};
-        const Connections connections(project);
         Ids result;
         for (const ElementId id : initials)
             if (Connections::at(connections.outgoing, id).empty() && Connections::at(connections.incoming, id).empty())

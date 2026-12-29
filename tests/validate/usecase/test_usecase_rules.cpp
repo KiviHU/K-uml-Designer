@@ -1,4 +1,5 @@
 #include "../../core/builder.h"
+#include "../fix_check.h"
 #include "core/command/model_edits.h"
 #include "core/sample.h"
 #include "validate/rule.h"
@@ -63,19 +64,8 @@ Diagnostic single(const Project& project, const std::string& message) {
 
 // The fix solves the problem in one undoable step and is harmless afterwards.
 void applyFix(Builder& b, const Diagnostic& d) {
-    REQUIRE(d.fix);
-    const Project before = b.project;
-    for (const bool first : {true, false}) {
-        Transaction tx(b.project);
-        d.fix(tx);
-        CHECK(tx.commit(b.stack, "test") == first);
-        CHECK(check(b.project).empty());
-    }
-    const Project after = b.project;
-    b.stack.undo(b.project);
-    CHECK(b.project == before);
-    b.stack.redo(b.project);
-    CHECK(b.project == after);
+    test::checkFix(b, d);
+    CHECK(check(b.project).empty());
 }
 
 ElementId useCase(Builder& b, std::string name, Ids subjects = {}) {

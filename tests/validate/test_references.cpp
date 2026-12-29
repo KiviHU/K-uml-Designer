@@ -1,4 +1,5 @@
 #include "core/sample.h"
+#include "fix_check.h"
 #include "validate/rule.h"
 
 #include <doctest/doctest.h>
@@ -151,6 +152,8 @@ TEST_CASE("REF-01 finds and clears every reference field") {
         checkTranslated(found[0].messageKey);
 
         REQUIRE(found[0].fix);
+        test::Builder copy{project, {}};
+        test::checkFix(copy, found[0]);
         Transaction tx(project);
         found[0].fix(tx);
         found[0].fix(tx); // a second time does nothing
@@ -202,6 +205,8 @@ TEST_CASE("REF-01 finds and removes views of missing elements") {
         CHECK(found[0].messageKey == "rule_common.REF-01.node_view");
         CHECK(found[0].args[0].second == "Classes");
         checkTranslated(found[0].messageKey);
+        test::Builder copy{project, {}};
+        test::checkFix(copy, found[0]);
         Transaction tx(project);
         found[0].fix(tx);
         tx.commit(stack, "test");
@@ -219,6 +224,8 @@ TEST_CASE("REF-01 finds and removes views of missing elements") {
         REQUIRE(found.size() == 1);
         CHECK(found[0].messageKey == "rule_common.REF-01.edge_view");
         checkTranslated(found[0].messageKey);
+        test::Builder copy{project, {}};
+        test::checkFix(copy, found[0]);
         Transaction tx(project);
         found[0].fix(tx);
         tx.commit(stack, "test");
