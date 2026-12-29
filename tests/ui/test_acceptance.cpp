@@ -5,6 +5,7 @@
 #include "canvas/canvas_fonts.h"
 #include "core/query/query.h"
 #include "core/sample.h"
+#include "io/files.h"
 #include "core/query/uml_text.h"
 #include "i18n/translator.h"
 #include "ui/document.h"
@@ -19,7 +20,9 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -532,4 +535,216 @@ TEST_CASE("acceptance: every text in all three languages, nothing else changes")
         CHECK(translator().language() == language);
         CHECK(p.project() == before);
     }
+}
+
+TEST_CASE("robustness: a save that fails keeps the old file and the program open") {
+    Program p;
+    setProject(p.context(), makeSampleProject());
+    p.frames(3);
+    const std::filesystem::path file = p.folder / "kept.kuml";
+    REQUIRE(saveDocument(p.context(), file));
+    const std::string before = readFile(file);
+    p.addDiagram(DiagramKind::Class); // unsaved changes
+
+    const auto fails = [&] {
+        p.context().projectFile = file;
+        p.key(ImGuiMod_Ctrl | ImGuiKey_S);
+        p.frames(3);
+        CHECK_FALSE(p.context().error.empty());
+        CHECK(p.context().stack.isModified());
+        CHECK(readFile(file) == before);
+        p.clickItem("###error", {tr("app.error.close")});
+        p.frames(2);
+        CHECK(p.context().error.empty());
+    };
+    std::error_code error;
+    // A full disk: the temporary file leads to /dev/full.
+    if (std::filesystem::exists("/dev/full")) {
+        std::filesystem::create_symlink("/dev/full", p.folder / "kept.kuml.tmp");
+        fails();
+        CHECK_FALSE(std::filesystem::exists(std::filesystem::symlink_status(p.folder / "kept.kuml.tmp")));
+    }
+    // A folder that may not be written; root may write anyway.
+    std::filesystem::permissions(p.folder, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec,
+                                 error);
+    if (!error && !std::ofstream(p.folder / "probe"))
+        fails();
+    std::filesystem::permissions(p.folder, std::filesystem::perms::owner_all, error);
+
+    // Choosing "Save" when the program is closed: it stays open.
+    p.context().projectFile = p.folder / "missing" / "model.kuml";
+    p.app->requestQuit();
+    p.frames(3);
+    p.clickItem("###unsaved", {tr("app.unsaved.save")});
+    p.frames(3);
+    CHECK_FALSE(p.app->wantsQuit());
+    CHECK_FALSE(p.context().error.empty());
+}
+
+TEST_CASE("robustness: closing with unsaved changes asks, also over other windows") {
+    Program p;
+    setProject(p.context(), makeSampleProject());
+    p.frames(3);
+    p.addDiagram(DiagramKind::Class);
+    const auto cancel = [&] {
+        p.clickItem("###unsaved", {tr("app.unsaved.cancel")});
+        p.frames(3);
+        CHECK(Program::window("###unsaved") == nullptr);
+        CHECK_FALSE(p.app->wantsQuit());
+    };
+
+    // While a message is shown: first the message, then the question.
+    p.context().error = "something";
+    p.frames(3);
+    p.app->requestQuit();
+    p.frames(3);
+    p.clickItem("###error", {tr("app.error.close")});
+    p.frames(3);
+    CHECK(p.context().error.empty());
+    cancel();
+
+    // While the properties dialog is open: it comes back afterwards.
+    for (const auto& [id, diagram] : p.project().diagrams())
+        if (!diagram.nodes.empty()) {
+            p.context().selection.diagram = id;
+            p.frames(3);
+            p.context().openProperties = diagram.nodes.begin()->first;
+            break;
+        }
+    p.frames(3);
+    REQUIRE(p.dialogOpen());
+    p.app->requestQuit();
+    p.frames(3);
+    cancel();
+    CHECK(p.dialogOpen());
+
+    p.app->requestQuit();
+    p.frames(3);
+    p.clickItem("###unsaved", {tr("app.unsaved.discard")});
+    CHECK(p.app->wantsQuit());
+}
+
+TEST_CASE("robustness: the active diagram disappears while a dialog is open") {
+    Program p;
+    setProject(p.context(), makeSampleProject());
+    p.frames(3);
+    const Project sample = p.project();
+    for (const auto& [id, diagram] : sample.diagrams()) {
+        if (diagram.nodes.empty())
+            continue;
+        p.context().selection.diagram = id;
+        p.frames(3);
+        const ViewId view = p.diagram().nodes.begin()->first;
+        const ElementId element = p.elementOf(view);
+        p.context().openProperties = view;
+        p.frames(3);
+        REQUIRE(p.dialogOpen());
+        p.frame([&] { deleteDiagram(p.context(), id); });
+        p.frames(4);
+        CHECK_FALSE(p.project().find(id));
+        if (p.dialogOpen())
+            p.clickItem("###properties_dialog", {"###ok"});
+        p.frames(2);
+        CHECK_FALSE(p.dialogOpen());
+
+        // And while the question about a deletion is shown.
+        p.context().stack.undo(p.context().project);
+        p.context().selection.diagram = id;
+        p.frames(3);
+        p.frame([&] { deleteElement(p.context(), element); });
+        p.frames(3);
+        p.frame([&] { deleteDiagram(p.context(), id); });
+        p.frames(3);
+        if (Program::window("###confirm_deletion"))
+            p.clickItem("###confirm_deletion", {tr("edit.delete")});
+        p.frames(3);
+        CHECK(Program::window("###confirm_deletion") == nullptr);
+    }
+}
+
+TEST_CASE("robustness: damaged files are refused or give a usable model") {
+    Program p;
+    setProject(p.context(), makeSampleProject());
+    p.frames(3);
+    const std::filesystem::path kuml = p.folder / "whole.kuml";
+    const std::filesystem::path xmi = p.folder / "whole.xmi";
+    REQUIRE(saveDocument(p.context(), kuml));
+    REQUIRE(exportDocument(p.context(), xmi));
+
+    std::mt19937 random(5);
+    const auto pick = [&](std::size_t size) { return static_cast<std::size_t>(random() % size); };
+    // Values in quotes, as ids, kinds, names and numbers are in both formats.
+    const auto quoted = [](const std::string& text) {
+        std::vector<std::pair<std::size_t, std::size_t>> values;
+        for (std::size_t from = text.find('"'); from != std::string::npos; from = text.find('"', from + 1)) {
+            const std::size_t to = text.find('"', from + 1);
+            if (to == std::string::npos)
+                break;
+            values.emplace_back(from + 1, to - from - 1);
+            from = to;
+        }
+        return values;
+    };
+    const auto damage = [&](std::string text) {
+        const auto values = quoted(text);
+        switch (pick(5)) {
+        case 0: text.resize(pick(text.size())); break;
+        case 1: text[pick(text.size())] = static_cast<char>(random()); break;
+        case 2: { // a piece is missing
+            const std::size_t at = pick(text.size());
+            text.erase(at, 1 + pick(200));
+            break;
+        }
+        case 3: { // some references point to the wrong thing
+            for (int i = 0; i < 3 && !values.empty(); ++i) {
+                const auto [from, length] = values[pick(values.size())];
+                const auto now = quoted(text);
+                const auto [to, size] = now[pick(now.size())];
+                if (from + length < text.size())
+                    text.replace(to, size, std::string(text.substr(from, length)));
+            }
+            break;
+        }
+        default: {
+            const char* const odd[] = {"", "0", "-1", "1e39", "99999999999999999999", "null", "Class", "\xff"};
+            if (!values.empty()) {
+                const auto [from, length] = values[pick(values.size())];
+                text.replace(from, length, odd[pick(8)]);
+            }
+        }
+        }
+        return text;
+    };
+
+    int loaded = 0;
+    for (const auto& [whole, isXmi] : {std::pair{kuml, false}, std::pair{xmi, true}}) {
+        const std::string good = readFile(whole);
+        for (int round = 0; round < 250; ++round) {
+            CAPTURE(isXmi);
+            CAPTURE(round);
+            const std::filesystem::path file = p.folder / (isXmi ? "damaged.xmi" : "damaged.kuml");
+            writeFile(file, damage(good));
+            const Project before = p.project();
+            const bool opened = isXmi ? importDocument(p.context(), file) : openDocument(p.context(), file);
+            if (!opened) {
+                CHECK_FALSE(p.context().error.empty());
+                CHECK(p.project() == before);
+            } else {
+                ++loaded;
+                p.context().validateNow = true;
+                std::vector<DiagramId> diagrams;
+                for (const auto& [id, diagram] : p.project().diagrams())
+                    diagrams.push_back(id);
+                for (const DiagramId id : diagrams) {
+                    p.context().selection.diagram = id;
+                    p.frames(2);
+                }
+            }
+            p.context().error.clear();
+            p.context().errorDetail.clear();
+            p.context().report = {};
+            p.frames(1);
+        }
+    }
+    CHECK(loaded > 0);
 }
