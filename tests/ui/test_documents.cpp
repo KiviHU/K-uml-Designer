@@ -74,6 +74,7 @@ TEST_CASE("a saved project opens again") {
     const TemporaryFolder folder;
     selectElement(f.context, f.named("Customer"));
     f.run(Command::Delete);
+    f.ui.frame([&] { answerDeletion(f.context, true); });
     CHECK(f.context.stack.isModified());
     const auto file = folder.path / withKumlExtension(u8"árvíz.v2");
     CHECK(file.filename() == std::filesystem::path(u8"árvíz.v2.kuml"));
@@ -149,6 +150,7 @@ TEST_CASE("deleting removes from the model, removing only from the diagram") {
     }
     SUBCASE("delete") {
         f.run(Command::Delete);
+        f.ui.frame([&] { answerDeletion(f.context, true); });
         CHECK_FALSE(f.context.project.find(customer));
     }
     CHECK(f.context.selection.views.empty());

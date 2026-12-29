@@ -1,6 +1,7 @@
 #include "ui/panels/commands.h"
 
 #include "i18n/translator.h"
+#include "ui/panels/navigation.h"
 
 #include <imgui.h>
 
@@ -22,7 +23,7 @@ constexpr ImGuiKeyChord kCtrl = ImGuiMod_Ctrl;
 constexpr ImGuiKeyChord kCtrlShift = ImGuiMod_Ctrl | ImGuiMod_Shift;
 
 // In the order of Command.
-constexpr std::array<Entry, 15> kEntries{{
+constexpr std::array<Entry, 17> kEntries{{
     {Command::NewProject, "app.menu.file.new", kCtrl | ImGuiKey_N},
     {Command::Open, "app.menu.file.open", kCtrl | ImGuiKey_O},
     {Command::Save, "app.menu.file.save", kCtrl | ImGuiKey_S},
@@ -38,6 +39,8 @@ constexpr std::array<Entry, 15> kEntries{{
     {Command::FitToContent, "app.menu.diagram.fit", kCtrlShift | ImGuiKey_F},
     {Command::Arrange, "app.menu.diagram.arrange", kCtrl | ImGuiKey_L},
     {Command::ZoomToFit, "canvas.menu.zoom_to_fit", kCtrl | ImGuiKey_0},
+    {Command::Back, "navigation.back", ImGuiMod_Alt | ImGuiKey_LeftArrow},
+    {Command::Forward, "navigation.forward", ImGuiMod_Alt | ImGuiKey_RightArrow},
 }};
 
 const Entry& entry(Command command) { return kEntries[static_cast<std::size_t>(command)]; }
@@ -59,6 +62,8 @@ bool isAvailable(const AppContext& context, Command command) {
     case Command::RemoveView: return diagram && !context.selection.views.empty();
     case Command::FitToContent: case Command::Arrange: case Command::ZoomToFit:
         return diagram && !diagram->nodes.empty() && context.diagramTypes.find(diagram->kind);
+    case Command::Back: return canGoBack(context);
+    case Command::Forward: return canGoForward(context);
     }
     return false;
 }
@@ -101,6 +106,8 @@ std::string shortcutText(Command command) {
     std::string text;
     if (chord & ImGuiMod_Ctrl)
         text += std::string(tr("app.key.ctrl")) + "+";
+    if (chord & ImGuiMod_Alt)
+        text += std::string(tr("navigation.key.alt")) + "+";
     if (chord & ImGuiMod_Shift)
         text += std::string(tr("app.key.shift")) + "+";
     const auto key = static_cast<ImGuiKey>(chord & ~ImGuiMod_Mask_);

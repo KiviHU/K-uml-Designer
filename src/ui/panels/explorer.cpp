@@ -46,6 +46,7 @@ public:
         // Not while the tree is being drawn, as it would change below our feet.
         if (const auto action = std::exchange(action_, nullptr))
             action();
+        drawDeletionDialog(context);
     }
 
 private:
@@ -86,6 +87,7 @@ private:
                     action_ = [&context, kind = *kind, id = element.id] { createDiagram(context, kind, id); };
                 ImGui::EndMenu();
             }
+            linkMenu(context, element.id, action_);
             if (ImGui::MenuItem(tr("app.menu.edit.delete"), nullptr, false, !isRoot))
                 action_ = [&context, id = element.id] { deleteElement(context, id); };
             ImGui::EndPopup();
