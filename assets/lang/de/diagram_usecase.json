@@ -1,0 +1,16 @@
+{
+  "default.actor": "Akteur",
+  "default.usecase": "Anwendungsfall",
+  "default.subject": "System",
+  "default.extension_point": "Erweiterungspunkt",
+  "tool.subject": "Systemgrenze",
+  "menu.new_extension_point": "Neuer Erweiterungspunkt",
+  "menu.new_included": "Neuer inkludierter Anwendungsfall",
+  "menu.new_extending": "Neuer erweiternder Anwendungsfall",
+  "menu.new_usecase": "Neuer Anwendungsfall für diesen Akteur",
+  "menu.show_usecases": "Alle Anwendungsfälle des Systems anzeigen",
+  "menu.show_lines": "Fehlende Beziehungen anzeigen",
+  "menu.swap_ends": "Richtung umkehren",
+  "menu.use_point": "Erweiterungspunkt: {point}",
+  "menu.new_point_here": "An einem neuen Erweiterungspunkt erweitern"
+}
