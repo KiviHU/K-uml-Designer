@@ -43,6 +43,14 @@ public:
     // A contained ValueSpecification such as lowerValue or guard.
     virtual pugi::xml_node value(pugi::xml_node node, const char* feature, const char* umlType,
                                  std::string_view value) = 0;
+    // The xmi:id of another element; empty, and reported, if it is not written.
+    virtual std::string idOf(ElementId target, const char* property) = 0;
+    // A new xmi:id for something that is not an element of our model.
+    virtual std::string partId(const std::string& part) = 0;
+    // A new element next to the model, such as an event.
+    virtual pugi::xml_node packaged(const char* umlType, const std::string& id) = 0;
+    // The partitions of an activity that list this node.
+    virtual std::vector<ElementId> partitionsOf(ElementId node) = 0;
     // Remembers something about this element that UML cannot express.
     virtual void annotate(const char* key, std::string value) = 0;
     virtual void warn(XmiMessage finding) = 0;
@@ -66,6 +74,21 @@ public:
     virtual std::optional<std::string> value(const char* feature) = 0;
     virtual std::optional<std::string> annotation(const char* key) const = 0;
 
+    // For parts of an element that are XML elements of their own. What is
+    // consumed is not reported as left over.
+    virtual void consume(pugi::xml_node part) = 0;
+    virtual void use(std::string_view name) = 0;
+    virtual std::string typeOf(pugi::xml_node part) const = 0;
+    // The text of a ValueSpecification; it is consumed.
+    virtual std::optional<std::string> valueOf(pugi::xml_node part) = 0;
+    // The xmi:id of an element anywhere in the file that stands alone, empty if there is none.
+    virtual pugi::xml_node nodeWithId(const std::string& id) const = 0;
+    // The id that a part refers to in an attribute or a child element.
+    virtual std::string linkOf(pugi::xml_node part, const char* feature) const = 0;
+    virtual ElementId referenceById(const std::string& id, const char* feature, KindFilter allowed) = 0;
+    virtual std::string clean(std::string_view text) = 0;
+    virtual void report(pugi::xml_node part) = 0; // as not imported
+
     // Any element of the model, for codecs that complete another element.
     virtual Element& element(ElementId id) = 0;
     virtual std::optional<std::string> annotationOf(ElementId id, const char* key) const = 0;
@@ -83,6 +106,7 @@ struct Codec {
 };
 
 std::span<const Codec> structureCodecs(); // packages, classifiers, features, relationships
+std::span<const Codec> behaviorCodecs();  // use cases, state machines, activities, interactions
 
 const Codec* codecFor(ElementKind kind);
 const Codec* codecFor(std::string_view umlType);

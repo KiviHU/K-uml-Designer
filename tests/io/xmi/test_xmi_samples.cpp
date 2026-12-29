@@ -1,5 +1,7 @@
 #include "xmi_testing.h"
 
+#include <algorithm>
+
 using namespace kuml;
 using namespace kuml::testing;
 using K = ElementKind;
@@ -74,37 +76,76 @@ TEST_CASE("sample: class diagram in the Eclipse form with Modelio annotations") 
     CHECK(named(project, K::Property, "orders").as<PropertyData>().multiplicity == Multiplicity{0, std::nullopt});
 }
 
-// Behaviour is imported by task O. Until then it has to be reported completely.
-
 TEST_CASE("sample: use case diagram") {
     const XmiImportResult result = importXmi(readFixture("usecase.xmi"));
-    CHECK(arguments(result.warnings, "import.unsupported", "name") ==
-          Names{"Shopper", "Member", "Place order", "Pay", "Use coupon"});
-    CHECK(count(result.warnings, "import.reference_skipped") == 2); // types of the association ends
-    CHECK(result.warnings.size() == 7);
-    CHECK(findNamed(result.project, K::Class, "Shop"));
+    const Project& project = result.project;
+    CHECK_MESSAGE(result.warnings.empty(), describe(result.warnings));
+    CHECK_FALSE(result.hasLayout);
+    const ElementId order = named(project, K::UseCase, "Place order").id;
+    CHECK(named(project, K::UseCase, "Pay").as<UseCaseData>().subjects ==
+          std::vector<ElementId>{named(project, K::Class, "Shop").id});
+    const Element& include = named(project, K::Include, "");
+    CHECK(include.as<RelationshipData>().source == order);
+    CHECK(include.as<RelationshipData>().target == named(project, K::UseCase, "Pay").id);
+    const auto& extend = named(project, K::Extend, "").as<ExtendData>();
+    CHECK(extend.target == order);
+    CHECK(extend.condition == "has a coupon");
+    CHECK(extend.extensionPoints == std::vector<ElementId>{named(project, K::ExtensionPoint, "discount").id});
 }
 
 TEST_CASE("sample: state machine") {
     const XmiImportResult result = importXmi(readFixture("state.xmi"));
-    CHECK(arguments(result.warnings, "import.unsupported", "kind") == Names{"CallEvent", "TimeEvent", "StateMachine"});
-    CHECK(arguments(result.warnings, "import.property_lost", "property") == Names{"classifierBehavior"});
-    CHECK(result.warnings.size() == 4);
-    CHECK(findNamed(result.project, K::Operation, "pay"));
+    const Project& project = result.project;
+    CHECK(arguments(result.warnings, "import.property_lost", "property") == Names{"entry.name"});
+    CHECK(result.warnings.size() == 1);
+    const Element& machine = named(project, K::StateMachine, "Order lifecycle");
+    CHECK(machine.as<BehaviorData>().context == named(project, K::Class, "Order").id);
+    CHECK(named(project, K::State, "Open").as<StateData>().entry == "reserveItems()");
+    std::vector<Trigger> triggers;
+    std::vector<std::string> guards, effects;
+    for (const auto& [id, element] : project.elements())
+        if (const auto* t = element.tryAs<TransitionData>()) {
+            triggers.insert(triggers.end(), t->triggers.begin(), t->triggers.end());
+            if (!t->guard.empty())
+                guards.push_back(t->guard);
+            if (!t->effect.empty())
+                effects.push_back(t->effect);
+        }
+    REQUIRE(triggers.size() == 2);
+    CHECK(std::ranges::count(triggers, Trigger{TriggerKind::Call, named(project, K::Operation, "pay").id, {}}) == 1);
+    CHECK(std::ranges::count(triggers, Trigger{TriggerKind::Time, {}, "1 day"}) == 1);
+    CHECK(guards == Names{"total > 0", "else"});
+    CHECK(effects == Names{"printInvoice()"});
 }
 
 TEST_CASE("sample: activity") {
     const XmiImportResult result = importXmi(readFixture("activity.xmi"));
-    CHECK(arguments(result.warnings, "import.unsupported", "name") == Names{"Clerk", "Checkout"});
-    CHECK(arguments(result.warnings, "import.unsupported", "count") == Names{"0", "21"});
-    CHECK(result.warnings.size() == 2);
+    const Project& project = result.project;
+    CHECK_MESSAGE(result.warnings.empty(), describe(result.warnings));
+    const Element& clerk = named(project, K::ActivityPartition, "Clerk");
+    CHECK(clerk.as<PartitionData>().represents == named(project, K::Actor, "Clerk").id);
+    CHECK(clerk.as<PartitionData>().nodes == std::vector<ElementId>{named(project, K::Action, "Call customer").id});
+    CHECK(named(project, K::ActivityPartition, "Shop").as<PartitionData>().nodes.size() == 7);
+    CHECK(named(project, K::Action, "Call customer").as<ActionData>().body == "phone the customer");
+    CHECK(named(project, K::CallOperationAction, "pay").as<ActionData>().operation ==
+          named(project, K::Operation, "pay").id);
+    CHECK(named(project, K::ActivityParameterNode, "order").as<ObjectNodeData>().parameter ==
+          named(project, K::Parameter, "order").id);
 }
 
 TEST_CASE("sample: sequence diagram") {
     const XmiImportResult result = importXmi(readFixture("sequence.xmi"));
-    CHECK(arguments(result.warnings, "import.unsupported", "name") == Names{"Add item"});
-    CHECK(result.warnings.size() == 1);
-    CHECK(findNamed(result.project, K::Signal, "Paid"));
+    const Project& project = result.project;
+    CHECK_MESSAGE(result.warnings.empty(), describe(result.warnings));
+    const Element& interaction = named(project, K::Interaction, "Add item");
+    std::vector<K> order; // the order of the fragments is the order in time
+    for (const ElementId id : interaction.children)
+        if (const K kind = project.get(id).kind; kind != K::Property && kind != K::Lifeline && kind != K::Message)
+            order.push_back(kind);
+    CHECK(order == std::vector<K>{K::MessageOccurrence, K::MessageOccurrence, K::ExecutionSpecification,
+                                  K::MessageOccurrence, K::MessageOccurrence, K::CombinedFragment});
+    CHECK(named(project, K::Message, "addItem").as<MessageData>().arguments == Names{"1"});
+    CHECK(named(project, K::Message, "Paid").as<MessageData>().sort == MessageSort::AsynchSignal);
 }
 
 TEST_CASE("the samples can be exported and imported again") {
@@ -113,7 +154,7 @@ TEST_CASE("the samples can be exported and imported again") {
             CAPTURE(name);
             const Project first = importXmi(readFixture(name)).project;
             const XmiExportResult text = exportXmi(first, {variant});
-            CHECK_MESSAGE(text.warnings.empty(), describe(text.warnings));
+            CHECK_MESSAGE(withoutModelioLimits(text.warnings).empty(), describe(text.warnings));
             const XmiImportResult second = importXmi(text.text);
             CHECK_MESSAGE(second.warnings.empty(), describe(second.warnings));
             checkSameStructure(first, second.project);

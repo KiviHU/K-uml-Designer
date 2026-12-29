@@ -55,7 +55,54 @@ const char* containmentRole(ElementKind parent, ElementKind child) {
         return parent == K::Class || parent == K::Interface ? "nestedClassifier" : nullptr;
     case K::Dependency:
         return parent == K::Package ? "packagedElement" : nullptr;
+    case K::Actor: case K::UseCase:
+        if (parent == K::Package)
+            return "packagedElement";
+        return parent == K::Class || parent == K::Interface ? "nestedClassifier" : nullptr;
+    case K::StateMachine: case K::Activity: case K::Interaction:
+        if (parent == K::Package)
+            return "packagedElement";
+        if (parent == K::Class || parent == K::Actor || parent == K::UseCase)
+            return "ownedBehavior";
+        return parent == K::Interface ? "nestedClassifier" : nullptr;
+    case K::ExtensionPoint:
+        return parent == K::UseCase ? "extensionPoint" : nullptr;
+    case K::Include:
+        return parent == K::UseCase ? "include" : nullptr;
+    case K::Extend:
+        return parent == K::UseCase ? "extend" : nullptr;
+    case K::Region:
+        return parent == K::StateMachine || parent == K::State ? "region" : nullptr;
+    case K::Pseudostate:
+        if (parent == K::State || parent == K::StateMachine)
+            return "connectionPoint";
+        [[fallthrough]];
+    case K::State: case K::FinalState:
+        return parent == K::Region ? "subvertex" : nullptr;
+    case K::Transition:
+        return parent == K::Region ? "transition" : nullptr;
+    case K::Action: case K::CallOperationAction: case K::ObjectNode: case K::ActivityParameterNode:
+    case K::InitialNode: case K::ActivityFinalNode: case K::FlowFinalNode: case K::DecisionNode:
+    case K::MergeNode: case K::ForkNode: case K::JoinNode:
+        return parent == K::Activity ? "node" : nullptr;
+    case K::ControlFlow: case K::ObjectFlow:
+        return parent == K::Activity ? "edge" : nullptr;
+    case K::ActivityPartition:
+        if (parent == K::Activity)
+            return "group";
+        return parent == K::ActivityPartition ? "subpartition" : nullptr;
+    case K::Lifeline:
+        return parent == K::Interaction ? "lifeline" : nullptr;
+    case K::Message:
+        return parent == K::Interaction ? "message" : nullptr;
+    case K::MessageOccurrence: case K::ExecutionSpecification: case K::DestructionOccurrence:
+    case K::CombinedFragment: case K::InteractionUse:
+        return parent == K::Interaction || parent == K::InteractionOperand ? "fragment" : nullptr;
+    case K::InteractionOperand:
+        return parent == K::CombinedFragment ? "operand" : nullptr;
     case K::Property:
+        if (parent == K::Interaction)
+            return "ownedAttribute";
         if (parent == K::Association)
             return "ownedEnd";
         [[fallthrough]];
@@ -67,7 +114,7 @@ const char* containmentRole(ElementKind parent, ElementKind child) {
             return child == K::Property ? "ownedAttribute" : "ownedOperation";
         return nullptr;
     case K::Parameter:
-        return parent == K::Operation ? "ownedParameter" : nullptr;
+        return parent == K::Operation || isBehavior(parent) ? "ownedParameter" : nullptr;
     case K::EnumerationLiteral:
         return parent == K::Enumeration ? "ownedLiteral" : nullptr;
     case K::Generalization:
@@ -85,7 +132,12 @@ const char* impliedType(std::string_view role) {
         {"ownedOperation", "Operation"},        {"ownedParameter", "Parameter"},
         {"ownedLiteral", "EnumerationLiteral"}, {"ownedComment", "Comment"},
         {"generalization", "Generalization"},   {"interfaceRealization", "InterfaceRealization"},
-        {"nestedPackage", "Package"},
+        {"nestedPackage", "Package"},           {"ownedUseCase", "UseCase"},
+        {"extensionPoint", "ExtensionPoint"},   {"include", "Include"},
+        {"extend", "Extend"},                   {"region", "Region"},
+        {"transition", "Transition"},           {"connectionPoint", "Pseudostate"},
+        {"lifeline", "Lifeline"},               {"message", "Message"},
+        {"operand", "InteractionOperand"},      {"subpartition", "ActivityPartition"},
     };
     for (const auto& [name, type] : kTypes)
         if (name == role)
@@ -97,7 +149,7 @@ bool isNamed(ElementKind kind) { return kind != ElementKind::Comment && kind != 
 
 bool isPlacedByEnd(ElementKind kind) {
     return kind == ElementKind::Generalization || kind == ElementKind::InterfaceRealization ||
-           kind == ElementKind::Dependency;
+           kind == ElementKind::Dependency || kind == ElementKind::Include || kind == ElementKind::Extend;
 }
 
 bool canOwnRelationships(ElementKind kind) { return kind == ElementKind::Package || isClassifier(kind); }

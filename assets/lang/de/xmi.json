@@ -8,7 +8,6 @@
   "export.association_ends": "Die Assoziation „{name}“ hat nicht zwei Enden",
   "export.id_changed": "„{name}“ erhielt eine neue xmi:id, weil „{id}“ ungültig oder schon vergeben ist",
   "export.text_repaired": "„{name}“: In XML nicht erlaubte Zeichen wurden ersetzt",
-  "export.layout_skipped": "Das Layout von {count} Diagrammen wurde nicht exportiert: in XMI noch nicht unterstützt",
   "import.unsupported": "{kind} „{name}“ und {count} enthaltene Elemente wurden nicht importiert: nicht unterstützt",
   "import.wrong_owner": "{kind} „{name}“ und {count} enthaltene Elemente wurden nicht importiert: an dieser Stelle der Datei nicht erlaubt",
   "import.too_deep": "{kind} „{name}“ und {count} enthaltene Elemente wurden nicht importiert: zu tief verschachtelt",
@@ -27,5 +26,12 @@
   "import.duplicate_id": "Die id „{id}“ kommt mehrfach vor; Verweise nutzen das erste Element",
   "import.text_repaired": "„{name}“: Ungültige Zeichen wurden ersetzt",
   "import.doctype_ignored": "Die Dokumenttyp-Definition der Datei wurde ignoriert",
-  "import.unknown_version": "Unbekannte UML-Version, der Import kann unvollständig sein: {namespace}"
+  "import.unknown_version": "Unbekannte UML-Version, der Import kann unvollständig sein: {namespace}",
+  "export.modelio_regions": "Zustandsautomat \"{name}\" hat mehrere Regionen; Modelio unterstützt nur eine",
+  "export.modelio_triggers": "Transition \"{name}\" hat mehrere Trigger; Modelio importiert nur den ersten",
+  "export.modelio_lost_message": "Nachricht \"{name}\" hat ein offenes Ende; Modelio lässt verlorene und gefundene Nachrichten weg",
+  "export.modelio_operation": "Nachricht \"{name}\": Modelio verknüpft Operationen nur mit synchronen Aufrufen",
+  "import.layout_invalid": "Das Diagrammlayout in der Datei ist beschädigt und wurde ignoriert",
+  "import.layout_partial": "{count} Diagramme oder Diagrammteile wurden weggelassen, weil ihre Elemente fehlen",
+  "import.diagrams_skipped": "{count} Diagramme wurden nicht automatisch erstellt, weil das Modell zu groß ist"
 }
