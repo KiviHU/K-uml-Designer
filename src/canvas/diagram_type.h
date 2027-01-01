@@ -97,6 +97,11 @@ public:
     // after canReconnect(). reconnect() returns false if it changed nothing.
     virtual bool canReconnect(Project& project, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const;
     virtual bool reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const;
+    // One end of a fixed line is dragged by `by`, with the mouse over the node
+    // `over`. True if that changes the shape of the line instead of reconnecting it.
+    virtual bool stretchEdge(const Project&, Diagram&, ViewId /*edge*/, EdgeSide, Vec2 /*by*/, ViewId /*over*/) const {
+        return false;
+    }
     // A node was dropped inside another container, or outside of all (empty
     // parent). Changes the owner in the model and NodeView::parent, if that makes
     // sense here. Returns false, and changes nothing, to leave it where it belongs.

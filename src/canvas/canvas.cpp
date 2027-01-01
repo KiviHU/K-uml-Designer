@@ -459,8 +459,21 @@ void Canvas::applyDrag(Frame& f, Vec2 delta) {
         break;
     }
     case Action::EdgeHandle: {
-        if (isEnd(drag_.handle))
-            break; // only a preview until the release
+        if (isEnd(drag_.handle)) { // only a preview until the release, unless the line changes its shape
+            if (!edge->fixed)
+                break;
+            const Vec2 by = snapToGrid(to, snap) - drag_.grabbed;
+            Diagram stretched = before;
+            const bool was = drag_.stretched;
+            drag_.stretched = f.input.type.stretchEdge(f.input.project, stretched, drag_.view, sideOf(drag_.handle),
+                                                       by, drag_.hovered);
+            if (was || drag_.stretched)
+                change("canvas.edit.line", [&](Diagram& d) {
+                    if (drag_.stretched)
+                        d.edges = stretched.edges;
+                });
+            break;
+        }
         const bool corner = drag_.handle.kind == EdgeHandleKind::Corner;
         const std::size_t index = drag_.handle.index;
         const Vec2 snapped = corner ? snapCorner(edge->route, index, to, snap, tolerance)
@@ -499,7 +512,8 @@ void Canvas::release(Frame& f) {
             drag_.sticky = true;
         return;
     }
-    if (drag_.action == Action::EdgeHandle && isEnd(drag_.handle) && drag_.moved && drag_.allowed) {
+    if (drag_.action == Action::EdgeHandle && isEnd(drag_.handle) && drag_.moved && drag_.allowed &&
+        !drag_.stretched) {
         const EdgeSide side = sideOf(drag_.handle);
         const SceneEdge& edge = *drag_.scene.edge(drag_.view);
         const NodeOutline target = drag_.scene.node(drag_.hovered)->outline;
@@ -863,7 +877,8 @@ void Canvas::drawOverlay(Frame& f, ImGuiPainter& painter) const {
 
     // The preview of a new line or of a line end on its way to another node.
     const bool connecting = drag_.action == Action::Connect;
-    const bool movingEnd = drag_.action == Action::EdgeHandle && isEnd(drag_.handle) && drag_.moved;
+    const bool movingEnd = drag_.action == Action::EdgeHandle && isEnd(drag_.handle) && drag_.moved &&
+                           !drag_.stretched;
     if (!connecting && !movingEnd)
         return;
     const SceneNode* hovered = f.scene.node(drag_.hovered);

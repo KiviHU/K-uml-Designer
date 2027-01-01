@@ -19,7 +19,8 @@ struct Placement {
     ViewId container; // the operand it lies in; empty: directly in the interaction
     ViewId previous;  // what came before it there
     Vec2 pos;         // messages: height of the line; x is that of the lifeline
-    Vec2 size;        // nodes only
+    Vec2 size;        // messages: x is the lifeline, y the height of one to the same lifeline
+                      // (0 in older files)
     Vec2 gap;         // lifelines: x is the top of the head, -1 if a message creates it. Others:
                       // the distance to what came before; y: the same for the end of a split message
     friend bool operator==(const Placement&, const Placement&) = default;

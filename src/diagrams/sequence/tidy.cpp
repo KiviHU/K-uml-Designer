@@ -54,6 +54,9 @@ struct Item {
     // As the user left it.
     bool placed = false; // has a position
     bool dragged = false;
+    bool fresh = false;         // Row: drawn just now, its end has no height yet
+    float height = 0.0f;        // Row, part 1: how far it was below part 0
+    std::optional<float> place; // where it was, if only one end of it has moved
     float y = 0.0f, bottom = 0.0f;
     float left = 0.0f, right = 0.0f; // Fragment and Block
     float loose = 0.0f;              // Row: from the lifeline to the loose end
@@ -496,6 +499,19 @@ private:
                 item.dragged = !same(moved, 0.0f);
                 item.y = item.bottom = old->pos.y + moved;
             }
+            item.fresh = edge.bends.size() < 2;
+            float height = second - first;
+            if (item.split && from == to && item.placed && old && !item.fresh) {
+                if (old->size.y > 0.0f)
+                    height = old->size.y;
+                else if (old->gap.y > 0.0f && !isSplitInModel(*m))
+                    height = old->gap.y; // nothing in between
+                if (!same(height, second - first)) { // keeps its place in time
+                    stretching_ = true;
+                    item.dragged = false;
+                    item.place = old->pos.y;
+                }
+            }
             if (!sends || !receives) {
                 const float axis = lines_[item.lines.front()].axis;
                 const bool follows = old && !item.dragged && !edge.bends.empty() && same(edge.bends[0].x, old->pos.x);
@@ -513,6 +529,9 @@ private:
             if (receiving.split) {
                 receiving.part = 1;
                 receiving.events = {m->receiveEvent};
+                receiving.height = height;
+                if (receiving.place)
+                    *receiving.place += height;
                 receiving.y = receiving.bottom = receiving.y + (second - first);
                 readGap(receiving);
                 itemOfEvent_[m->receiveEvent] = add(std::move(receiving));
@@ -570,9 +589,7 @@ private:
             return std::nullopt;
         if (!view().edges.contains(item.view))
             return old->pos.y + old->size.y * 0.5f; // a cross
-        const auto& bends = view().edges.at(item.view).bends;
-        const float height = item.part == 1 && bends.size() > 1 ? bends[1].y - bends[0].y : 0.0f;
-        return old->pos.y + height;
+        return old->pos.y + item.height;
     }
 
     // The length of a bar says which events it connects. This is worked out
@@ -876,7 +893,8 @@ private:
             std::stable_sort(c.items.begin(), c.items.end(), [&](int a, int b) {
                 const Item& x = items_[a];
                 const Item& y = items_[b];
-                return std::tie(x.y, x.dragged, x.element, x.part) < std::tie(y.y, y.dragged, y.element, y.part);
+                const float from = x.place.value_or(x.y), to = y.place.value_or(y.y);
+                return std::tie(from, x.dragged, x.element, x.part) < std::tie(to, y.dragged, y.element, y.part);
             });
     }
 
@@ -1094,10 +1112,13 @@ private:
             return row ? kLoopHeight : kBlockGap;
         if (!row)
             return kRowGap;
+        const bool chosen = item.placed && !item.fresh;
         if (item.part == 1 && before->element == item.element)
-            return kLoopHeight;
+            return chosen ? kLeastLoopHeight : kLoopHeight;
         const MessageData* m = message(project(), item.element);
-        return m && m->sort == MessageSort::Reply && m->replyTo == before->element ? kReplyGap : kRowGap;
+        if (m && m->sort == MessageSort::Reply && m->replyTo == before->element)
+            return item.placed ? kLeastReplyGap : kReplyGap;
+        return chosen && item.split && item.lines.size() == 1 ? kLoopGap : kRowGap;
     }
 
     // The lowest head among the lifelines that an item touches.
@@ -1131,8 +1152,8 @@ private:
             item.previous = before ? before->view : c.view;
             float gap = least;
             if (item.placed && c.placed) {
-                gap = item.y - old;
-                if (!item.dragged && item.oldGap >= 0.0f && item.oldPrevious != item.previous)
+                gap = item.y - (stretching_ ? end : old); // the others stay where they are if they can
+                if (!stretching_ && !item.dragged && item.oldGap >= 0.0f && item.oldPrevious != item.previous)
                     gap = std::min(gap, item.oldGap);
                 gap = std::max(gap, least);
             }
@@ -1265,6 +1286,9 @@ private:
             const Line& last = lines_[item.covered.back()];
             left = first.axis - first.width * 0.5f;
             right = last.axis + last.width * 0.5f;
+        } else if (item.kind == Item::Kind::Fragment) { // no lifelines at all: it keeps its size
+            left += kBlockGap;
+            right -= kBlockGap;
         }
         if (item.kind == Item::Kind::Block) {
             const Element* target = project().find(project().get(item.element).as<InteractionUseData>().refersTo);
@@ -1436,6 +1460,7 @@ private:
         const auto known = itemOfEvent_.find(e.finish);
         const Item& finish = items_[known == itemOfEvent_.end() ? itemOfEvent_.at(e.start) : known->second];
         float end = finish.top + e.tail;
+        float least = e.start == e.finish ? kBarHeight : 0.0f;
         for (std::size_t i = 0; i < items_.size(); ++i) {
             const Item& item = items_[i];
             if (item.top <= finish.top || !holds(isFrame(item) ? item.covered : item.lines, line))
@@ -1445,8 +1470,9 @@ private:
             if (isPassed(e, item.container)) // together with the fragment around it
                 continue;
             end = std::min(end, item.top - kBarMargin);
+            least = std::min(least, item.top - finish.top - 2.0f); // would seem to include it
         }
-        return std::max(end, finish.top + (e.start == e.finish ? kBarHeight : 0.0f));
+        return std::max(end, finish.top + least);
     }
 
     bool isPassed(const Execution& e, int container) const {
@@ -1570,6 +1596,8 @@ private:
             edge.bends = {{x, item.top}};
             Placement p{containers_[item.container].view, item.previous, {x, item.top}, {axis, 0.0f}, {item.gap, -1.0f}};
             if (item.split) {
+                if (item.lines.size() == 1)
+                    p.size.y = items_[i + 1].top - item.top;
                 edge.bends.push_back({lines_[item.lines.back()].axis, items_[i + 1].top});
                 p.gap.y = items_[i + 1].gap;
             }
@@ -1583,6 +1611,7 @@ private:
     ElementId interaction_;
     Record record_, newRecord_;
     bool hasRecord_ = false;
+    bool stretching_ = false; // one end of a message to the same lifeline is dragged
     std::vector<float> ignored_; // vertical movements of the heads
     float together_ = 0.0f;      // how far all heads and messages have moved
     float unshifted_ = 0.0f;

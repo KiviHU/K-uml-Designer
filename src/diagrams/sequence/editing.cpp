@@ -499,6 +499,24 @@ bool SequenceDiagramType::canReconnect(Project& project, DiagramId diagram, View
     return isAlive(project, view, line->element, at, it->second.element);
 }
 
+// A message to the same lifeline gets higher or lower.
+bool SequenceDiagramType::stretchEdge(const Project& project, Diagram& diagram, ViewId edge, EdgeSide side, Vec2 by,
+                                      ViewId over) const {
+    const auto it = diagram.edges.find(edge);
+    if (it == diagram.edges.end() || !it->second.source || it->second.source != it->second.target ||
+        it->second.bends.size() < 2)
+        return false;
+    if (const NodeView* line = lifelineBehind(project, diagram, over); line && line->id != it->second.source)
+        return false;
+    Vec2& top = it->second.bends[0];
+    Vec2& bottom = it->second.bends[1];
+    if (side == EdgeSide::Source)
+        top.y = std::min(top.y + by.y, bottom.y - kLeastLoopHeight);
+    else
+        bottom.y = std::max(bottom.y + by.y, top.y + kLeastLoopHeight);
+    return true;
+}
+
 bool SequenceDiagramType::reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const {
     const Project& project = tx.project();
     const Diagram& view = project.get(diagram);

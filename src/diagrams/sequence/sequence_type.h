@@ -32,6 +32,8 @@ public:
     ViewId createEdge(Transaction& tx, DiagramId diagram, const EdgeRequest& request) const override;
     bool canReconnect(Project& project, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const override;
     bool reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const override;
+    bool stretchEdge(const Project& project, Diagram& diagram, ViewId edge, EdgeSide side, Vec2 by,
+                     ViewId over) const override;
     ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element, Vec2 position) const override;
     void normalize(Transaction& tx, DiagramId diagram) const override;
 

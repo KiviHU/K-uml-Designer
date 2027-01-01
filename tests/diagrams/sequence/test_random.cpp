@@ -34,7 +34,7 @@ void step(SequenceEditor& e, Random& random) {
     const std::vector<std::string> edges{"sync", "async", "signal", "create", "delete", "reply", "lost", "found"};
     const Vec2 at{random.between(0, 900), random.between(40, 900)};
     std::vector<ViewId> any = viewsOf(e, true, true);
-    switch (random.below(12)) {
+    switch (random.below(14)) {
     case 0: case 1:
         e.node(random.of(nodes), at);
         break;
@@ -74,6 +74,22 @@ void step(SequenceEditor& e, Random& random) {
             node.autoSize = false;
             return true;
         });
+        break;
+    }
+    case 12: case 13: { // one end of a message to the same lifeline
+        std::vector<ViewId> loops;
+        for (const auto& [id, line] : e.view().edges)
+            if (line.source && line.source == line.target)
+                loops.push_back(id);
+        if (loops.empty())
+            break;
+        const ViewId id = random.of(loops);
+        const EdgeSide side = random.below(2) == 0 ? EdgeSide::Source : EdgeSide::Target;
+        const float by = random.between(-200, 200);
+        e.edit([](Transaction&) { return true; }); // catches up with what was erased
+        const auto order = e.timeline();
+        e.edit([&](Transaction& tx) { return e.type.stretchEdge(tx.project(), tx.edit(e.diagram), id, side, {0, by}, {}); });
+        CHECK(e.timeline() == order);
         break;
     }
     case 8:
