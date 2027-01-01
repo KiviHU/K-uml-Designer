@@ -1,6 +1,7 @@
 #include "i18n/translator.h"
 #include "ui/panels/panel.h"
 #include "ui/panels/selecting.h"
+#include "ui/theme/icons.h"
 #include "ui/theme/widgets.h"
 
 #include <algorithm>
@@ -53,18 +54,21 @@ public:
 
 private:
     static void drawTool(AppContext& context, const Tool& tool) {
-        const char* text = tr(tool.labelKey);
-        const std::string label = std::string(text) + "###tool:" + tool.id;
+        const std::string text = iconLabel(tr(tool.labelKey));
+        const std::string label = text + "###tool:" + tool.id;
+        const bool active = context.activeTool == tool.id;
         const float width = ImGui::GetContentRegionAvail().x;
         ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, {0.0f, 0.5f});
-        const bool pressed = context.activeTool == tool.id ? accentButton(context.settings, label.c_str(), {width, 0})
-                                                           : ImGui::Button(label.c_str(), {width, 0});
+        const bool pressed = active ? accentButton(context.settings, label.c_str(), {width, 0})
+                                    : ImGui::Button(label.c_str(), {width, 0});
         ImGui::PopStyleVar();
+        itemIcon(iconForTool(tool.id), active ? ImGui::GetColorU32(toImGui(accentShades(context.settings).text))
+                                              : ImGui::GetColorU32(ImGuiCol_Text));
         if (pressed)
             context.activeTool = tool.id;
         // The user can make the panel narrower than the text.
-        if (ImGui::CalcTextSize(text).x + ImGui::GetStyle().FramePadding.x * 2.0f > width)
-            ImGui::SetItemTooltip("%s", text);
+        if (ImGui::CalcTextSize(text.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f > width)
+            ImGui::SetItemTooltip("%s", tr(tool.labelKey));
     }
 };
 

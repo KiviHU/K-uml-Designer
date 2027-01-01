@@ -5,6 +5,7 @@
 #include "core/command/model_edits.h"
 #include "i18n/translator.h"
 #include "ui/panels/selecting.h"
+#include "ui/theme/icons.h"
 
 #include <imgui.h>
 
@@ -209,7 +210,7 @@ std::optional<DiagramKind> diagramKindMenu() {
     std::optional<DiagramKind> chosen;
     for (const DiagramKind kind : {DiagramKind::Class, DiagramKind::UseCase, DiagramKind::StateMachine,
                                    DiagramKind::Activity, DiagramKind::Sequence})
-        if (ImGui::MenuItem(typeName(kind).c_str()))
+        if (iconMenuItem(iconFor(kind), typeName(kind)))
             chosen = kind;
     return chosen;
 }

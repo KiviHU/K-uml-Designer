@@ -2,6 +2,7 @@
 #include "ui/panels/edit_actions.h"
 #include "ui/panels/panel.h"
 #include "ui/panels/selecting.h"
+#include "ui/theme/icons.h"
 #include "ui/theme/theme.h"
 
 #include <imgui.h>
@@ -39,11 +40,15 @@ private:
         ImGui::TextWrapped("%s", tr("panel.diagram.create"));
         ImGui::Spacing();
         for (const DiagramKind kind : {DiagramKind::Class, DiagramKind::UseCase, DiagramKind::StateMachine,
-                                       DiagramKind::Activity, DiagramKind::Sequence})
-            if (ImGui::Button(typeName(kind).c_str())) {
+                                       DiagramKind::Activity, DiagramKind::Sequence}) {
+            const std::string name = typeName(kind);
+            const bool pressed = ImGui::Button((iconLabel(name) + "###" + name).c_str());
+            itemIcon(iconFor(kind), ImGui::GetColorU32(ImGuiCol_Text));
+            if (pressed) {
                 createDiagram(context, kind, context.selection.element);
                 return;
             }
+        }
     }
 
     void drawTabs(AppContext& context) {

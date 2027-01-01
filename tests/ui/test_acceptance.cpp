@@ -308,7 +308,7 @@ struct Program {
     // Starts a diagram with the button of the empty diagram panel.
     void begin(DiagramKind kind) {
         start = project();
-        clickItem("###diagram", {typeName(kind)});
+        clickItem("###diagram", {"###" + typeName(kind)});
         frames(3);
         REQUIRE(context().selection.diagram);
         REQUIRE(diagram().kind == kind);

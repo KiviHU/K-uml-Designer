@@ -2,7 +2,9 @@
 #include "ui/panels/edit_actions.h"
 #include "ui/panels/panel.h"
 #include "ui/panels/selecting.h"
+#include "ui/theme/icons.h"
 #include "ui/theme/theme.h"
+#include "ui/theme/widgets.h"
 
 #include <imgui.h>
 
@@ -69,8 +71,11 @@ private:
         if (reveal_.contains(element.id))
             ImGui::SetNextItemOpen(true);
 
-        const bool open =
-            ImGui::TreeNodeEx(treeId(element.id.value), flags, "%s", (name.empty() ? type : name).c_str());
+        const ImVec2 row = ImGui::GetCursorScreenPos();
+        const bool open = ImGui::TreeNodeEx(treeId(element.id.value), flags, "%s",
+                                            iconLabel(name.empty() ? type : name).c_str());
+        iconAt(iconFor(context.project, element), {row.x + ImGui::GetTreeNodeToLabelSpacing(), row.y},
+               ImGui::GetColorU32(ImGuiCol_Text));
         if (scrollTo_ == element.id && !ImGui::IsItemVisible())
             ImGui::SetScrollHereY();
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
@@ -115,7 +120,8 @@ private:
         ImGui::TreePop();
     }
 
-    // The active diagram is bold.
+    // The active diagram is bold. The accent colour of the icon tells a diagram
+    // from the behaviour it shows.
     void drawDiagram(AppContext& context, const Diagram& diagram) {
         constexpr ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen |
                                              ImGuiTreeNodeFlags_SpanAvailWidth |
@@ -123,8 +129,11 @@ private:
         const bool active = context.selection.diagram == diagram.id;
         const std::string type = typeName(diagram.kind);
         ImGui::PushFont(fontFor(active ? FontStyle::Bold : FontStyle::Regular), 0.0f);
+        const ImVec2 row = ImGui::GetCursorScreenPos();
         ImGui::TreeNodeEx(treeId(diagram.id.value), flags, "%s",
-                          (diagram.name.empty() ? type : diagram.name).c_str());
+                          iconLabel(diagram.name.empty() ? type : diagram.name).c_str());
+        iconAt(iconFor(diagram.kind), {row.x + ImGui::GetTreeNodeToLabelSpacing(), row.y},
+               ImGui::GetColorU32(toImGui(accentShades(context.settings).base)));
         ImGui::PopFont();
         if (ImGui::IsItemClicked())
             selectDiagram(context, diagram.id);
