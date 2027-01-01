@@ -10,12 +10,16 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
 namespace kuml {
+
+class PropertiesDialog;
+struct NavigationState;
 
 // Another project, of which the user chooses what comes into the open one.
 struct InsertionOffer {
@@ -55,6 +59,11 @@ struct AppContext {
     std::optional<InsertionOffer> insertion; // the dialog is open while this is set
 
     ViewId openProperties; // set to open the properties dialog for a view
+
+    // Private to dialogs/properties_dialog.cpp and panels/navigation.cpp. They are
+    // here so that they end with the context; null until needed.
+    std::shared_ptr<PropertiesDialog> propertiesDialog;
+    mutable std::shared_ptr<NavigationState> navigation;
 };
 
 } // namespace kuml

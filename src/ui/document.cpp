@@ -238,6 +238,8 @@ void setProject(AppContext& context, Project project, std::filesystem::path file
     context.openDiagrams.clear();
     context.canvases.clear();
     context.openProperties = {};
+    context.propertiesDialog.reset();
+    context.navigation.reset();
     context.insertion.reset();
 }
 

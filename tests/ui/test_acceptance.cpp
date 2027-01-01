@@ -683,6 +683,25 @@ TEST_CASE("robustness: closing with unsaved changes asks, also over other window
     CHECK(p.app->wantsQuit());
 }
 
+TEST_CASE("an open dialog ends with its program") {
+    for (int round = 0; round < 2; ++round) { // most likely at the same address
+        Program p;
+        setProject(p.context(), makeSampleProject());
+        p.frames(3);
+        CHECK_FALSE(p.dialogOpen());
+        const auto open = [&] {
+            p.context().openProperties = p.diagram().nodes.begin()->first;
+            p.frames(3);
+            REQUIRE(p.dialogOpen());
+        };
+        open();
+        setProject(p.context(), makeSampleProject()); // nor does it edit another project
+        p.frames(3);
+        CHECK_FALSE(p.dialogOpen());
+        open();
+    }
+}
+
 TEST_CASE("the explorer creates packages with the right button") {
     Program p;
     setProject(p.context(), makeSampleProject());
