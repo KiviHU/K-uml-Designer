@@ -33,7 +33,7 @@ ViewId viewOf(const Diagram& diagram, ElementId element) {
     return {};
 }
 
-bool setSort(Transaction& tx, ElementId id, MessageSort sort) {
+bool setSort(Transaction& tx, DiagramId diagram, ElementId id, MessageSort sort) {
     const MessageData old = tx.project().get(id).as<MessageData>();
     if (old.sort == sort)
         return false;
@@ -44,6 +44,14 @@ bool setSort(Transaction& tx, ElementId id, MessageSort sort) {
     if (sort != MessageSort::SynchCall) // only a synchronous call is answered
         while (const ElementId reply = replyOf(tx.project(), id))
             eraseElement(tx, reply);
+    const Project& project = tx.project();
+    const ElementId receive = old.receiveEvent;
+    const bool runs = std::any_of(project.elements().begin(), project.elements().end(), [&](const auto& entry) {
+        const auto* e = entry.second.template tryAs<ExecutionData>();
+        return e && e->start == receive;
+    });
+    if (isCall(sort) && !runs && lifelineOf(project, old.sendEvent) && lifelineOf(project, receive))
+        addExecution(tx, diagram, receive);
     return true;
 }
 
@@ -215,7 +223,7 @@ void addMessageActions(std::vector<MenuAction>& actions, const Project& project,
         for (const auto& [sort, name] : {std::pair{MessageSort::SynchCall, "to_sync"}, std::pair{MessageSort::AsynchCall, "to_async"},
                                          std::pair{MessageSort::AsynchSignal, "to_signal"}})
             actions.push_back({key(name),
-                               [=, sort = sort](Transaction& tx) { return setSort(tx, id, sort) && tidy(tx, diagram); },
+                               [=, sort = sort](Transaction& tx) { return setSort(tx, diagram, id, sort) && tidy(tx, diagram); },
                                true, m.sort == sort});
         const bool complete = lifelineOf(project, m.sendEvent) && lifelineOf(project, m.receiveEvent);
         if (m.sort == MessageSort::SynchCall && complete)

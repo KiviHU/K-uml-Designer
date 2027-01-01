@@ -131,3 +131,53 @@ TEST_CASE_FIXTURE(Mouse, "dragging and resizing a fragment with the mouse") {
     CHECK(bounds(box).min().y < height(line)); // now it comes first
     CHECK(time(elementOf(box)) < time(line));
 }
+
+TEST_CASE_FIXTURE(Mouse, "moving the head of a lifeline down with the mouse") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    const ViewId line = connect("async", a, b, 140);
+    frame();
+    const float top = bounds(b).min().y;
+    pull({axis(b), top + 10}, {axis(b), top + 130});
+    CHECK(bounds(b).min().y == doctest::Approx(top + 120).epsilon(0.1));
+    CHECK(bounds(a).min().y == top);
+    CHECK(height(line) > bounds(b).min().y + 32);
+}
+
+TEST_CASE_FIXTURE(Mouse, "pulling the lower edge of an execution with the mouse") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    const ViewId call = connect("sync", a, b, 140);
+    const ViewId reply = replyTo(call);
+    const ViewId bar = viewOf(all(K::ExecutionSpecification).at(0));
+    frame();
+    const Rect old = bounds(bar);
+    pull(old.center(), old.center()); // selects it, which shows the handles
+    pull({old.center().x, old.max().y}, {old.center().x, old.max().y + 90});
+    CHECK(height(reply) == doctest::Approx(old.max().y + 90).epsilon(0.05));
+    CHECK(bounds(bar).max().y == doctest::Approx(height(reply)));
+    CHECK(bounds(bar).min().y == doctest::Approx(old.min().y));
+}
+
+TEST_CASE_FIXTURE(Mouse, "pulling one end of a message to the same lifeline") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    const ViewId call = connect("sync", a, a, 140);
+    const ViewId reply = replyTo(call);
+    frame();
+    const Project before = project;
+    const float top = height(call), bottom = edge(call).bends.back().y, back = height(reply);
+    const float right = axis(a) + 35;
+    pull({right, (top + bottom) / 2}, {right, (top + bottom) / 2}); // selects it
+    const Vec2 end{axis(a) + 5, bottom};
+
+    grab(end, end + Vec2{0, -20});
+    CHECK(edge(call).bends.back().y == doctest::Approx(bottom - 20));
+    moveTo({axis(b), bottom}); // over another lifeline it connects instead
+    CHECK(edge(call).bends.back().y == bottom);
+    moveTo(end + Vec2{0, -20});
+    button(false);
+    CHECK(height(call) == top);
+    CHECK(edge(call).bends.back().y == doctest::Approx(bottom - 20));
+    CHECK(height(reply) == back);
+    CHECK(edge(call).target == a);
+    stack.undo(project);
+    CHECK((project == before));
+}

@@ -42,6 +42,10 @@ public:
     virtual void polygon(std::span<const Vec2> points, const Color& fill, const Stroke& stroke) = 0; // convex
     virtual void text(Vec2 topLeft, std::string_view text, const Color& color,
                       FontStyle style = FontStyle::Regular, bool underline = false) = 0;
+    // Reads from bottom to top. It covers the measured size with width and height
+    // swapped; `topLeft` is the corner of that area.
+    virtual void textUpwards(Vec2 topLeft, std::string_view text, const Color& color,
+                             FontStyle style = FontStyle::Regular) = 0;
 };
 
 } // namespace kuml

@@ -140,16 +140,21 @@ NodeBounds fitToContent(const Diagram& diagram, const std::vector<ViewId>& nodes
         const int i = *it;
         if (mode[i] == Mode::Keep)
             continue;
-        const NodeContent content = describe(*tree.nodes[i]);
-        Rect rect = bounds[i];
+        NodeContent content = describe(*tree.nodes[i]);
+        // Computed with the header on top, and turned back at the end.
+        const bool sideways = content.isContainer && diagram.leftToRight;
+        const auto upright = [sideways](const Rect& r) { return sideways ? turned(r) : r; };
+        if (sideways)
+            content.minSize = turned(content.minSize);
+        Rect rect = upright(bounds[i]);
         if (mode[i] == Mode::Fit)
             rect.size = fitSize(content, measurer);
 
         std::optional<Extent> inner;
         if (content.isContainer)
             for (const int child : tree.children[i]) {
-                const Vec2 low = bounds[child].min();
-                const Vec2 high = bounds[child].max();
+                const Vec2 low = upright(bounds[child]).min();
+                const Vec2 high = upright(bounds[child]).max();
                 if (!inner)
                     inner = {low.x, low.y, high.x, high.y};
                 inner = {std::min(inner->left, low.x), std::min(inner->top, low.y),
@@ -163,9 +168,9 @@ NodeBounds fitToContent(const Diagram& diagram, const std::vector<ViewId>& nodes
             rect = {pos, Vec2{std::max(own.x, inner->right + kContainerPadding),
                               std::max(own.y, inner->bottom + kContainerPadding)} - pos};
         }
-        bounds[i] = rect;
-        if (rect != tree.nodes[i]->bounds)
-            result.emplace(tree.nodes[i]->id, rect);
+        bounds[i] = upright(rect);
+        if (bounds[i] != tree.nodes[i]->bounds)
+            result.emplace(tree.nodes[i]->id, bounds[i]);
     }
     return result;
 }

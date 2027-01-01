@@ -36,6 +36,7 @@ struct Line {
     ViewId view;
     float axis = 0.0f;
     float width = 0.0f;
+    float head = kTop;  // top edge of the head, unless a message creates it
     int create = kNone; // the item of the message that creates it
     float top(const Diagram& diagram) const { return diagram.nodes.at(view).bounds.pos.y; }
 };
@@ -53,6 +54,9 @@ struct Item {
     // As the user left it.
     bool placed = false; // has a position
     bool dragged = false;
+    bool fresh = false;         // Row: drawn just now, its end has no height yet
+    float height = 0.0f;        // Row, part 1: how far it was below part 0
+    std::optional<float> place; // where it was, if only one end of it has moved
     float y = 0.0f, bottom = 0.0f;
     float left = 0.0f, right = 0.0f; // Fragment and Block
     float loose = 0.0f;              // Row: from the lifeline to the loose end
@@ -84,6 +88,8 @@ struct Execution {
     ElementId element;
     ViewId view;
     ElementId start, finish;
+    float tail = kBarHeight; // how long it goes on after `finish`
+    std::set<int> passes;    // fragments that begin while it goes on
 };
 
 class Tidy {
@@ -149,9 +155,11 @@ public:
     }
 
     void writeViews(bool model) {
+        numberItems();
+        fixExecutions();
+        coverAll();
         layoutTime();
         layoutLines();
-        fixExecutions();
         if (model) {
             writeCovered();
             for (const Execution& e : executions_) {
@@ -222,8 +230,12 @@ private:
 
     void readLines() {
         for (const auto& [id, node] : view().nodes)
-            if (findKind(project(), node.element, K::Lifeline))
-                lines_.push_back({node.element, id, node.bounds.center().x, node.bounds.size.x});
+            if (findKind(project(), node.element, K::Lifeline)) {
+                Line line{node.element, id, node.bounds.center().x, node.bounds.size.x};
+                if (const Placement* old = recorded(id); old && mode_ == TidyMode::Positions)
+                    line.head = std::max(old->gap.x, kTop); // -1 in older files
+                lines_.push_back(line);
+            }
         std::sort(lines_.begin(), lines_.end(),
                   [](const Line& a, const Line& b) { return std::tie(a.axis, a.view) < std::tie(b.axis, b.view); });
     }
@@ -237,21 +249,63 @@ private:
 
     int lineOfEvent(ElementId event) const { return lineOf(lifelineOf(project(), event)); }
 
-    // Heads cannot be moved up or down. If one was, the whole selection was
-    // dragged sideways and the vertical part of the movement does not count.
+    // Each head may have a height of its own. What lies on the lifeline is dragged
+    // along with it, but keeps its place in time: that movement does not count.
+    // With all messages selected, however, everything moves.
     void readShift() {
-        for (const Line& line : lines_)
+        std::vector<Line*> moved;
+        for (Line& line : lines_)
             if (const Placement* old = recorded(line.view)) {
                 const Rect& now = view().nodes.at(line.view).bounds;
-                if (!same(now.pos.y, old->pos.y) && same(now.size.y, old->size.y))
-                    ignored_ = now.pos.y - old->pos.y;
+                if (!same(now.pos.y, old->pos.y) && same(now.size.y, old->size.y)) {
+                    ignored_.push_back(now.pos.y - old->pos.y);
+                    if (old->gap.x >= 0.0f || same(old->pos.y, kTop)) // not one that a message creates
+                        moved.push_back(&line);
+                }
             }
+        if (moved.empty())
+            return;
+        float shift = ignored_.front();
+        if (std::any_of(ignored_.begin(), ignored_.end(), [&](float by) { return !same(by, shift); })) {
+            for (Line* line : moved) // put in line by something else than the mouse
+                line->head = std::max(view().nodes.at(line->view).bounds.pos.y, kTop);
+            return;
+        }
+        float highest = moved.front()->head;
+        for (const Line* line : moved)
+            highest = std::min(highest, line->head);
+        shift = std::max(shift, kTop - highest);
+        // Easily back in line with the others.
+        std::vector<float> levels{kTop};
+        for (Line& line : lines_)
+            if (std::find(moved.begin(), moved.end(), &line) == moved.end())
+                levels.push_back(line.head);
+        for (const float level : levels)
+            if (std::abs(highest + shift - level) < kSnap) {
+                shift = level - highest;
+                break;
+            }
+        for (Line* line : moved)
+            line->head += shift;
+
+        bool any = false, all = true;
+        for (const auto& [id, edge] : view().edges)
+            if (const Placement* old = recorded(id); old && !edge.bends.empty()) {
+                any = true;
+                all = all && same(edge.bends.front().y - old->pos.y, ignored_.front());
+            }
+        if (any && all)
+            together_ = shift;
+    }
+
+    bool isIgnored(float shift) const {
+        return std::any_of(ignored_.begin(), ignored_.end(), [&](float by) { return same(by, shift); });
     }
 
     // The bounds of a node without the part of a movement that does not count.
     Rect boundsOf(ViewId id) const {
         Rect bounds = view().nodes.at(id).bounds;
-        if (const Placement* old = recorded(id); old && ignored_ != 0.0f && same(bounds.pos.y - old->pos.y, ignored_))
+        if (const Placement* old = recorded(id); old && isIgnored(bounds.pos.y - old->pos.y))
             bounds.pos.y = old->pos.y;
         if (const auto it = pulled_.find(id); it != pulled_.end())
             bounds.pos = bounds.pos + it->second;
@@ -286,7 +340,7 @@ private:
     void readContainers() {
         for (const auto& [id, node] : view().nodes)
             nodeByElement_.emplace(node.element, id);
-        containers_.push_back({interaction_, {}, kNone, true, kTop + kHeadHeight, 0.0f, {}});
+        containers_.push_back({interaction_, {}, kNone, true, kTop + kHeadHeight - together_, 0.0f, {}});
         containerByElement_.emplace(interaction_, 0);
         for (std::size_t c = 0; c < containers_.size(); ++c) { // grows
             const ElementId owner = containers_[c].element;
@@ -440,10 +494,23 @@ private:
             const Placement* old = recorded(id);
             if (item.placed && old) {
                 float moved = first - old->pos.y;
-                if (ignored_ != 0.0f && same(moved, ignored_))
+                if (isIgnored(moved))
                     moved = 0.0f;
                 item.dragged = !same(moved, 0.0f);
                 item.y = item.bottom = old->pos.y + moved;
+            }
+            item.fresh = edge.bends.size() < 2;
+            float height = second - first;
+            if (item.split && from == to && item.placed && old && !item.fresh) {
+                if (old->size.y > 0.0f)
+                    height = old->size.y;
+                else if (old->gap.y > 0.0f && !isSplitInModel(*m))
+                    height = old->gap.y; // nothing in between
+                if (!same(height, second - first)) { // keeps its place in time
+                    stretching_ = true;
+                    item.dragged = false;
+                    item.place = old->pos.y;
+                }
             }
             if (!sends || !receives) {
                 const float axis = lines_[item.lines.front()].axis;
@@ -462,6 +529,9 @@ private:
             if (receiving.split) {
                 receiving.part = 1;
                 receiving.events = {m->receiveEvent};
+                receiving.height = height;
+                if (receiving.place)
+                    *receiving.place += height;
                 receiving.y = receiving.bottom = receiving.y + (second - first);
                 readGap(receiving);
                 itemOfEvent_[m->receiveEvent] = add(std::move(receiving));
@@ -519,9 +589,7 @@ private:
             return std::nullopt;
         if (!view().edges.contains(item.view))
             return old->pos.y + old->size.y * 0.5f; // a cross
-        const auto& bends = view().edges.at(item.view).bends;
-        const float height = item.part == 1 && bends.size() > 1 ? bends[1].y - bends[0].y : 0.0f;
-        return old->pos.y + height;
+        return old->pos.y + item.height;
     }
 
     // The length of a bar says which events it connects. This is worked out
@@ -540,10 +608,78 @@ private:
             if (!itemOfEvent_.contains(e.start))
                 continue; // not on this diagram
             const Placement* old = e.view ? recorded(e.view) : nullptr;
-            if (old && hasStart && hasFinish && mode_ == TidyMode::Positions)
+            if (old && hasStart && hasFinish && mode_ == TidyMode::Positions && !moveEnds(e, *old))
                 readBar(e, *old);
+            if (e.view)
+                readTail(e, old);
             executions_.push_back(e);
         }
+    }
+
+    // The reply that ends this execution, which starts with the call it answers.
+    bool endsWithReply(const Execution& e) const {
+        const OccurrenceData* finish = occurrence(project(), e.finish);
+        const MessageData* reply = finish ? message(project(), finish->message) : nullptr;
+        if (!reply || reply->sort != MessageSort::Reply || reply->sendEvent != e.finish)
+            return false;
+        const MessageData* call = message(project(), reply->replyTo);
+        return call && call->receiveEvent == e.start;
+    }
+
+    // Moves the message of an event, as if it had been dragged itself.
+    void moveEvent(ElementId event, float to) {
+        const auto home = homeOf(event);
+        if (!home)
+            return;
+        int index = itemOfEvent_.at(event);
+        if (items_[index].part == 1)
+            --index;
+        const float by = to - *home;
+        for (const int i : {index, index + 1}) {
+            if (i > index && !items_[index].split)
+                break;
+            items_[i].y += by;
+            items_[i].bottom += by;
+            items_[i].dragged = true;
+        }
+    }
+
+    // The bar of an answered call lies between the two messages, so that dragging
+    // one of its edges moves the message there. False for all other bars.
+    bool moveEnds(const Execution& e, const Placement& old) {
+        if (!isResized(e.view) || !endsWithReply(e))
+            return false;
+        const Rect& now = view().nodes.at(e.view).bounds;
+        if (!same(now.min().y, old.pos.y))
+            moveEvent(e.start, now.min().y);
+        if (!same(now.max().y, old.pos.y + old.size.y))
+            moveEvent(e.finish, now.max().y);
+        return true;
+    }
+
+    // How far the bar goes on after its last event.
+    void readTail(Execution& e, const Placement* old) {
+        if (e.start != e.finish)
+            e.tail = 0.0f;
+        if (endsWithReply(e) || !hasPosition(e.view))
+            return;
+        const Rect& now = view().nodes.at(e.view).bounds;
+        if (!old) {
+            if (e.start == e.finish)
+                e.tail = now.size.y;
+            return;
+        }
+        const auto home = homeOf(e.finish);
+        if (!home)
+            return;
+        const float bottom = isResized(e.view) ? now.max().y : old->pos.y + old->size.y;
+        e.tail = std::max(bottom - *home, e.tail);
+        if (isResized(e.view) && e.start != e.finish && e.tail < kSnap)
+            e.tail = 0.0f; // exactly to the event
+        for (std::size_t i = 0; i < items_.size(); ++i)
+            if (const Placement* frame = recorded(items_[i].view);
+                frame && items_[i].part == 0 && items_[i].kind != Item::Kind::Row && frame->pos.y > *home && frame->pos.y < bottom)
+                e.passes.insert(static_cast<int>(i));
     }
 
     void readBar(Execution& e, const Placement& old) {
@@ -551,13 +687,6 @@ private:
         const Rect bar = resized ? view().nodes.at(e.view).bounds : Rect{old.pos, old.size};
         const float top = bar.min().y;
         const float bottom = bar.max().y;
-        if (!resized) {
-            const auto start = homeOf(e.start);
-            const auto finish = homeOf(e.finish);
-            const float shown = e.start == e.finish && finish ? *finish + kBarHeight : finish.value_or(bottom);
-            if (!start || !finish || (same(*start, top) && same(shown, bottom)))
-                return;
-        }
         struct Candidate {
             float y;
             ElementId event;
@@ -570,6 +699,18 @@ private:
                 candidates.push_back({*home, event, recorded(items_[index].view)->container});
         std::sort(candidates.begin(), candidates.end(),
                   [](const Candidate& a, const Candidate& b) { return std::tie(a.y, a.event) < std::tie(b.y, b.event); });
+        if (!resized) { // unless the model has changed meanwhile, everything is known
+            const auto from = homeOf(e.start);
+            const auto to = homeOf(e.finish);
+            if (!from || !to)
+                return;
+            const ViewId container = recorded(items_[itemOfEvent_.at(e.start)].view)->container;
+            const bool more = std::any_of(candidates.begin(), candidates.end(), [&](const Candidate& c) {
+                return c.container == container && c.y > *to + 0.5f && c.y <= bottom + 0.5f;
+            });
+            if (same(*from, top) && *to <= bottom + kTolerance && !more)
+                return;
+        }
         const auto start = std::find_if(candidates.begin(), candidates.end(),
                                         [&](const Candidate& c) { return c.y >= top - 0.5f; });
         if (start == candidates.end())
@@ -752,7 +893,8 @@ private:
             std::stable_sort(c.items.begin(), c.items.end(), [&](int a, int b) {
                 const Item& x = items_[a];
                 const Item& y = items_[b];
-                return std::tie(x.y, x.dragged, x.element, x.part) < std::tie(y.y, y.dragged, y.element, y.part);
+                const float from = x.place.value_or(x.y), to = y.place.value_or(y.y);
+                return std::tie(from, x.dragged, x.element, x.part) < std::tie(to, y.dragged, y.element, y.part);
             });
     }
 
@@ -970,10 +1112,28 @@ private:
             return row ? kLoopHeight : kBlockGap;
         if (!row)
             return kRowGap;
+        const bool chosen = item.placed && !item.fresh;
         if (item.part == 1 && before->element == item.element)
-            return kLoopHeight;
+            return chosen ? kLeastLoopHeight : kLoopHeight;
         const MessageData* m = message(project(), item.element);
-        return m && m->sort == MessageSort::Reply && m->replyTo == before->element ? kReplyGap : kRowGap;
+        if (m && m->sort == MessageSort::Reply && m->replyTo == before->element)
+            return item.placed ? kLeastReplyGap : kReplyGap;
+        return chosen && item.split && item.lines.size() == 1 ? kLoopGap : kRowGap;
+    }
+
+    // The lowest head among the lifelines that an item touches.
+    float lowestHead(const Item& item) const {
+        float head = kTop;
+        for (const int line : isFrame(item) ? item.covered : item.lines)
+            if (lines_[line].create == kNone)
+                head = std::max(head, lines_[line].head);
+        return head;
+    }
+
+    // Nothing happens on a lifeline above its head.
+    float earliest(const Item& item) const {
+        const float head = lowestHead(item);
+        return head <= kTop ? 0.0f : head + kHeadHeight + (item.kind == Item::Kind::Row ? kFirstRow : kBlockGap);
     }
 
     // Distances survive as far as there is room. If something between two items
@@ -992,11 +1152,12 @@ private:
             item.previous = before ? before->view : c.view;
             float gap = least;
             if (item.placed && c.placed) {
-                gap = item.y - old;
-                if (!item.dragged && item.oldGap >= 0.0f && item.oldPrevious != item.previous)
+                gap = item.y - (stretching_ ? end : old); // the others stay where they are if they can
+                if (!stretching_ && !item.dragged && item.oldGap >= 0.0f && item.oldPrevious != item.previous)
                     gap = std::min(gap, item.oldGap);
                 gap = std::max(gap, least);
             }
+            gap = std::max(gap, earliest(item) - end);
             item.gap = gap;
             item.top = item.end = end + gap;
             if (item.kind == Item::Kind::Fragment) {
@@ -1004,7 +1165,9 @@ private:
                 for (const int operand : item.operands)
                     item.end = layoutContainer(operand, item.end);
             } else if (item.kind == Item::Kind::Block) {
-                item.end += item.lines.empty() ? kUseHeight : kFreeBarHeight;
+                item.end += item.lines.empty() ? kUseHeight
+                            : item.placed      ? std::max(item.bottom - item.y, kBarHeight)
+                                               : kFreeBarHeight;
             }
             old = item.placed ? item.bottom : old + gap + (item.end - item.top);
             end = item.end;
@@ -1016,6 +1179,11 @@ private:
             c.end = top + kOperandHeight;
         else
             c.end = end + (before->kind == Item::Kind::Row ? kOperandBottom : kBlockGap);
+        if (number != 0)
+            for (const Execution& e : executions_) // the operand makes room for its bars
+                if (const auto it = itemOfEvent_.find(e.finish); it != itemOfEvent_.end() && e.view && items_[it->second].container == number)
+                    if (const int line = lineOf(project().get(e.element).as<ExecutionData>().covered); line != kNone)
+                        c.end = std::max(c.end, endOf(e, line) + kBarMargin);
         return c.end;
     }
 
@@ -1118,6 +1286,9 @@ private:
             const Line& last = lines_[item.covered.back()];
             left = first.axis - first.width * 0.5f;
             right = last.axis + last.width * 0.5f;
+        } else if (item.kind == Item::Kind::Fragment) { // no lifelines at all: it keeps its size
+            left += kBlockGap;
+            right -= kBlockGap;
         }
         if (item.kind == Item::Kind::Block) {
             const Element* target = project().find(project().get(item.element).as<InteractionUseData>().refersTo);
@@ -1152,7 +1323,7 @@ private:
         return lines_[item.lines.front()].axis + kLoopWidth + 2 * kBarWidth + textWidth(toUmlText(project(), item.element));
     }
 
-    void layoutLines() {
+    void coverAll() {
         for (const int i : containers_[0].items)
             if (isFrame(items_[i]))
                 cover(i);
@@ -1163,7 +1334,9 @@ private:
         for (const int i : containers_[0].items) // a break inside may have grown
             if (items_[i].kind == Item::Kind::Fragment)
                 growCover(i);
+    }
 
+    void layoutLines() {
         struct Distance {
             std::size_t from, to;
             float least;
@@ -1281,8 +1454,43 @@ private:
         newRecord_[id] = p;
     }
 
+    // Where a bar stops: as long as the user made it, but before whatever comes
+    // next on the lifeline. It may go on beside a whole fragment.
+    float endOf(const Execution& e, int line) const {
+        const auto known = itemOfEvent_.find(e.finish);
+        const Item& finish = items_[known == itemOfEvent_.end() ? itemOfEvent_.at(e.start) : known->second];
+        float end = finish.top + e.tail;
+        float least = e.start == e.finish ? kBarHeight : 0.0f;
+        for (std::size_t i = 0; i < items_.size(); ++i) {
+            const Item& item = items_[i];
+            if (item.top <= finish.top || !holds(isFrame(item) ? item.covered : item.lines, line))
+                continue;
+            if (e.passes.contains(static_cast<int>(i)) && finish.top + e.tail > item.top)
+                continue;
+            if (isPassed(e, item.container)) // together with the fragment around it
+                continue;
+            end = std::min(end, item.top - kBarMargin);
+            least = std::min(least, item.top - finish.top - 2.0f); // would seem to include it
+        }
+        return std::max(end, finish.top + least);
+    }
+
+    bool isPassed(const Execution& e, int container) const {
+        for (int c = container; c > 0; c = std::max(items_[containers_[c].fragment].container, 0))
+            if (e.passes.contains(containers_[c].fragment))
+                return true;
+        return false;
+    }
+
     void writeNodes(Diagram& result) {
         float bottom = std::max(containers_[0].end + kTail, kTop + kMinLine);
+        for (const Line& line : lines_)
+            if (line.create == kNone)
+                bottom = std::max(bottom, line.head + kMinLine);
+        for (const Execution& e : executions_)
+            if (const int line = lineOf(project().get(e.element).as<ExecutionData>().covered);
+                e.view && line != kNone)
+                bottom = std::max(bottom, endOf(e, line) + kBarHeight);
         std::vector<float> ends(lines_.size(), bottom);
         for (const Item& item : items_) { // destroyed for good
             if (item.container != 0 || item.kind != Item::Kind::Row)
@@ -1300,11 +1508,12 @@ private:
         }
         for (std::size_t i = 0; i < lines_.size(); ++i) {
             const Line& line = lines_[i];
-            const float top = line.create == kNone ? kTop : items_[line.create].top - kHeadHeight * 0.5f;
+            const float top = line.create == kNone ? line.head : items_[line.create].top - kHeadHeight * 0.5f;
             const NodeView& old = result.nodes.at(line.view);
             place(result, line.view,
                   {{line.axis - line.width * 0.5f, top}, {line.width, std::max(ends[i] - top, kHeadHeight)}}, {},
                   old.autoSize, nullptr);
+            newRecord_[line.view].gap.x = line.create == kNone ? line.head : -1.0f;
         }
         for (const Item& item : items_) {
             if (!item.view || !result.nodes.contains(item.view))
@@ -1354,8 +1563,8 @@ private:
             const Item& start = items_[itemOfEvent_.at(e.start)];
             const auto known = itemOfEvent_.find(e.finish);
             const Item& finish = known == itemOfEvent_.end() ? start : items_[known->second];
+            const float bottom = endOf(e, line);
             const ViewId parent = start.container == finish.container ? containers_[start.container].view : ViewId{};
-            const float bottom = &finish == &start ? start.top + kBarHeight : finish.top;
             bars.push_back({e.view, line, start.top, bottom, parent, nullptr});
         }
         for (const Item& item : items_)
@@ -1387,6 +1596,8 @@ private:
             edge.bends = {{x, item.top}};
             Placement p{containers_[item.container].view, item.previous, {x, item.top}, {axis, 0.0f}, {item.gap, -1.0f}};
             if (item.split) {
+                if (item.lines.size() == 1)
+                    p.size.y = items_[i + 1].top - item.top;
                 edge.bends.push_back({lines_[item.lines.back()].axis, items_[i + 1].top});
                 p.gap.y = items_[i + 1].gap;
             }
@@ -1400,7 +1611,9 @@ private:
     ElementId interaction_;
     Record record_, newRecord_;
     bool hasRecord_ = false;
-    float ignored_ = 0.0f;
+    bool stretching_ = false; // one end of a message to the same lifeline is dragged
+    std::vector<float> ignored_; // vertical movements of the heads
+    float together_ = 0.0f;      // how far all heads and messages have moved
     float unshifted_ = 0.0f;
     std::vector<Line> lines_; // from left to right
     std::vector<Item> items_;

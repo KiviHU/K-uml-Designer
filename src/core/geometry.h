@@ -30,4 +30,9 @@ struct Rect {
     }
 };
 
+// Mirrored at the diagonal: what was below is now on the right, and the other
+// way round. Doing it twice changes nothing.
+inline Vec2 turned(Vec2 v) { return {v.y, v.x}; }
+inline Rect turned(const Rect& r) { return {turned(r.pos), turned(r.size)}; }
+
 } // namespace kuml

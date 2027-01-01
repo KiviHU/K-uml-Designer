@@ -10,9 +10,60 @@ TEST_CASE_FIXTURE(SequenceEditor, "lifelines share a top edge and do not overlap
     CHECK(bounds(a).min().y == bounds(b).min().y);
     CHECK_FALSE((bounds(a).max().x > bounds(b).min().x && bounds(b).max().x > bounds(a).min().x));
     CHECK(project.get(elementOf(a)).name != project.get(elementOf(b)).name);
-    drag(b, {-400, 70});
+    drag(b, {-400, 7}); // not quite straight
     CHECK(axis(b) < axis(a));
     CHECK(bounds(a).min().y == bounds(b).min().y);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a lifeline can be moved up and down") {
+    const ViewId a = lifeline(100), b = lifeline(300), c = lifeline(500);
+    const ViewId first = connect("async", a, c, 130), second = connect("async", a, b, 180), third = connect("async", b, a, 220);
+    const float top = bounds(a).min().y, distance = height(third) - height(second);
+    const Project before = project;
+
+    SUBCASE("its messages stay below its head, the earlier ones do not move") {
+        const float early = height(first);
+        drag(b, {0, 200});
+        CHECK(bounds(b).min().y == top + 200);
+        CHECK(bounds(a).min().y == top);
+        CHECK(height(first) == early);
+        CHECK(height(second) >= bounds(b).min().y + 32);
+        CHECK(height(third) - height(second) == doctest::Approx(distance));
+        drag(a, {-20, 0}); // the head keeps its place
+        CHECK(bounds(b).min().y == top + 200);
+        drag(b, {0, -195}); // nearly back
+        CHECK(bounds(b).min().y == top);
+        drag(b, {0, -100}); // not above the others
+        CHECK(bounds(b).min().y == top);
+    }
+    SUBCASE("without messages there is always some line below the head") {
+        const ViewId d = lifeline(700);
+        drag(d, {0, 600});
+        CHECK(bounds(d).min().y == top + 600);
+        CHECK(bounds(d).size.y > 100);
+    }
+    SUBCASE("everything together") {
+        for (const float by : {150.0f, -150.0f}) {
+            const float heads = bounds(a).min().y, messages = height(first);
+            edit([&](Transaction& tx) {
+                for (const ViewId id : {a, b, c, first, second, third})
+                    shift(tx, id, {0, by});
+                return true;
+            });
+            CHECK(bounds(a).min().y == heads + by);
+            CHECK(bounds(c).min().y == heads + by);
+            CHECK(height(first) == doctest::Approx(messages + by));
+            CHECK(height(third) - height(second) == doctest::Approx(distance));
+        }
+    }
+    SUBCASE("a fragment goes below the heads it covers") {
+        const ViewId alt = node("alt", {90, 320});
+        drag(b, {0, 400});
+        CHECK(bounds(alt).min().y >= bounds(b).min().y + 32);
+    }
+    while (stack.canUndo() && !(project == before))
+        stack.undo(project);
+    CHECK((project == before));
 }
 
 TEST_CASE_FIXTURE(SequenceEditor, "a synchronous call comes with an execution and a reply") {
@@ -31,6 +82,221 @@ TEST_CASE_FIXTURE(SequenceEditor, "a synchronous call comes with an execution an
     CHECK(bar.finish == message(reply).sendEvent);
     CHECK(bounds(viewOf(bars[0])).min().y == doctest::Approx(height(call)));
     CHECK(bounds(viewOf(bars[0])).max().y == doctest::Approx(height(reply)));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "an asynchronous call starts an execution without a reply") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("async", a, b, 140);
+    CHECK_FALSE(sequence::replyOf(project, elementOf(call)));
+    REQUIRE(all(K::ExecutionSpecification).size() == 1);
+    const ElementId bar = all(K::ExecutionSpecification)[0];
+    const auto& data = project.get(bar).as<ExecutionData>();
+    CHECK(data.covered == elementOf(b));
+    CHECK(data.start == message(call).receiveEvent);
+    CHECK(data.finish == data.start);
+    const ViewId box = viewOf(bar);
+    CHECK(bounds(box).min().y == doctest::Approx(height(call)));
+    CHECK(bounds(box).size.y == doctest::Approx(40));
+    const auto resize = [&](float length) {
+        edit([&](Transaction& tx) {
+            NodeView& node = tx.edit(diagram).nodes.at(box);
+            node.bounds.size.y = length;
+            node.autoSize = false;
+            return true;
+        });
+    };
+
+    SUBCASE("its length is the running time and can be chosen freely") {
+        resize(300);
+        CHECK(bounds(box).size.y == doctest::Approx(300));
+        CHECK(bounds(b).max().y > bounds(box).max().y);
+        drag(call, {0, 30}); // moves along
+        CHECK(bounds(box).min().y == doctest::Approx(height(call)));
+        CHECK(bounds(box).size.y == doctest::Approx(300));
+        resize(60);
+        CHECK(bounds(box).size.y == doctest::Approx(60));
+    }
+    SUBCASE("it reaches what the receiver does in the meantime") {
+        const ViewId next = connect("async", b, a, 220);
+        CHECK(bounds(box).max().y < height(next));
+        resize(height(next) + 10 - height(call));
+        CHECK(project.get(bar).as<ExecutionData>().finish == message(next).sendEvent);
+        CHECK(bounds(box).max().y == doctest::Approx(height(next)));
+    }
+    SUBCASE("lost and found messages have none") {
+        connect("lost", a, {}, 300);
+        connect("found", {}, a, 340);
+        CHECK(all(K::ExecutionSpecification).size() == 1);
+    }
+    SUBCASE("a signal gets one when it becomes a call") {
+        const ViewId signal = connect("signal", a, b, 300);
+        CHECK(all(K::ExecutionSpecification).size() == 1);
+        menu(signal, "to_async");
+        CHECK(all(K::ExecutionSpecification).size() == 2);
+        menu(signal, "to_sync");
+        CHECK(all(K::ExecutionSpecification).size() == 2);
+    }
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a call to the same lifeline returns as well") {
+    const ViewId a = lifeline(100);
+    const ViewId call = connect("sync", a, a, 140);
+    const ViewId reply = replyTo(call);
+    REQUIRE(reply);
+    REQUIRE(all(K::ExecutionSpecification).size() == 1);
+    const ElementId bar = all(K::ExecutionSpecification)[0];
+    CHECK(project.get(bar).as<ExecutionData>().start == message(call).receiveEvent);
+    CHECK(project.get(bar).as<ExecutionData>().finish == message(reply).sendEvent);
+    const Rect box = bounds(viewOf(bar));
+    CHECK(box.min().y == doctest::Approx(edge(call).bends.back().y));
+    CHECK(box.max().y == doctest::Approx(height(reply)));
+    CHECK(type.edgeAppearance(project, edge(reply)).dashed);
+    CHECK(edge(reply).bends.back().y > height(reply));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "an execution is resized at its own edges") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const auto resize = [&](ViewId box, float top, float bottom) {
+        edit([&](Transaction& tx) {
+            NodeView& node = tx.edit(diagram).nodes.at(box);
+            node.bounds.pos.y += top;
+            node.bounds.size.y += bottom - top;
+            node.autoSize = false;
+            return true;
+        });
+    };
+    const auto bar = [&] { return viewOf(all(K::ExecutionSpecification).at(0)); };
+
+    SUBCASE("the messages of a call follow") {
+        ViewId to = b;
+        SUBCASE("from another lifeline") {}
+        SUBCASE("from the same lifeline") { to = a; }
+        const ViewId call = connect("sync", a, to, 140), reply = replyTo(call);
+        const Rect old = bounds(bar());
+        resize(bar(), 0, 100);
+        CHECK(bounds(bar()).max().y == doctest::Approx(old.max().y + 100));
+        CHECK(bounds(bar()).min().y == doctest::Approx(old.min().y));
+        CHECK(height(reply) == doctest::Approx(old.max().y + 100));
+        resize(bar(), 40, 0);
+        CHECK(bounds(bar()).min().y == doctest::Approx(old.min().y + 40));
+        CHECK(bounds(bar()).max().y == doctest::Approx(old.max().y + 100));
+        CHECK(edge(call).bends.back().y == doctest::Approx(old.min().y + 40));
+        resize(bar(), 0, -50);
+        CHECK(height(reply) == doctest::Approx(old.max().y + 50));
+        CHECK(project.get(elementOf(bar())).as<ExecutionData>().finish == message(reply).sendEvent);
+    }
+    SUBCASE("beyond the last event") {
+        connect("async", a, b, 140);
+        const ViewId next = connect("async", b, a, 200);
+        resize(bar(), 0, 160);
+        CHECK(project.get(elementOf(bar())).as<ExecutionData>().finish == message(next).sendEvent);
+        const float end = bounds(bar()).max().y;
+        CHECK(end > height(next) + 50);
+        drag(next, {0, 20});
+        CHECK(bounds(bar()).max().y == doctest::Approx(end + 20)); // as long after it as before
+    }
+    SUBCASE("beside a whole fragment, or only up to it") {
+        connect("async", a, b, 140);
+        const ViewId alt = node("alt", {90, 260});
+        const float start = bounds(bar()).min().y;
+        CHECK(bounds(bar()).max().y < bounds(alt).min().y);
+        resize(bar(), 0, bounds(alt).max().y + 30 - bounds(bar()).max().y);
+        CHECK(bounds(bar()).max().y == doctest::Approx(bounds(alt).max().y + 30));
+        resize(bar(), 0, start + 50 - bounds(bar()).max().y);
+        CHECK(bounds(bar()).size.y == doctest::Approx(50));
+    }
+    SUBCASE("inside a fragment, which makes room") {
+        const ViewId opt = node("opt", {90, 140});
+        connect("async", a, b, bounds(opt).center().y + 10);
+        resize(bar(), 0, 150);
+        CHECK(bounds(bar()).size.y > 150);
+        CHECK(bounds(opt).max().y > bounds(bar()).max().y);
+    }
+    SUBCASE("without any message") {
+        const ViewId box = node("execution", {axis(b), 150});
+        for (const float by : {120.0f, -60.0f}) {
+            const float before = bounds(box).size.y;
+            resize(box, 0, by);
+            CHECK(bounds(box).size.y == doctest::Approx(before + by));
+        }
+    }
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "messages to the same lifeline can be made lower and higher") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("sync", a, a, 160), reply = replyTo(call);
+    const ViewId next = connect("async", a, b, 400), last = connect("async", a, b, 440);
+    const auto bottom = [&](ViewId id) { return edge(id).bends.back().y; };
+    const auto stretch = [&](ViewId id, EdgeSide side, float by, ViewId over) {
+        return edit([&](Transaction& tx) {
+            return type.stretchEdge(tx.project(), tx.edit(diagram), id, side, {0, by}, over);
+        });
+    };
+    const std::vector<ElementId> order = timeline();
+    const float top = height(call), middle = bottom(call), back = height(reply), end = bottom(reply), after = height(next);
+
+    SUBCASE("its lower end, and nothing else moves") {
+        CHECK(stretch(call, EdgeSide::Target, -20, a));
+        CHECK(height(call) == top);
+        CHECK(bottom(call) == middle - 20);
+        CHECK(height(reply) == back);
+        CHECK(bottom(reply) == end);
+        CHECK(bounds(viewOf(all(K::ExecutionSpecification).at(0))).min().y == middle - 20);
+        CHECK(stretch(call, EdgeSide::Target, -500, a));
+        CHECK(bottom(call) == top + 15);
+        CHECK(stretch(reply, EdgeSide::Target, -500, {}));
+        CHECK(bottom(reply) == back + 15);
+        CHECK(height(next) == after);
+        drag(reply, {0, -500}); // as near as possible, but not before the call
+        CHECK(height(reply) >= bottom(call) + 20);
+        CHECK(timeline() == order);
+    }
+    SUBCASE("its upper end") {
+        CHECK(stretch(call, EdgeSide::Source, 20, a));
+        CHECK(height(call) == top + 20);
+        CHECK(bottom(call) == middle);
+        CHECK(stretch(reply, EdgeSide::Source, -500, a)); // stops at the call
+        CHECK(height(reply) == bottom(call) + 20);
+        CHECK(bottom(reply) == end);
+        CHECK(height(next) == after);
+    }
+    SUBCASE("the next ones make room, in the same order") {
+        CHECK(stretch(call, EdgeSide::Target, 600, a));
+        CHECK(bottom(call) == middle + 600);
+        CHECK(height(reply) == bottom(call) + 20);
+        CHECK(height(next) > bottom(reply));
+        CHECK(height(last) > height(next));
+    }
+    SUBCASE("in a file without the height") {
+        change([&](Transaction& tx) {
+            sequence::Record record = *sequence::readRecord(view());
+            for (auto& [id, placement] : record)
+                if (view().edges.contains(id))
+                    placement.size.y = 0;
+            writeRecord(tx, diagram, record);
+            return true;
+        });
+        CHECK(stretch(call, EdgeSide::Target, 300, a));
+        CHECK(bottom(call) == middle + 300);
+    }
+    SUBCASE("other lines and other lifelines") {
+        Diagram copy = view();
+        CHECK_FALSE(type.stretchEdge(project, copy, call, EdgeSide::Target, {200, 0}, b));
+        CHECK_FALSE(type.stretchEdge(project, copy, next, EdgeSide::Target, {0, 20}, b));
+        CHECK(copy == view());
+    }
+    CHECK(timeline() == order);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "fragments keep their width without any lifeline") {
+    const ViewId a = lifeline(100), alt = node("alt", {90, 140});
+    node("opt", {90, bounds(alt).min().y + 50});
+    erase(a);
+    drag(alt, {0, 10}); // the first tidying without it
+    const float width = bounds(alt).size.x;
+    for (int i = 0; i < 3; ++i)
+        drag(alt, {0, 10});
+    CHECK(bounds(alt).size.x == width);
 }
 
 TEST_CASE_FIXTURE(SequenceEditor, "dragging a message changes the time order") {

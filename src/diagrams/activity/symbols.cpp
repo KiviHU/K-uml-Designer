@@ -180,8 +180,16 @@ void drawNode(Painter& painter, const Project& project, const Diagram& diagram, 
     const Rect& r = node.bounds;
     if (isPartition(element)) {
         // Only lines, so that whatever lies below stays visible.
-        const float header = std::min(headerHeight(content, painter.measurer()), r.size.y);
         painter.rect(r, kNothing, style.border);
+        if (diagram.leftToRight) {
+            const float width = std::min(headerHeight(content, painter.measurer()), r.size.x);
+            painter.rect({r.pos, {width, r.size.y}}, painter.colors().headerFill, style.border);
+            const TextLine& name = content.compartments.front().front();
+            const Rect place = placeText(content, turned(r), painter.measurer()).lines.front().front();
+            painter.textUpwards(turned(place.pos), name.text, painter.colors().text, name.style);
+            return;
+        }
+        const float header = std::min(headerHeight(content, painter.measurer()), r.size.y);
         painter.rect({r.pos, {r.size.x, header}}, painter.colors().headerFill, style.border);
         drawNodeText(painter, content, r);
         return;

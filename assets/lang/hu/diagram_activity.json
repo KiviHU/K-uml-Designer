@@ -1,5 +1,8 @@
 {
   "menu.add_partition": "Partíció hozzáadása mellé",
+  "menu.add_partition_below": "Partíció hozzáadása alá",
+  "menu.left_to_right": "Rajzolás balról jobbra (vízszintes partíciók)",
+  "menu.top_to_bottom": "Rajzolás fentről lefelé (függőleges partíciók)",
   "menu.add_subpartition": "Alpartíció hozzáadása",
   "menu.represents_nothing": "Semmit sem képvisel",
   "menu.to_merge": "Átalakítás egyesítéssé",

@@ -288,7 +288,7 @@ void drawIcon(ImDrawList& list, Icon icon, ImVec2 topLeft, float size, ImU32 col
         break;
     case Icon::ObjectFlow:
         pen.arrow(kFrom, kTo, Head::Open);
-        pen.solid({4.5f, 7.5f}, {8.5f, 11.5f});
+        pen.solid({1.0f, 10.5f}, {5.5f, 15.0f}); // where the line starts on a diagram, too
         break;
 
     case Icon::Lifeline: lifeline(pen, 8, 15); break;

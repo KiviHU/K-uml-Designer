@@ -1,5 +1,8 @@
 {
   "menu.add_partition": "Add partition beside",
+  "menu.add_partition_below": "Add partition below",
+  "menu.left_to_right": "Draw from left to right (horizontal partitions)",
+  "menu.top_to_bottom": "Draw from top to bottom (vertical partitions)",
   "menu.add_subpartition": "Add subpartition",
   "menu.represents_nothing": "Represents nothing",
   "menu.to_merge": "Turn into merge",

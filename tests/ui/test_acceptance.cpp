@@ -521,6 +521,65 @@ TEST_CASE("acceptance: activity diagram") {
     p.roundTrips();
 }
 
+TEST_CASE("partitions are added and turned with the buttons of the Properties panel") {
+    Program p;
+    p.begin(DiagramKind::Activity);
+    const ViewId lane = p.place("activity.partition", p.at(40, 40));
+    p.tool("activity.fork");
+    p.click(p.screen(p.at(100, 150)));
+    const auto lanes = [&] {
+        std::vector<Rect> result;
+        for (const auto& [id, node] : p.diagram().nodes)
+            if (p.project().get(node.element).kind == ElementKind::ActivityPartition)
+                result.push_back(node.bounds);
+        return result;
+    };
+    const auto press = [&](const std::string& key) {
+        selectElement(p.context(), p.diagram().nodes.at(lane).element);
+        p.frames(3);
+        p.clickItem("###properties", {"###diagram_activity.menu." + key});
+        p.frames(3);
+    };
+    press("add_partition");
+    REQUIRE(lanes().size() == 2);
+    CHECK(lanes()[1].pos.x == lanes()[0].max().x);
+    { // both follow the mouse down
+        const std::vector<Rect> old = lanes();
+        const Vec2 header = old[1].pos + Vec2{old[1].size.x * 0.5f, 8};
+        p.drag(p.screen(header), p.screen(header + Vec2{0, 60}));
+        for (std::size_t i = 0; i < 2; ++i)
+            CHECK(lanes()[i].pos.y == doctest::Approx(old[i].pos.y + 60).epsilon(0.05));
+        CHECK(lanes()[0].pos.y == lanes()[1].pos.y);
+    }
+    press("left_to_right");
+    CHECK(p.diagram().leftToRight);
+    CHECK(lanes()[1].pos.y == lanes()[0].max().y);
+    press("add_partition_below");
+    REQUIRE(lanes().size() == 3);
+    CHECK(lanes()[2].pos.y == lanes()[0].max().y);
+    p.roundTrips();
+
+    for (const auto& [id, node] : p.diagram().nodes)
+        if (p.project().get(node.element).kind == ElementKind::ForkNode) {
+            const Vec2 size = node.bounds.size;
+            const ViewId fork = id;
+            selectElement(p.context(), node.element);
+            p.frames(3);
+            p.clickItem("###properties", {"###diagram_activity.menu.rotate"});
+            p.frames(3);
+            CHECK(p.diagram().nodes.at(fork).bounds.size == turned(size));
+            break;
+        }
+
+    // Without a selection the panel offers what concerns the whole diagram.
+    p.context().selection.element = {};
+    p.context().selection.views.clear();
+    p.frames(3);
+    p.clickItem("###properties", {"###diagram_activity.menu.top_to_bottom"});
+    p.frames(3);
+    CHECK_FALSE(p.diagram().leftToRight);
+}
+
 TEST_CASE("acceptance: every text in all three languages, nothing else changes") {
     Program p;
     setProject(p.context(), makeSampleProject());

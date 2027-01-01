@@ -34,7 +34,7 @@ void step(SequenceEditor& e, Random& random) {
     const std::vector<std::string> edges{"sync", "async", "signal", "create", "delete", "reply", "lost", "found"};
     const Vec2 at{random.between(0, 900), random.between(40, 900)};
     std::vector<ViewId> any = viewsOf(e, true, true);
-    switch (random.below(10)) {
+    switch (random.below(14)) {
     case 0: case 1:
         e.node(random.of(nodes), at);
         break;
@@ -55,6 +55,43 @@ void step(SequenceEditor& e, Random& random) {
             e.drag(id, {random.between(-200, 200), random.between(-300, 300)});
         }
         break;
+    case 10: case 11: { // one edge of an execution
+        std::vector<ViewId> bars;
+        for (const auto& [id, node] : e.view().nodes)
+            if (const Element* element = e.project.find(node.element); element && element->kind == ElementKind::ExecutionSpecification)
+                bars.push_back(id);
+        if (bars.empty())
+            break;
+        const ViewId id = random.of(bars);
+        const bool top = random.below(3) == 0;
+        const float by = random.between(-200, 300);
+        e.edit([&](Transaction& tx) {
+            NodeView& node = tx.edit(e.diagram).nodes.at(id);
+            const float height = std::max(20.0f, node.bounds.size.y + by);
+            if (top)
+                node.bounds.pos.y -= height - node.bounds.size.y;
+            node.bounds.size.y = height;
+            node.autoSize = false;
+            return true;
+        });
+        break;
+    }
+    case 12: case 13: { // one end of a message to the same lifeline
+        std::vector<ViewId> loops;
+        for (const auto& [id, line] : e.view().edges)
+            if (line.source && line.source == line.target)
+                loops.push_back(id);
+        if (loops.empty())
+            break;
+        const ViewId id = random.of(loops);
+        const EdgeSide side = random.below(2) == 0 ? EdgeSide::Source : EdgeSide::Target;
+        const float by = random.between(-200, 200);
+        e.edit([](Transaction&) { return true; }); // catches up with what was erased
+        const auto order = e.timeline();
+        e.edit([&](Transaction& tx) { return e.type.stretchEdge(tx.project(), tx.edit(e.diagram), id, side, {0, by}, {}); });
+        CHECK(e.timeline() == order);
+        break;
+    }
     case 8:
         if (any.size() > 12)
             e.erase(random.of(any));

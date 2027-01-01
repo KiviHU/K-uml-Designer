@@ -43,10 +43,11 @@ struct MenuAction {
     std::function<bool(Transaction&)> apply; // false: nothing was changed
     bool enabled = true;
     bool checked = false;
+    bool inProperties = false; // also a button in the Properties panel
 };
 
 enum class EdgeEnd : std::uint8_t {
-    None, OpenArrow, FilledArrow, HollowTriangle, HollowDiamond, FilledDiamond, Cross, Circle,
+    None, OpenArrow, FilledArrow, HollowTriangle, HollowDiamond, FilledDiamond, Cross, Circle, Square,
 };
 
 struct EdgeAppearance {
@@ -96,14 +97,31 @@ public:
     // after canReconnect(). reconnect() returns false if it changed nothing.
     virtual bool canReconnect(Project& project, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const;
     virtual bool reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const;
+    // One end of a fixed line is dragged by `by`, with the mouse over the node
+    // `over`. True if that changes the shape of the line instead of reconnecting it.
+    virtual bool stretchEdge(const Project&, Diagram&, ViewId /*edge*/, EdgeSide, Vec2 /*by*/, ViewId /*over*/) const {
+        return false;
+    }
     // A node was dropped inside another container, or outside of all (empty
     // parent). Changes the owner in the model and NodeView::parent, if that makes
     // sense here. Returns false, and changes nothing, to leave it where it belongs.
     virtual bool reparent(Transaction&, DiagramId, ViewId /*node*/, ViewId /*parent*/) const { return false; }
+    // While `nodes` are dragged by `shift`: what else moves, and how far, because it
+    // has to stay in line with them, like the partitions next to a dragged one. May
+    // correct the shift. `start` is the diagram at the start of the drag.
+    struct Companions {
+        std::set<ViewId> nodes;
+        Vec2 shift;
+    };
+    virtual Companions dragCompanions(const Project&, const Diagram& /*start*/, const std::set<ViewId>& /*nodes*/,
+                                      Vec2& /*shift*/) const {
+        return {};
+    }
     // An element dragged from the Model Explorer. Empty if it cannot be shown here.
     virtual ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element,
                                Vec2 position) const = 0;
-    // Offered in the context menu when only this node or edge is selected.
+    // Offered in the context menu when only this node or edge is selected. An empty
+    // view asks for what concerns the whole diagram, when nothing is selected.
     virtual std::vector<MenuAction> menuActions(const Project&, const Diagram&, ViewId) const { return {}; }
     // Called before the commit of every change made on the canvas, and by
     // updateDiagrams() for all others. For diagrams whose positions carry meaning

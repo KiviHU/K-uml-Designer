@@ -97,6 +97,7 @@ private:
         std::size_t revision = 0;  // of the stack after our last commit
         ViewId hovered;            // Connect and line ends: the node below the mouse
         bool allowed = false;      // whether it may be connected
+        bool stretched = false;    // line ends: changes the shape of the line instead
     };
 
     struct Frame; // the values that belong to one call of draw()

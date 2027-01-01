@@ -284,6 +284,12 @@ void showContents(Transaction& tx, DiagramId diagram, ElementId only = {}) {
 
 } // namespace
 
+void addExecution(Transaction& tx, DiagramId diagram, ElementId start) {
+    const ElementId bar = tx.create(K::ExecutionSpecification, tx.project().get(diagram).context).id;
+    tx.edit(bar).as<ExecutionData>() = {lifelineOf(tx.project(), start), start, start};
+    tx.addNode(diagram, bar, {{}, {kBarWidth, kFreeBarHeight}});
+}
+
 void setSignature(Transaction& tx, ElementId id, ElementId signature) {
     const Project& project = tx.project();
     std::vector<ElementId> messages{id};
@@ -456,15 +462,14 @@ ViewId SequenceDiagramType::createEdge(Transaction& tx, DiagramId diagram, const
         finishExecution(tx, answered.receiveEvent, data.sendEvent);
     } else if (sort == MessageSort::SynchCall) {
         const ElementId bar = tx.create(K::ExecutionSpecification, view.context).id;
-        ElementId finish = receive;
-        if (from != to) {
-            const ElementId reply = addMessage(tx, view.context, MessageSort::Reply, to, from);
-            tx.edit(reply).as<MessageData>().replyTo = id;
-            finish = project.get(reply).as<MessageData>().sendEvent;
-            tx.addEdge(diagram, reply, toView, fromView); // no place yet: directly behind the call
-        }
+        const ElementId reply = addMessage(tx, view.context, MessageSort::Reply, to, from);
+        tx.edit(reply).as<MessageData>().replyTo = id;
+        const ElementId finish = project.get(reply).as<MessageData>().sendEvent;
+        tx.addEdge(diagram, reply, toView, fromView); // no place yet: directly behind the call
         tx.edit(bar).as<ExecutionData>() = {to, receive, finish};
         tx.addNode(diagram, bar, {});
+    } else if (sort == MessageSort::AsynchCall && from && to) {
+        addExecution(tx, diagram, receive);
     }
     tidy(tx, diagram);
     return edge;
@@ -492,6 +497,24 @@ bool SequenceDiagramType::canReconnect(Project& project, DiagramId diagram, View
     if (m->sort == MessageSort::DeleteMessage && !atSource && isDestroyed(project, line->element, it->second.element))
         return false;
     return isAlive(project, view, line->element, at, it->second.element);
+}
+
+// A message to the same lifeline gets higher or lower.
+bool SequenceDiagramType::stretchEdge(const Project& project, Diagram& diagram, ViewId edge, EdgeSide side, Vec2 by,
+                                      ViewId over) const {
+    const auto it = diagram.edges.find(edge);
+    if (it == diagram.edges.end() || !it->second.source || it->second.source != it->second.target ||
+        it->second.bends.size() < 2)
+        return false;
+    if (const NodeView* line = lifelineBehind(project, diagram, over); line && line->id != it->second.source)
+        return false;
+    Vec2& top = it->second.bends[0];
+    Vec2& bottom = it->second.bends[1];
+    if (side == EdgeSide::Source)
+        top.y = std::min(top.y + by.y, bottom.y - kLeastLoopHeight);
+    else
+        bottom.y = std::max(bottom.y + by.y, top.y + kLeastLoopHeight);
+    return true;
 }
 
 bool SequenceDiagramType::reconnect(Transaction& tx, DiagramId diagram, ViewId edge, EdgeSide side, ViewId node) const {

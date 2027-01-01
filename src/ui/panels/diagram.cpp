@@ -8,6 +8,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 
 namespace kuml {
@@ -60,7 +61,9 @@ private:
                                            ImGuiTabBarFlags_FittingPolicyScroll;
         DiagramId front;
         DiagramId closed;
-        if (ImGui::BeginTabBar("diagrams", flags)) {
+        // A stripe in the accent colour above the selected tab, in both themes.
+        ImGui::PushStyleVar(ImGuiStyleVar_TabBarOverlineSize, std::max(3.0f, std::round(ImGui::GetFontSize() * 0.2f)));
+        if (ImGui::BeginTabBar("diagrams", flags | ImGuiTabBarFlags_DrawSelectedOverline)) {
             for (const DiagramId id : context.openDiagrams) {
                 const Diagram& diagram = context.project.get(id);
                 const std::string label = (diagram.name.empty() ? typeName(diagram.kind) : diagram.name) +
@@ -76,6 +79,7 @@ private:
             }
             ImGui::EndTabBar();
         }
+        ImGui::PopStyleVar();
         if (closed) {
             const auto it = std::ranges::find(context.openDiagrams, closed);
             const auto next = context.openDiagrams.erase(it);

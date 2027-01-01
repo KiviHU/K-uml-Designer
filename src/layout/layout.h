@@ -38,6 +38,9 @@ struct TextPlacement {
 };
 TextPlacement placeText(const NodeContent& content, const Rect& bounds, const ITextMeasurer& measurer);
 
+// In a left-to-right diagram containers have their header at the left instead,
+// with the text turned: fitToContent() and arrange() see to that themselves.
+
 // "Fit to content" for the given nodes; an empty list means all of them.
 // Works from the inside out and grows enclosing containers. Child nodes never
 // move and nodes keep their top left corner. The one exception is a container

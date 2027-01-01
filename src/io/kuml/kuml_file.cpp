@@ -96,6 +96,7 @@ template <class V> void visitFields(MaybeConst<Diagram> auto& d, V&& visit) {
     visit("kind", d.kind);
     visit("name", d.name);
     visit("context", d.context);
+    visit("leftToRight", d.leftToRight);
     visit("nodes", d.nodes);
     visit("edges", d.edges);
 }
