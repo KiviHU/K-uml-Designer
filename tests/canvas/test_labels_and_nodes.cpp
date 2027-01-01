@@ -74,7 +74,7 @@ TEST_CASE("labels of an end stay with that end") {
 }
 
 TEST_CASE("every line end points forward and stays behind the tip") {
-    for (int i = 0; i <= static_cast<int>(EdgeEnd::Circle); ++i) {
+    for (int i = 0; i <= static_cast<int>(EdgeEnd::Square); ++i) {
         CAPTURE(i);
         const EndShape shape = endShape(static_cast<EdgeEnd>(i), {100, 50}, {1, 0});
         std::vector<Vec2> points = shape.outline;

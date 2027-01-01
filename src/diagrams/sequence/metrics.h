@@ -4,7 +4,8 @@
 
 namespace kuml::sequence {
 
-inline constexpr float kTop = 40.0f;        // common top edge of the heads
+inline constexpr float kTop = 40.0f;        // top edge of the heads, unless they are moved down
+inline constexpr float kHeadSnap = 12.0f;   // closer than this, a moved head lines up with another
 inline constexpr float kHeadHeight = 32.0f; // one line of text with padding
 inline constexpr float kHeadWidth = 100.0f; // at least
 inline constexpr float kHeadGap = 40.0f;    // between two heads

@@ -52,6 +52,10 @@ ViewId createLane(Transaction& tx, DiagramId diagram, const DiagramType& type, c
 // other, and their sizes; only the bars of forks and joins turn. Lines are routed
 // anew.
 void turnDiagram(Transaction& tx, DiagramId diagram, const DiagramType& type);
+// A lane that is dragged up or down takes the whole block along; sideways it only
+// changes its place in it. A small step up or down on the way sideways is dropped.
+DiagramType::Companions laneCompanions(const Project& project, const Diagram& start, const std::set<ViewId>& nodes,
+                                       Vec2& shift);
 // Moves a partition with all its contents. False if it cannot go there.
 bool moveLane(Transaction& tx, DiagramId diagram, const DiagramType& type, ViewId lane, ViewId outer);
 

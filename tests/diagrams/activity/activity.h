@@ -76,9 +76,13 @@ struct ActivityEditor : Builder {
     // Drags a node with everything in it and drops it with its corner at `to`.
     bool dragTo(ViewId id, Vec2 to) {
         return change([&](Transaction& tx) {
-            const Vec2 shift = to - bounds(id).pos;
-            for (const ViewId moved : withDescendants(view(), {id}))
+            Vec2 shift = to - bounds(id).pos;
+            const std::set<ViewId> nodes = withDescendants(view(), {id});
+            const auto along = type.dragCompanions(project, view(), nodes, shift);
+            for (const ViewId moved : nodes)
                 tx.edit(diagram).nodes.at(moved).bounds.pos = bounds(moved).pos + shift;
+            for (const ViewId moved : along.nodes)
+                tx.edit(diagram).nodes.at(moved).bounds.pos = bounds(moved).pos + along.shift;
             type.normalize(tx, diagram);
             const ViewId parent = containerAt(to + Vec2{10, 10}, id); // the mouse
             const bool changed = parent != node(id).parent && type.reparent(tx, diagram, id, parent);

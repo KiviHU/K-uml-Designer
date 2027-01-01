@@ -10,9 +10,60 @@ TEST_CASE_FIXTURE(SequenceEditor, "lifelines share a top edge and do not overlap
     CHECK(bounds(a).min().y == bounds(b).min().y);
     CHECK_FALSE((bounds(a).max().x > bounds(b).min().x && bounds(b).max().x > bounds(a).min().x));
     CHECK(project.get(elementOf(a)).name != project.get(elementOf(b)).name);
-    drag(b, {-400, 70});
+    drag(b, {-400, 7}); // not quite straight
     CHECK(axis(b) < axis(a));
     CHECK(bounds(a).min().y == bounds(b).min().y);
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "a lifeline can be moved up and down") {
+    const ViewId a = lifeline(100), b = lifeline(300), c = lifeline(500);
+    const ViewId first = connect("async", a, c, 130), second = connect("async", a, b, 180), third = connect("async", b, a, 220);
+    const float top = bounds(a).min().y, distance = height(third) - height(second);
+    const Project before = project;
+
+    SUBCASE("its messages stay below its head, the earlier ones do not move") {
+        const float early = height(first);
+        drag(b, {0, 200});
+        CHECK(bounds(b).min().y == top + 200);
+        CHECK(bounds(a).min().y == top);
+        CHECK(height(first) == early);
+        CHECK(height(second) >= bounds(b).min().y + 32);
+        CHECK(height(third) - height(second) == doctest::Approx(distance));
+        drag(a, {-20, 0}); // the head keeps its place
+        CHECK(bounds(b).min().y == top + 200);
+        drag(b, {0, -195}); // nearly back
+        CHECK(bounds(b).min().y == top);
+        drag(b, {0, -100}); // not above the others
+        CHECK(bounds(b).min().y == top);
+    }
+    SUBCASE("without messages there is always some line below the head") {
+        const ViewId d = lifeline(700);
+        drag(d, {0, 600});
+        CHECK(bounds(d).min().y == top + 600);
+        CHECK(bounds(d).size.y > 100);
+    }
+    SUBCASE("everything together") {
+        for (const float by : {150.0f, -150.0f}) {
+            const float heads = bounds(a).min().y, messages = height(first);
+            edit([&](Transaction& tx) {
+                for (const ViewId id : {a, b, c, first, second, third})
+                    shift(tx, id, {0, by});
+                return true;
+            });
+            CHECK(bounds(a).min().y == heads + by);
+            CHECK(bounds(c).min().y == heads + by);
+            CHECK(height(first) == doctest::Approx(messages + by));
+            CHECK(height(third) - height(second) == doctest::Approx(distance));
+        }
+    }
+    SUBCASE("a fragment goes below the heads it covers") {
+        const ViewId alt = node("alt", {90, 320});
+        drag(b, {0, 400});
+        CHECK(bounds(alt).min().y >= bounds(b).min().y + 32);
+    }
+    while (stack.canUndo() && !(project == before))
+        stack.undo(project);
+    CHECK((project == before));
 }
 
 TEST_CASE_FIXTURE(SequenceEditor, "a synchronous call comes with an execution and a reply") {

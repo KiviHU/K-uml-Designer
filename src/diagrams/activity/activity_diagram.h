@@ -23,6 +23,8 @@ public:
     bool canConnect(const Project& project, const Diagram& diagram, const EdgeRequest& request) const override;
     ViewId createEdge(Transaction& tx, DiagramId diagram, const EdgeRequest& request) const override;
     bool reparent(Transaction& tx, DiagramId diagram, ViewId node, ViewId parent) const override;
+    Companions dragCompanions(const Project& project, const Diagram& start, const std::set<ViewId>& nodes,
+                              Vec2& shift) const override;
     // Nodes, partitions and flows of this activity, and its parameters. An
     // operation becomes a call, an actor a partition, any other type an object
     // node. On the header of a partition, a class or actor becomes what it represents.

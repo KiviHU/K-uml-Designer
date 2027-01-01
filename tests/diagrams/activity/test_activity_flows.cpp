@@ -198,3 +198,14 @@ TEST_CASE("missing flows can be shown") {
     CHECK(e.view().edges.size() == 1);
     CHECK_FALSE(e.menu(a, "show_flows").enabled);
 }
+
+TEST_CASE("an object flow starts with a square, a control flow does not") {
+    ActivityEditor e;
+    const ViewId a = e.place("action", {0, 0}), object = e.place("object", {0, 100}), b = e.place("action", {0, 200});
+    const auto look = [&](ViewId flow) { return e.type.edgeAppearance(e.project, e.view().edges.at(flow)); };
+    for (const ViewId flow : {e.connect(a, object, "object_flow"), e.connect(object, b, "object_flow")}) {
+        CHECK(look(flow).source == EdgeEnd::Square);
+        CHECK(look(flow).target == EdgeEnd::OpenArrow);
+    }
+    CHECK(look(e.connect(a, b)).source == EdgeEnd::None);
+}

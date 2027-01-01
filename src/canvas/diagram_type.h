@@ -47,7 +47,7 @@ struct MenuAction {
 };
 
 enum class EdgeEnd : std::uint8_t {
-    None, OpenArrow, FilledArrow, HollowTriangle, HollowDiamond, FilledDiamond, Cross, Circle,
+    None, OpenArrow, FilledArrow, HollowTriangle, HollowDiamond, FilledDiamond, Cross, Circle, Square,
 };
 
 struct EdgeAppearance {
@@ -101,6 +101,17 @@ public:
     // parent). Changes the owner in the model and NodeView::parent, if that makes
     // sense here. Returns false, and changes nothing, to leave it where it belongs.
     virtual bool reparent(Transaction&, DiagramId, ViewId /*node*/, ViewId /*parent*/) const { return false; }
+    // While `nodes` are dragged by `shift`: what else moves, and how far, because it
+    // has to stay in line with them, like the partitions next to a dragged one. May
+    // correct the shift. `start` is the diagram at the start of the drag.
+    struct Companions {
+        std::set<ViewId> nodes;
+        Vec2 shift;
+    };
+    virtual Companions dragCompanions(const Project&, const Diagram& /*start*/, const std::set<ViewId>& /*nodes*/,
+                                      Vec2& /*shift*/) const {
+        return {};
+    }
     // An element dragged from the Model Explorer. Empty if it cannot be shown here.
     virtual ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element,
                                Vec2 position) const = 0;

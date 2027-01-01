@@ -36,6 +36,7 @@ struct Line {
     ViewId view;
     float axis = 0.0f;
     float width = 0.0f;
+    float head = kTop;  // top edge of the head, unless a message creates it
     int create = kNone; // the item of the message that creates it
     float top(const Diagram& diagram) const { return diagram.nodes.at(view).bounds.pos.y; }
 };
@@ -150,6 +151,7 @@ public:
     }
 
     void writeViews(bool model) {
+        coverAll();
         layoutTime();
         layoutLines();
         fixExecutions();
@@ -223,8 +225,12 @@ private:
 
     void readLines() {
         for (const auto& [id, node] : view().nodes)
-            if (findKind(project(), node.element, K::Lifeline))
-                lines_.push_back({node.element, id, node.bounds.center().x, node.bounds.size.x});
+            if (findKind(project(), node.element, K::Lifeline)) {
+                Line line{node.element, id, node.bounds.center().x, node.bounds.size.x};
+                if (const Placement* old = recorded(id); old && mode_ == TidyMode::Positions)
+                    line.head = std::max(old->gap.x, kTop); // -1 in older files
+                lines_.push_back(line);
+            }
         std::sort(lines_.begin(), lines_.end(),
                   [](const Line& a, const Line& b) { return std::tie(a.axis, a.view) < std::tie(b.axis, b.view); });
     }
@@ -238,21 +244,63 @@ private:
 
     int lineOfEvent(ElementId event) const { return lineOf(lifelineOf(project(), event)); }
 
-    // Heads cannot be moved up or down. If one was, the whole selection was
-    // dragged sideways and the vertical part of the movement does not count.
+    // Each head may have a height of its own. What lies on the lifeline is dragged
+    // along with it, but keeps its place in time: that movement does not count.
+    // With all messages selected, however, everything moves.
     void readShift() {
-        for (const Line& line : lines_)
+        std::vector<Line*> moved;
+        for (Line& line : lines_)
             if (const Placement* old = recorded(line.view)) {
                 const Rect& now = view().nodes.at(line.view).bounds;
-                if (!same(now.pos.y, old->pos.y) && same(now.size.y, old->size.y))
-                    ignored_ = now.pos.y - old->pos.y;
+                if (!same(now.pos.y, old->pos.y) && same(now.size.y, old->size.y)) {
+                    ignored_.push_back(now.pos.y - old->pos.y);
+                    if (old->gap.x >= 0.0f || same(old->pos.y, kTop)) // not one that a message creates
+                        moved.push_back(&line);
+                }
             }
+        if (moved.empty())
+            return;
+        float shift = ignored_.front();
+        if (std::any_of(ignored_.begin(), ignored_.end(), [&](float by) { return !same(by, shift); })) {
+            for (Line* line : moved) // put in line by something else than the mouse
+                line->head = std::max(view().nodes.at(line->view).bounds.pos.y, kTop);
+            return;
+        }
+        float highest = moved.front()->head;
+        for (const Line* line : moved)
+            highest = std::min(highest, line->head);
+        shift = std::max(shift, kTop - highest);
+        // Easily back in line with the others.
+        std::vector<float> levels{kTop};
+        for (Line& line : lines_)
+            if (std::find(moved.begin(), moved.end(), &line) == moved.end())
+                levels.push_back(line.head);
+        for (const float level : levels)
+            if (std::abs(highest + shift - level) < kHeadSnap) {
+                shift = level - highest;
+                break;
+            }
+        for (Line* line : moved)
+            line->head += shift;
+
+        bool any = false, all = true;
+        for (const auto& [id, edge] : view().edges)
+            if (const Placement* old = recorded(id); old && !edge.bends.empty()) {
+                any = true;
+                all = all && same(edge.bends.front().y - old->pos.y, ignored_.front());
+            }
+        if (any && all)
+            together_ = shift;
+    }
+
+    bool isIgnored(float shift) const {
+        return std::any_of(ignored_.begin(), ignored_.end(), [&](float by) { return same(by, shift); });
     }
 
     // The bounds of a node without the part of a movement that does not count.
     Rect boundsOf(ViewId id) const {
         Rect bounds = view().nodes.at(id).bounds;
-        if (const Placement* old = recorded(id); old && ignored_ != 0.0f && same(bounds.pos.y - old->pos.y, ignored_))
+        if (const Placement* old = recorded(id); old && isIgnored(bounds.pos.y - old->pos.y))
             bounds.pos.y = old->pos.y;
         if (const auto it = pulled_.find(id); it != pulled_.end())
             bounds.pos = bounds.pos + it->second;
@@ -287,7 +335,7 @@ private:
     void readContainers() {
         for (const auto& [id, node] : view().nodes)
             nodeByElement_.emplace(node.element, id);
-        containers_.push_back({interaction_, {}, kNone, true, kTop + kHeadHeight, 0.0f, {}});
+        containers_.push_back({interaction_, {}, kNone, true, kTop + kHeadHeight - together_, 0.0f, {}});
         containerByElement_.emplace(interaction_, 0);
         for (std::size_t c = 0; c < containers_.size(); ++c) { // grows
             const ElementId owner = containers_[c].element;
@@ -441,7 +489,7 @@ private:
             const Placement* old = recorded(id);
             if (item.placed && old) {
                 float moved = first - old->pos.y;
-                if (ignored_ != 0.0f && same(moved, ignored_))
+                if (isIgnored(moved))
                     moved = 0.0f;
                 item.dragged = !same(moved, 0.0f);
                 item.y = item.bottom = old->pos.y + moved;
@@ -984,6 +1032,21 @@ private:
         return m && m->sort == MessageSort::Reply && m->replyTo == before->element ? kReplyGap : kRowGap;
     }
 
+    // The lowest head among the lifelines that an item touches.
+    float lowestHead(const Item& item) const {
+        float head = kTop;
+        for (const int line : isFrame(item) ? item.covered : item.lines)
+            if (lines_[line].create == kNone)
+                head = std::max(head, lines_[line].head);
+        return head;
+    }
+
+    // Nothing happens on a lifeline above its head.
+    float earliest(const Item& item) const {
+        const float head = lowestHead(item);
+        return head <= kTop ? 0.0f : head + kHeadHeight + (item.kind == Item::Kind::Row ? kFirstRow : kBlockGap);
+    }
+
     // Distances survive as far as there is room. If something between two items
     // has gone, the hole it left is closed.
     float layoutContainer(int number, float top) {
@@ -1005,6 +1068,7 @@ private:
                     gap = std::min(gap, item.oldGap);
                 gap = std::max(gap, least);
             }
+            gap = std::max(gap, earliest(item) - end);
             item.gap = gap;
             item.top = item.end = end + gap;
             if (item.kind == Item::Kind::Fragment) {
@@ -1160,7 +1224,7 @@ private:
         return lines_[item.lines.front()].axis + kLoopWidth + 2 * kBarWidth + textWidth(toUmlText(project(), item.element));
     }
 
-    void layoutLines() {
+    void coverAll() {
         for (const int i : containers_[0].items)
             if (isFrame(items_[i]))
                 cover(i);
@@ -1171,7 +1235,9 @@ private:
         for (const int i : containers_[0].items) // a break inside may have grown
             if (items_[i].kind == Item::Kind::Fragment)
                 growCover(i);
+    }
 
+    void layoutLines() {
         struct Distance {
             std::size_t from, to;
             float least;
@@ -1304,6 +1370,9 @@ private:
 
     void writeNodes(Diagram& result) {
         float bottom = std::max(containers_[0].end + kTail, kTop + kMinLine);
+        for (const Line& line : lines_)
+            if (line.create == kNone)
+                bottom = std::max(bottom, line.head + kMinLine);
         for (const Execution& e : executions_)
             if (const int line = lineOf(project().get(e.element).as<ExecutionData>().covered);
                 e.view && line != kNone && e.start == e.finish)
@@ -1325,11 +1394,12 @@ private:
         }
         for (std::size_t i = 0; i < lines_.size(); ++i) {
             const Line& line = lines_[i];
-            const float top = line.create == kNone ? kTop : items_[line.create].top - kHeadHeight * 0.5f;
+            const float top = line.create == kNone ? line.head : items_[line.create].top - kHeadHeight * 0.5f;
             const NodeView& old = result.nodes.at(line.view);
             place(result, line.view,
                   {{line.axis - line.width * 0.5f, top}, {line.width, std::max(ends[i] - top, kHeadHeight)}}, {},
                   old.autoSize, nullptr);
+            newRecord_[line.view].gap.x = line.create == kNone ? line.head : -1.0f;
         }
         for (const Item& item : items_) {
             if (!item.view || !result.nodes.contains(item.view))
@@ -1425,7 +1495,8 @@ private:
     ElementId interaction_;
     Record record_, newRecord_;
     bool hasRecord_ = false;
-    float ignored_ = 0.0f;
+    std::vector<float> ignored_; // vertical movements of the heads
+    float together_ = 0.0f;      // how far all heads and messages have moved
     float unshifted_ = 0.0f;
     std::vector<Line> lines_; // from left to right
     std::vector<Item> items_;

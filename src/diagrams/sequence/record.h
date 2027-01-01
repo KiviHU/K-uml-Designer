@@ -20,7 +20,8 @@ struct Placement {
     ViewId previous;  // what came before it there
     Vec2 pos;         // messages: height of the line; x is that of the lifeline
     Vec2 size;        // nodes only
-    Vec2 gap;         // to what came before; y: the same for the end of a split message
+    Vec2 gap;         // lifelines: x is the top of the head, -1 if a message creates it. Others:
+                      // the distance to what came before; y: the same for the end of a split message
     friend bool operator==(const Placement&, const Placement&) = default;
 };
 using Record = std::map<ViewId, Placement>;

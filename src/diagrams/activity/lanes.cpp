@@ -553,6 +553,30 @@ void turnDiagram(Transaction& tx, DiagramId id, const DiagramType& type) {
     tidyLanes(tx, id, type);
 }
 
+DiagramType::Companions laneCompanions(const Project& project, const Diagram& start, const std::set<ViewId>& nodes,
+                                       Vec2& shift) {
+    Ids others; // only the outermost lanes: the others keep to the partition around them
+    bool dragged = false;
+    for (const ViewId lane : lanesIn(project, start, {}))
+        if (nodes.contains(lane))
+            dragged = true;
+        else
+            others.push_back(lane);
+    if (!dragged || others.empty())
+        return {};
+    constexpr float kSloppy = 12.0f;
+    Vec2 by = upright(start, shift);
+    if (by.x != 0.0f && std::abs(by.y) < kSloppy)
+        by.y = 0.0f;
+    shift = upright(start, by);
+    if (by.y == 0.0f)
+        return {};
+    DiagramType::Companions result{withDescendants(start, {others.begin(), others.end()}), upright(start, Vec2{0.0f, by.y})};
+    for (const ViewId node : nodes)
+        result.nodes.erase(node);
+    return result;
+}
+
 bool moveLane(Transaction& tx, DiagramId id, const DiagramType& type, ViewId lane, ViewId outer) {
     const Project& project = tx.project();
     const Diagram& diagram = project.get(id);

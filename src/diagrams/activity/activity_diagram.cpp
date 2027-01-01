@@ -162,8 +162,11 @@ void ActivityDiagramType::drawNode(Painter& painter, const Project& project, con
     activity::drawNode(painter, project, diagram, node);
 }
 
-EdgeAppearance ActivityDiagramType::edgeAppearance(const Project&, const EdgeView&) const {
-    return {false, EdgeEnd::None, EdgeEnd::OpenArrow}; // 15.2.4, for both kinds
+EdgeAppearance ActivityDiagramType::edgeAppearance(const Project& project, const EdgeView& edge) const {
+    // 15.2.4 draws both kinds alike. The square where objects leave, like a pin
+    // (16.2.4), tells them apart.
+    const Element* flow = project.find(edge.element);
+    return {false, flow && flow->kind == K::ObjectFlow ? EdgeEnd::Square : EdgeEnd::None, EdgeEnd::OpenArrow};
 }
 
 std::vector<EdgeLabel> ActivityDiagramType::edgeLabels(const Project& project, const EdgeView& edge) const {
@@ -244,6 +247,11 @@ bool ActivityDiagramType::reparent(Transaction& tx, DiagramId id, ViewId view, V
         return false;
     moveToLane(tx, id, *this, view, lane);
     return true;
+}
+
+DiagramType::Companions ActivityDiagramType::dragCompanions(const Project& project, const Diagram& start,
+                                                            const std::set<ViewId>& nodes, Vec2& shift) const {
+    return laneCompanions(project, start, nodes, shift);
 }
 
 void ActivityDiagramType::normalize(Transaction& tx, DiagramId id) const {

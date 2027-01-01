@@ -543,6 +543,14 @@ TEST_CASE("partitions are added and turned with the buttons of the Properties pa
     press("add_partition");
     REQUIRE(lanes().size() == 2);
     CHECK(lanes()[1].pos.x == lanes()[0].max().x);
+    { // both follow the mouse down
+        const std::vector<Rect> old = lanes();
+        const Vec2 header = old[1].pos + Vec2{old[1].size.x * 0.5f, 8};
+        p.drag(p.screen(header), p.screen(header + Vec2{0, 60}));
+        for (std::size_t i = 0; i < 2; ++i)
+            CHECK(lanes()[i].pos.y == doctest::Approx(old[i].pos.y + 60).epsilon(0.05));
+        CHECK(lanes()[0].pos.y == lanes()[1].pos.y);
+    }
     press("left_to_right");
     CHECK(p.diagram().leftToRight);
     CHECK(lanes()[1].pos.y == lanes()[0].max().y);

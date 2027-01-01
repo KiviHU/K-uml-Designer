@@ -144,3 +144,36 @@ TEST_CASE("the automatic arrangement follows the direction") {
     CHECK(encloses(e.bounds(second), e.bounds(c)));
     CHECK_FALSE(arranged()); // nothing left to do
 }
+
+TEST_CASE("partitions are dragged as a block, and change places across it") {
+    ActivityEditor e;
+    const ViewId first = e.place("partition", {0, 0}), second = e.place("partition", {250, 0});
+    const ViewId a = e.place("action", {30, 60}), b = e.place("action", {230, 60});
+    bool sideways = false;
+    SUBCASE("vertical partitions") {}
+    SUBCASE("horizontal partitions") {
+        sideways = true;
+        CHECK(e.choose({}, "left_to_right"));
+    }
+    const auto upright = [&](Vec2 v) { return sideways ? turned(v) : v; };
+    const auto at = [&](ViewId id) { return upright(e.bounds(id).pos); };
+    const Vec2 lanes[] = {at(first), at(second)}, nodes[] = {at(a), at(b)};
+
+    for (const float by : {90.0f, -150.0f}) { // along the flow
+        const Vec2 from = at(second);
+        e.dragTo(second, upright(from + Vec2{0, by}));
+        CHECK(at(second).y == from.y + by);
+        CHECK(at(first).y == from.y + by);
+    }
+    CHECK(at(first) == lanes[0] + Vec2{0, -60});
+    CHECK(at(a) == nodes[0] + Vec2{0, -60});
+    CHECK(at(b) == nodes[1] + Vec2{0, -60});
+
+    const float top = at(first).y; // across it, not quite straight
+    e.dragTo(second, upright(at(second) + Vec2{-250, 8}));
+    CHECK(at(second).x < at(first).x);
+    CHECK(at(first).y == top);
+    CHECK(at(second).y == top);
+    CHECK(e.node(b).parent == second);
+    CHECK(e.isTidy());
+}

@@ -38,6 +38,9 @@ EndShape endShape(EdgeEnd end, Vec2 tip, Vec2 direction) {
         shape.fill = EndFill::Line;
         shape.inset = 5.0f;
         break;
+    case EdgeEnd::Square: // the start of an object flow, like a pin
+        shape = {{}, {at(0, 5), at(10, 5), at(10, -5), at(0, -5)}, EndFill::Background, {}, 10.0f};
+        break;
     }
     return shape;
 }
@@ -46,7 +49,8 @@ float markLength(EdgeEnd first, EdgeEnd second) {
     float length = 0.0f;
     switch (first) {
     case EdgeEnd::None: break;
-    case EdgeEnd::Circle: length = 10.0f; break;
+    case EdgeEnd::Circle:
+    case EdgeEnd::Square: length = 10.0f; break;
     case EdgeEnd::HollowDiamond:
     case EdgeEnd::FilledDiamond: length = 18.0f; break;
     case EdgeEnd::HollowTriangle: length = 14.0f; break;

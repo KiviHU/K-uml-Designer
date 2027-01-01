@@ -428,11 +428,15 @@ void Canvas::applyDrag(Frame& f, Vec2 delta) {
     }
     case Action::Move: {
         const Vec2 start = before.nodes.at(drag_.view).bounds.pos;
-        const Vec2 shift = snapToGrid(start + delta, snap) - start;
-        const std::set<ViewId> nodes = withDescendants(before, drag_.selected);
+        Vec2 shift = snapToGrid(start + delta, snap) - start;
+        std::set<ViewId> nodes = withDescendants(before, drag_.selected);
+        const DiagramType::Companions along = f.input.type.dragCompanions(f.input.project, before, nodes, shift);
         change("edit.move", [&](Diagram& d) {
             for (const ViewId id : nodes)
                 d.nodes.at(id).bounds.pos = d.nodes.at(id).bounds.pos + shift;
+            for (const ViewId id : along.nodes)
+                d.nodes.at(id).bounds.pos = d.nodes.at(id).bounds.pos + along.shift;
+            nodes.insert(along.nodes.begin(), along.nodes.end());
             followAll(d, nodes, shift);
         });
         break;

@@ -131,3 +131,14 @@ TEST_CASE_FIXTURE(Mouse, "dragging and resizing a fragment with the mouse") {
     CHECK(bounds(box).min().y < height(line)); // now it comes first
     CHECK(time(elementOf(box)) < time(line));
 }
+
+TEST_CASE_FIXTURE(Mouse, "moving the head of a lifeline down with the mouse") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    const ViewId line = connect("async", a, b, 140);
+    frame();
+    const float top = bounds(b).min().y;
+    pull({axis(b), top + 10}, {axis(b), top + 130});
+    CHECK(bounds(b).min().y == doctest::Approx(top + 120).epsilon(0.1));
+    CHECK(bounds(a).min().y == top);
+    CHECK(height(line) > bounds(b).min().y + 32);
+}
