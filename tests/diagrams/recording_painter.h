@@ -32,6 +32,9 @@ public:
     void text(Vec2 at, std::string_view text, const Color&, FontStyle style, bool underline) override {
         texts.push_back({{at, measurer_.measure(text, style)}, std::string(text), style, underline});
     }
+    void textUpwards(Vec2 at, std::string_view text, const Color&, FontStyle style) override {
+        texts.push_back({{at, turned(measurer_.measure(text, style))}, std::string(text), style, false});
+    }
 
 private:
     DiagramColors colors_;

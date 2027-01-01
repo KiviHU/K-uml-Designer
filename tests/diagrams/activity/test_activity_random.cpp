@@ -40,7 +40,7 @@ void randomStep(RandomEditor& e, std::mt19937& random) {
     const Vec2 at{static_cast<float>(below(random, 90)) * 10, static_cast<float>(below(random, 60)) * 10};
     const auto tools = e.type.tools();
     const auto& nodes = e.view().nodes;
-    const std::size_t what = below(random, 14);
+    const std::size_t what = below(random, 15);
     if (nodes.empty() || what < 4) {
         e.place(tools[below(random, tools.size())].id.substr(9), at);
     } else if (what < 6) {
@@ -71,6 +71,8 @@ void randomStep(RandomEditor& e, std::mt19937& random) {
         e.resizeTo(id, {e.bounds(id).pos, size});
     } else if (what == 12) {
         e.fit();
+    } else if (what == 13) {
+        CHECK(e.choose({}, e.view().leftToRight ? "top_to_bottom" : "left_to_right"));
     } else {
         const ViewId id = pick(random, nodes);
         const Element* element = e.project.find(e.node(id).element);
@@ -104,7 +106,7 @@ void checkConsistent(RandomEditor& e) {
                 CHECK_FALSE(activity::findView(e.view(), partition));
         }
         if (element.kind == K::ActivityPartition)
-            lanes[node.parent].push_back(node.bounds);
+            lanes[node.parent].push_back(e.view().leftToRight ? turned(node.bounds) : node.bounds);
     }
     for (auto& [outer, level] : lanes) {
         std::sort(level.begin(), level.end(), [](const Rect& a, const Rect& b) { return a.pos.x < b.pos.x; });
@@ -115,7 +117,7 @@ void checkConsistent(RandomEditor& e) {
             if (i > 0)
                 CHECK(std::abs(level[i].pos.x - level[i - 1].max().x) < 0.1f);
             if (outer)
-                CHECK(encloses(e.bounds(outer), level[i]));
+                CHECK(encloses(e.view().leftToRight ? turned(e.bounds(outer)) : e.bounds(outer), level[i]));
         }
     }
     for (const auto& [id, edge] : e.view().edges) {

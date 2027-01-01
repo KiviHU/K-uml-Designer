@@ -31,6 +31,7 @@ public:
     void normalize(Transaction& tx, DiagramId diagram) const override;
 
 private:
+    Vec2 initialSize(const Project& project, const Diagram& diagram, const NodeView& node) const;
     ViewId addNode(Transaction& tx, DiagramId diagram, ElementId element, Vec2 position, ViewId lane) const;
     ViewId showNode(Transaction& tx, DiagramId diagram, ElementId element, Vec2 position) const;
     ViewId showPartition(Transaction& tx, DiagramId diagram, ElementId element, Vec2 position) const;

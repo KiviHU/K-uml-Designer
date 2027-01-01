@@ -33,6 +33,60 @@ TEST_CASE_FIXTURE(SequenceEditor, "a synchronous call comes with an execution an
     CHECK(bounds(viewOf(bars[0])).max().y == doctest::Approx(height(reply)));
 }
 
+TEST_CASE_FIXTURE(SequenceEditor, "an asynchronous call starts an execution without a reply") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const ViewId call = connect("async", a, b, 140);
+    CHECK_FALSE(sequence::replyOf(project, elementOf(call)));
+    REQUIRE(all(K::ExecutionSpecification).size() == 1);
+    const ElementId bar = all(K::ExecutionSpecification)[0];
+    const auto& data = project.get(bar).as<ExecutionData>();
+    CHECK(data.covered == elementOf(b));
+    CHECK(data.start == message(call).receiveEvent);
+    CHECK(data.finish == data.start);
+    const ViewId box = viewOf(bar);
+    CHECK(bounds(box).min().y == doctest::Approx(height(call)));
+    CHECK(bounds(box).size.y == doctest::Approx(40));
+    const auto resize = [&](float length) {
+        edit([&](Transaction& tx) {
+            NodeView& node = tx.edit(diagram).nodes.at(box);
+            node.bounds.size.y = length;
+            node.autoSize = false;
+            return true;
+        });
+    };
+
+    SUBCASE("its length is the running time and can be chosen freely") {
+        resize(300);
+        CHECK(bounds(box).size.y == doctest::Approx(300));
+        CHECK(bounds(b).max().y > bounds(box).max().y);
+        drag(call, {0, 30}); // moves along
+        CHECK(bounds(box).min().y == doctest::Approx(height(call)));
+        CHECK(bounds(box).size.y == doctest::Approx(300));
+        resize(60);
+        CHECK(bounds(box).size.y == doctest::Approx(60));
+    }
+    SUBCASE("it reaches what the receiver does in the meantime") {
+        const ViewId next = connect("async", b, a, 220);
+        CHECK(bounds(box).max().y < height(next));
+        resize(height(next) + 10 - height(call));
+        CHECK(project.get(bar).as<ExecutionData>().finish == message(next).sendEvent);
+        CHECK(bounds(box).max().y == doctest::Approx(height(next)));
+    }
+    SUBCASE("lost and found messages have none") {
+        connect("lost", a, {}, 300);
+        connect("found", {}, a, 340);
+        CHECK(all(K::ExecutionSpecification).size() == 1);
+    }
+    SUBCASE("a signal gets one when it becomes a call") {
+        const ViewId signal = connect("signal", a, b, 300);
+        CHECK(all(K::ExecutionSpecification).size() == 1);
+        menu(signal, "to_async");
+        CHECK(all(K::ExecutionSpecification).size() == 2);
+        menu(signal, "to_sync");
+        CHECK(all(K::ExecutionSpecification).size() == 2);
+    }
+}
+
 TEST_CASE_FIXTURE(SequenceEditor, "dragging a message changes the time order") {
     const ViewId a = lifeline(100), b = lifeline(300);
     const ViewId first = connect("async", a, b, 130);

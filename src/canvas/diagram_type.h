@@ -43,6 +43,7 @@ struct MenuAction {
     std::function<bool(Transaction&)> apply; // false: nothing was changed
     bool enabled = true;
     bool checked = false;
+    bool inProperties = false; // also a button in the Properties panel
 };
 
 enum class EdgeEnd : std::uint8_t {
@@ -103,7 +104,8 @@ public:
     // An element dragged from the Model Explorer. Empty if it cannot be shown here.
     virtual ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element,
                                Vec2 position) const = 0;
-    // Offered in the context menu when only this node or edge is selected.
+    // Offered in the context menu when only this node or edge is selected. An empty
+    // view asks for what concerns the whole diagram, when nothing is selected.
     virtual std::vector<MenuAction> menuActions(const Project&, const Diagram&, ViewId) const { return {}; }
     // Called before the commit of every change made on the canvas, and by
     // updateDiagrams() for all others. For diagrams whose positions carry meaning

@@ -30,6 +30,7 @@ inline constexpr float kBarWidth = 10.0f;
 inline constexpr float kBarOffset = 5.0f; // of an execution inside another one
 inline constexpr float kBarHeight = 20.0f; // of an execution with a single event
 inline constexpr float kFreeBarHeight = 40.0f;
+inline constexpr float kBarMargin = 8.0f; // from a bar of free length to the next event
 inline constexpr float kCrossSize = 20.0f;
 inline constexpr float kLooseLength = 60.0f; // of a lost or found message, at least
 

@@ -41,6 +41,24 @@ bool isLane(const Project& project, const Diagram& diagram, const NodeView* node
     return isPartition(element) && activityOf(project, element->id) == diagram.context;
 }
 
+// This file computes as if all lanes were vertical. These two lead from the
+// diagram to that and back again.
+Vec2 upright(const Diagram& diagram, Vec2 v) { return diagram.leftToRight ? turned(v) : v; }
+Rect upright(const Diagram& diagram, const Rect& r) { return diagram.leftToRight ? turned(r) : r; }
+
+Rect boundsOf(const Diagram& diagram, ViewId id) { return upright(diagram, diagram.nodes.at(id).bounds); }
+
+void setBounds(Transaction& tx, DiagramId id, const DiagramType& type, NodeBounds bounds) {
+    for (auto& [view, rect] : bounds)
+        rect = upright(tx.project().get(id), rect);
+    if (!bounds.empty())
+        setNodeBounds(tx, id, type, bounds);
+}
+
+Vec2 leastSize(const Project& project, const Diagram& diagram, const DiagramType& type, const NodeView& lane) {
+    return upright(diagram, type.describe(project, lane).minSize);
+}
+
 // Where the contents of a lane may begin, from its top left corner.
 Vec2 contentOffset(const Project& project, const DiagramType& type, const NodeView& lane) {
     return {kContainerPadding, headerHeight(type.describe(project, lane), HeaderMeasurer{}) + kContainerPadding};
@@ -67,10 +85,10 @@ void shiftNodes(Transaction& tx, DiagramId id, const DiagramType& type, const st
     const Diagram& diagram = tx.project().get(id);
     NodeBounds moved;
     for (const ViewId view : withDescendants(diagram, roots)) {
-        const Rect& r = diagram.nodes.at(view).bounds;
+        const Rect r = boundsOf(diagram, view);
         moved.emplace(view, Rect{r.pos + by, r.size});
     }
-    setNodeBounds(tx, id, type, moved);
+    setBounds(tx, id, type, std::move(moved));
 }
 
 // Into the free space below the contents of the lane.
@@ -78,11 +96,11 @@ void moveInside(Transaction& tx, DiagramId id, const DiagramType& type, ViewId n
     const Project& project = tx.project();
     const Diagram& diagram = project.get(id);
     const NodeView& outer = diagram.nodes.at(lane);
-    Vec2 to = outer.bounds.pos + contentOffset(project, type, outer);
+    Vec2 to = boundsOf(diagram, lane).pos + contentOffset(project, type, outer);
     for (const auto& [other, view] : diagram.nodes)
         if (view.parent == lane && other != node)
-            to.y = std::max(to.y, view.bounds.max().y + kContainerPadding);
-    shiftNodes(tx, id, type, {node}, to - diagram.nodes.at(node).bounds.pos);
+            to.y = std::max(to.y, boundsOf(diagram, other).max().y + kContainerPadding);
+    shiftNodes(tx, id, type, {node}, to - boundsOf(diagram, node).pos);
     encloseNode(tx, id, type, node);
 }
 
@@ -92,7 +110,7 @@ public:
     LaneBlocks(const Project& project, const Diagram& diagram, const DiagramType& type)
         : project_(project), diagram_(diagram), type_(type), levels_(lanesByParent(project, diagram)) {
         for (const auto& [id, node] : diagram.nodes) {
-            bounds_.emplace(id, node.bounds);
+            bounds_.emplace(id, boundsOf(diagram, id));
             if (isLane(project, diagram, &node)) {
                 offset_.emplace(id, contentOffset(project, type, node));
                 if (!node.autoSize)
@@ -117,7 +135,7 @@ public:
 
         NodeBounds changed;
         for (const auto& [id, rect] : bounds_) {
-            const Rect& old = diagram_.nodes.at(id).bounds;
+            const Rect old = boundsOf(diagram_, id);
             const auto differs = [](float a, float b) { return std::abs(a - b) > 0.01f; };
             if (differs(rect.pos.x, old.pos.x) || differs(rect.pos.y, old.pos.y) ||
                 differs(rect.size.x, old.size.x) || differs(rect.size.y, old.size.y))
@@ -132,7 +150,7 @@ private:
         const auto it = children_.find(lane);
         return it == children_.end() ? none : it->second;
     }
-    float minHeight(ViewId lane) const { return type_.describe(project_, diagram_.nodes.at(lane)).minSize.y; }
+    float minHeight(ViewId lane) const { return leastSize(project_, diagram_, type_, diagram_.nodes.at(lane)).y; }
 
     // The highest possible bottom edge and the lowest possible top edge.
     float neededBottom(ViewId lane) const {
@@ -313,8 +331,7 @@ void syncViews(Transaction& tx, DiagramId id, const DiagramType& type) {
 void tidyLanes(Transaction& tx, DiagramId id, const DiagramType& type) {
     const Project& project = tx.project();
     const Diagram& diagram = project.get(id);
-    if (const NodeBounds changed = LaneBlocks(project, diagram, type).run(); !changed.empty())
-        setNodeBounds(tx, id, type, changed);
+    setBounds(tx, id, type, LaneBlocks(project, diagram, type).run());
     Ids resized;
     for (const auto& [view, node] : diagram.nodes)
         if (!node.autoSize && isLane(project, diagram, &node))
@@ -324,6 +341,7 @@ void tidyLanes(Transaction& tx, DiagramId id, const DiagramType& type) {
 }
 
 ViewId laneAt(const Project& project, const Diagram& diagram, ViewId container, Vec2 position) {
+    position = upright(diagram, position);
     ViewId lane;
     std::size_t steps = diagram.nodes.size(); // the parents may form a cycle
     for (const NodeView* node = findNode(diagram, container); node && steps > 0;
@@ -338,7 +356,7 @@ ViewId laneAt(const Project& project, const Diagram& diagram, ViewId container, 
     for (auto level = levels.find(lane); level != levels.end(); level = levels.find(lane)) {
         float best = kInfinity;
         for (const ViewId candidate : level->second) {
-            const Rect& r = diagram.nodes.at(candidate).bounds;
+            const Rect r = boundsOf(diagram, candidate);
             const float distance = std::max({r.min().x - position.x, position.x - r.max().x, 0.0f});
             if (distance < best) {
                 best = distance;
@@ -358,7 +376,8 @@ ViewId laneHeaderAt(const Project& project, const Diagram& diagram, const Diagra
         if (!isLane(project, diagram, &node))
             continue;
         const float height = contentOffset(project, type, node).y - kContainerPadding;
-        if (Rect{node.bounds.pos, {node.bounds.size.x, height}}.contains(position))
+        const Rect r = boundsOf(diagram, id);
+        if (Rect{r.pos, {r.size.x, height}}.contains(upright(diagram, position)))
             result = id;
     }
     return result;
@@ -371,48 +390,51 @@ void encloseNode(Transaction& tx, DiagramId id, const DiagramType& type, ViewId 
     if (!node)
         return;
     NodeBounds changed;
-    Rect inner = node->bounds;
+    Rect inner = boundsOf(diagram, view);
     for (const NodeView* outer = findNode(diagram, node->parent);
          isLane(project, diagram, outer) && !changed.contains(outer->id); outer = findNode(diagram, outer->parent)) {
         const Vec2 low = inner.pos - contentOffset(project, type, *outer);
         const Vec2 high = inner.max() + Vec2{kContainerPadding, kContainerPadding};
-        const Rect grown = unite(outer->bounds, {low, high - low});
-        if (grown == outer->bounds)
+        const Rect old = boundsOf(diagram, outer->id);
+        const Rect grown = unite(old, {low, high - low});
+        if (grown == old)
             break;
         changed.emplace(outer->id, grown);
         inner = grown;
     }
-    if (!changed.empty())
-        setNodeBounds(tx, id, type, changed);
+    setBounds(tx, id, type, std::move(changed));
 }
 
 ViewId addLane(Transaction& tx, DiagramId id, const DiagramType& type, ElementId partition, const NewLane& place) {
     const Project& project = tx.project();
     const Diagram& diagram = project.get(id);
     const Ids others = lanesIn(project, diagram, place.outer);
-    Rect bounds{place.position.value_or(Vec2{}), kLaneSize};
+    const Vec2 position = upright(diagram, place.position.value_or(Vec2{}));
+    Rect bounds{position, kLaneSize};
     if (!others.empty()) {
-        Rect block = diagram.nodes.at(others.front()).bounds;
+        Rect block = boundsOf(diagram, others.front());
         for (const ViewId other : others)
-            block = unite(block, diagram.nodes.at(other).bounds);
+            block = unite(block, boundsOf(diagram, other));
         bounds = {{block.max().x, block.pos.y}, {kLaneSize.x, block.size.y}};
-        if (const NodeView* left = findNode(diagram, place.after)) {
-            bounds.pos.x = left->bounds.max().x;
+        if (findNode(diagram, place.after)) {
+            const Rect left = boundsOf(diagram, place.after);
+            bounds.pos.x = left.max().x;
             std::set<ViewId> later;
             for (const ViewId other : others)
-                if (diagram.nodes.at(other).bounds.center().x > left->bounds.center().x)
+                if (boundsOf(diagram, other).center().x > left.center().x)
                     later.insert(other);
             shiftNodes(tx, id, type, later, {bounds.size.x, 0.0f});
-        } else if (place.position && place.position->x < block.center().x) {
+        } else if (place.position && position.x < block.center().x) {
             bounds.pos.x = block.pos.x - bounds.size.x;
         }
     } else if (const NodeView* outer = findNode(diagram, place.outer)) {
-        bounds.pos = outer->bounds.pos + contentOffset(project, type, *outer);
-        const Vec2 room = outer->bounds.max() - bounds.pos - Vec2{kContainerPadding, kContainerPadding};
-        const Vec2 least = type.describe(project, *outer).minSize;
+        const Rect around = boundsOf(diagram, place.outer);
+        bounds.pos = around.pos + contentOffset(project, type, *outer);
+        const Vec2 room = around.max() - bounds.pos - Vec2{kContainerPadding, kContainerPadding};
+        const Vec2 least = leastSize(project, diagram, type, *outer);
         bounds.size = {std::max(room.x, least.x), std::max(room.y, least.y)};
     }
-    return tx.addNode(id, partition, bounds, place.outer).id;
+    return tx.addNode(id, partition, upright(diagram, bounds), place.outer).id;
 }
 
 namespace {
@@ -464,6 +486,73 @@ ViewId createLane(Transaction& tx, DiagramId id, const DiagramType& type, const 
     return view;
 }
 
+void turnDiagram(Transaction& tx, DiagramId id, const DiagramType& type) {
+    const Project& project = tx.project();
+    struct Turned {
+        ViewId id;
+        bool lane;
+        Rect from; // already turned, but with the old size and place
+        Vec2 size;
+    };
+    std::vector<Turned> nodes;
+    constexpr Vec2 kNowhere{kInfinity, kInfinity};
+    const auto corner = [](Vec2 a, Vec2 b) { return Vec2{std::min(a.x, b.x), std::min(a.y, b.y)}; };
+    Vec2 origin = kNowhere;
+    for (const auto& [view, node] : project.get(id).nodes) {
+        const Element* element = project.find(node.element);
+        const bool bar = element && (element->kind == ElementKind::ForkNode || element->kind == ElementKind::JoinNode);
+        nodes.push_back({view, isPartition(element), turned(node.bounds), bar ? turned(node.bounds.size) : node.bounds.size});
+        origin = corner(origin, node.bounds.pos);
+    }
+
+    // Most nodes are wider than high, so they need more room beside each other
+    // than below each other. Both axes are stretched or compressed evenly, so
+    // that the gaps between neighbours do not become smaller.
+    Vec2 scale;
+    const auto demand = [](float& factor, float distance, float gap, float sizes) {
+        factor = std::max(factor, (sizes * 0.5f + gap) / distance);
+    };
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+        for (std::size_t j = 0; j < i; ++j) {
+            const Turned &a = nodes[i], &b = nodes[j];
+            if (a.lane || b.lane)
+                continue;
+            const Vec2 by = a.from.center() - b.from.center();
+            const Vec2 distance{std::abs(by.x), std::abs(by.y)};
+            const Vec2 gap = distance - (a.from.size + b.from.size) * 0.5f;
+            const Vec2 sizes = a.size + b.size;
+            if (gap.x >= 0 && gap.y < 0 && distance.x > 1)
+                demand(scale.x, distance.x, gap.x, sizes.x);
+            else if (gap.y >= 0 && gap.x < 0 && distance.y > 1)
+                demand(scale.y, distance.y, gap.y, sizes.y);
+        }
+    for (float* factor : {&scale.x, &scale.y})
+        if (*factor <= 0)
+            *factor = 1.0f; // nothing to compare
+
+    const auto scaled = [&](Vec2 v) { return Vec2{v.x * scale.x, v.y * scale.y}; };
+    Vec2 start = kNowhere;
+    for (Turned& node : nodes) {
+        if (node.lane)
+            node.from = {scaled(node.from.pos), scaled(node.from.size)};
+        else
+            node.from = {scaled(node.from.center()) - node.size * 0.5f, node.size};
+        start = corner(start, node.from.pos);
+    }
+    Diagram& diagram = tx.edit(id);
+    diagram.leftToRight = !diagram.leftToRight;
+    for (const Turned& node : nodes) {
+        const Vec2 pos = node.from.pos - start + origin;
+        diagram.nodes.at(node.id).bounds = {{std::round(pos.x), std::round(pos.y)}, node.from.size};
+    }
+    for (auto& [view, edge] : diagram.edges)
+        edge.bends.clear();
+    for (const Turned& node : nodes)
+        if (!node.lane)
+            encloseNode(tx, id, type, node.id);
+    tidyLanes(tx, id, type);
+}
+
 bool moveLane(Transaction& tx, DiagramId id, const DiagramType& type, ViewId lane, ViewId outer) {
     const Project& project = tx.project();
     const Diagram& diagram = project.get(id);
@@ -486,12 +575,12 @@ bool moveLane(Transaction& tx, DiagramId id, const DiagramType& type, ViewId lan
     // First to the height of its new neighbours; tidyLanes() does the rest.
     Ids others = lanesIn(project, diagram, outer);
     std::erase(others, lane);
-    const Vec2 from = diagram.nodes.at(lane).bounds.pos;
+    const Vec2 from = boundsOf(diagram, lane).pos;
     Vec2 to = from;
     if (!others.empty())
-        to.y = diagram.nodes.at(others.front()).bounds.pos.y;
+        to.y = boundsOf(diagram, others.front()).pos.y;
     else if (around)
-        to = around->bounds.pos + contentOffset(project, type, *around);
+        to = boundsOf(diagram, outer).pos + contentOffset(project, type, *around);
     shiftNodes(tx, id, type, {lane}, to - from);
     tx.move(partition, owner);
     tx.edit(id).nodes.at(lane).parent = outer;

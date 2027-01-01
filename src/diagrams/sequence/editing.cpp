@@ -284,6 +284,12 @@ void showContents(Transaction& tx, DiagramId diagram, ElementId only = {}) {
 
 } // namespace
 
+void addExecution(Transaction& tx, DiagramId diagram, ElementId start) {
+    const ElementId bar = tx.create(K::ExecutionSpecification, tx.project().get(diagram).context).id;
+    tx.edit(bar).as<ExecutionData>() = {lifelineOf(tx.project(), start), start, start};
+    tx.addNode(diagram, bar, {{}, {kBarWidth, kFreeBarHeight}});
+}
+
 void setSignature(Transaction& tx, ElementId id, ElementId signature) {
     const Project& project = tx.project();
     std::vector<ElementId> messages{id};
@@ -465,6 +471,8 @@ ViewId SequenceDiagramType::createEdge(Transaction& tx, DiagramId diagram, const
         }
         tx.edit(bar).as<ExecutionData>() = {to, receive, finish};
         tx.addNode(diagram, bar, {});
+    } else if (sort == MessageSort::AsynchCall && from && to) {
+        addExecution(tx, diagram, receive);
     }
     tidy(tx, diagram);
     return edge;

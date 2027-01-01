@@ -61,6 +61,9 @@ struct Diagram {
     // The StateMachine, Activity or Interaction it shows; a Package for class
     // and use case diagrams. New elements are created in it.
     ElementId context;
+    // Activity diagrams only: the flow runs from left to right, and partitions lie
+    // below each other with their name at the left.
+    bool leftToRight = false;
     std::map<ViewId, NodeView> nodes;
     std::map<ViewId, EdgeView> edges;
     friend bool operator==(const Diagram&, const Diagram&) = default;

@@ -70,6 +70,7 @@ Project makeFullProject() {
     }
     for (int i = 0; i < 5; ++i) {
         const DiagramId d = tx.createDiagram(static_cast<DiagramKind>(i), project.root(), "diagram").id;
+        tx.edit(d).leftToRight = i % 2 == 1;
         const ViewId outer = tx.addNode(d, project.root(), {{-0.1f, 1e-7f}, {16777216.0f, 3.4e38f}}).id;
         NodeView& inner = tx.addNode(d, project.root(), {{0.95f, 1.0f / 3.0f}, {100.0f, 0.5f}}, outer);
         inner.autoSize = false;

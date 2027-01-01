@@ -124,6 +124,7 @@
   "parameter": "Parameter",
   "no_parameters": "The activity has no parameters.",
   "weight": "Weight",
+  "on_diagram": "On the diagram",
   "represents": "Represents",
   "class": "Class",
   "selector": "Selector",

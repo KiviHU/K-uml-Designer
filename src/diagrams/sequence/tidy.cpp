@@ -84,6 +84,7 @@ struct Execution {
     ElementId element;
     ViewId view;
     ElementId start, finish;
+    float length = kBarHeight; // if both are the same event
 };
 
 class Tidy {
@@ -542,6 +543,13 @@ private:
             const Placement* old = e.view ? recorded(e.view) : nullptr;
             if (old && hasStart && hasFinish && mode_ == TidyMode::Positions)
                 readBar(e, *old);
+            if (e.view && hasFinish && e.start == e.finish && hasPosition(e.view)) {
+                const Rect& now = view().nodes.at(e.view).bounds;
+                const auto home = homeOf(e.start);
+                e.length = !old                            ? now.size.y
+                           : home && isResized(e.view) ? now.max().y - *home
+                                                       : old->size.y;
+            }
             executions_.push_back(e);
         }
     }
@@ -554,7 +562,7 @@ private:
         if (!resized) {
             const auto start = homeOf(e.start);
             const auto finish = homeOf(e.finish);
-            const float shown = e.start == e.finish && finish ? *finish + kBarHeight : finish.value_or(bottom);
+            const float shown = e.start == e.finish && finish ? *finish + old.size.y : finish.value_or(bottom);
             if (!start || !finish || (same(*start, top) && same(shown, bottom)))
                 return;
         }
@@ -1281,8 +1289,25 @@ private:
         newRecord_[id] = p;
     }
 
+    // Where a bar without an event at its end stops: as long as the user made it,
+    // but before whatever comes next on the lifeline.
+    float freeEnd(const Execution& e, int line) const {
+        const Item& start = items_[itemOfEvent_.at(e.start)];
+        float end = start.top + e.length;
+        if (start.container != 0)
+            end = std::min(end, containers_[start.container].end - kBarMargin);
+        for (const Item& item : items_)
+            if (item.top > start.top && (isFrame(item) || holds(item.lines, line)))
+                end = std::min(end, item.top - kBarMargin);
+        return std::max(end, start.top + kBarHeight);
+    }
+
     void writeNodes(Diagram& result) {
         float bottom = std::max(containers_[0].end + kTail, kTop + kMinLine);
+        for (const Execution& e : executions_)
+            if (const int line = lineOf(project().get(e.element).as<ExecutionData>().covered);
+                e.view && line != kNone && e.start == e.finish)
+                bottom = std::max(bottom, freeEnd(e, line) + kBarHeight);
         std::vector<float> ends(lines_.size(), bottom);
         for (const Item& item : items_) { // destroyed for good
             if (item.container != 0 || item.kind != Item::Kind::Row)
@@ -1355,7 +1380,7 @@ private:
             const auto known = itemOfEvent_.find(e.finish);
             const Item& finish = known == itemOfEvent_.end() ? start : items_[known->second];
             const ViewId parent = start.container == finish.container ? containers_[start.container].view : ViewId{};
-            const float bottom = &finish == &start ? start.top + kBarHeight : finish.top;
+            const float bottom = &finish == &start ? freeEnd(e, line) : finish.top;
             bars.push_back({e.view, line, start.top, bottom, parent, nullptr});
         }
         for (const Item& item : items_)

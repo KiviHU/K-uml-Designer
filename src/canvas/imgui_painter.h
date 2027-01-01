@@ -34,6 +34,8 @@ public:
     void polygon(std::span<const Vec2> points, const Color& fill, const Stroke& stroke) override;
     void text(Vec2 topLeft, std::string_view text, const Color& color, FontStyle style = FontStyle::Regular,
               bool underline = false) override;
+    void textUpwards(Vec2 topLeft, std::string_view text, const Color& color,
+                     FontStyle style = FontStyle::Regular) override;
 
 private:
     float thickness(const Stroke& stroke) const;

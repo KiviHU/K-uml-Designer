@@ -1,6 +1,8 @@
 #pragma once
 
-// Partitions as swimlanes (15.6.4.1): vertical lanes with their name on top.
+// Partitions as swimlanes (15.6.4.1): vertical lanes with their name on top, or
+// in a left-to-right diagram horizontal ones with their name at the left. What is
+// said here about the first kind holds for the second one with x and y swapped.
 //
 // Which partition a node belongs to is stored in the model, in
 // PartitionData::nodes; subpartitions are children of their partition.
@@ -38,7 +40,7 @@ void encloseNode(Transaction& tx, DiagramId diagram, const DiagramType& type, Vi
 
 struct NewLane {
     ViewId outer; // the partition around it, or empty
-    ViewId after; // right of this lane; empty: beside the block, on the side of `position`
+    ViewId after; // directly behind this lane; empty: beside the block, on the side of `position`
     std::optional<Vec2> position;
 };
 // A view for a partition whose owner is already right.
@@ -46,6 +48,10 @@ ViewId addLane(Transaction& tx, DiagramId diagram, const DiagramType& type, Elem
 // A new partition. The first one in a partition takes over the nodes of it; one
 // that has no partition around it takes over the free nodes below it.
 ViewId createLane(Transaction& tx, DiagramId diagram, const DiagramType& type, const NewLane& place);
+// Changes between the two directions. The nodes keep their places relative to each
+// other, and their sizes; only the bars of forks and joins turn. Lines are routed
+// anew.
+void turnDiagram(Transaction& tx, DiagramId diagram, const DiagramType& type);
 // Moves a partition with all its contents. False if it cannot go there.
 bool moveLane(Transaction& tx, DiagramId diagram, const DiagramType& type, ViewId lane, ViewId outer);
 

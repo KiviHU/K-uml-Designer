@@ -701,8 +701,8 @@ void Canvas::contextMenu(Frame& f) {
             ImGui::Separator();
         }
     }
-    if (f.selected.size() == 1) {
-        const ViewId only = *f.selected.begin();
+    if (f.selected.size() <= 1) {
+        const ViewId only = f.selected.empty() ? ViewId{} : *f.selected.begin();
         const std::vector<MenuAction> actions = f.input.type.menuActions(f.input.project, f.view(), only);
         const MenuAction* chosen = nullptr;
         for (const MenuAction& action : actions)

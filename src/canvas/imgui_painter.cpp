@@ -137,4 +137,23 @@ void ImGuiPainter::text(Vec2 topLeft, std::string_view text, const Color& color,
     }
 }
 
+void ImGuiPainter::textUpwards(Vec2 topLeft, std::string_view text, const Color& color, FontStyle style) {
+    const float size = kCanvasFontSize * viewport_.zoom;
+    if (text.empty() || size < kReadable)
+        return;
+    const Vec2 to = viewport_.toScreen(topLeft);
+    const float length = std::ceil(measurer_.measure(text, style).x * viewport_.zoom);
+    // Written normally first, then every corner is turned. AddText() would leave
+    // out letters that are not visible before that.
+    constexpr ImVec4 kEverywhere{-1e9f, -1e9f, 1e9f, 1e9f};
+    const int first = list_.VtxBuffer.Size;
+    canvasFont(style)->RenderText(&list_, size, {0.0f, 0.0f}, toIm(color), kEverywhere, text.data(),
+                                  text.data() + text.size());
+    const ImVec2 corner{std::floor(to.x), std::floor(to.y)};
+    for (int i = first; i < list_.VtxBuffer.Size; ++i) {
+        ImVec2& p = list_.VtxBuffer[i].pos;
+        p = {corner.x + p.y, corner.y + length - p.x};
+    }
+}
+
 } // namespace kuml

@@ -182,12 +182,19 @@ std::vector<EdgeLabel> ActivityDiagramType::edgeLabels(const Project& project, c
 
 // --- Nodes -----------------------------------------------------------------------
 
+Vec2 ActivityDiagramType::initialSize(const Project& project, const Diagram& diagram, const NodeView& node) const {
+    const Vec2 size = describe(project, node).minSize;
+    const Element* element = project.find(node.element);
+    const bool bar = element && (element->kind == K::ForkNode || element->kind == K::JoinNode);
+    return bar && diagram.leftToRight ? turned(size) : size; // across the flow
+}
+
 ViewId ActivityDiagramType::addNode(Transaction& tx, DiagramId id, ElementId element, Vec2 position,
                                     ViewId lane) const {
     const Project& project = tx.project();
     const ViewId view = tx.addNode(id, element, {position, {}}, lane).id;
     NodeView& node = tx.edit(id).nodes.at(view);
-    node.bounds.size = describe(project, node).minSize;
+    node.bounds.size = initialSize(project, project.get(id), node);
     if (const NodeView* outer = findNode(project.get(id), lane))
         assignPartition(tx, element, outer->element);
     encloseNode(tx, id, *this, view);
@@ -278,7 +285,7 @@ ViewId ActivityDiagramType::showNode(Transaction& tx, DiagramId id, ElementId el
         return existing;
     const ViewId view = tx.addNode(id, element, {position, {}}).id;
     NodeView& node = tx.edit(id).nodes.at(view);
-    node.bounds.size = describe(project, node).minSize;
+    node.bounds.size = initialSize(project, project.get(id), node);
     syncViews(tx, id, *this); // into its partition, wherever that is
     encloseNode(tx, id, *this, view);
     showMissingFlows(tx, id, view);
@@ -368,8 +375,6 @@ ViewId ActivityDiagramType::dropElement(Transaction& tx, DiagramId id, ElementId
 
 namespace {
 
-constexpr const char* kAddPartition = "diagram_activity.menu.add_partition";
-
 // One entry per element, with names that can be told apart.
 template <class Apply>
 void addChoices(std::vector<MenuAction>& actions, const Project& project, const std::vector<ElementId>& choices,
@@ -395,23 +400,37 @@ void addChoices(std::vector<MenuAction>& actions, const Project& project, const 
 
 std::vector<MenuAction> ActivityDiagramType::menuActions(const Project& project, const Diagram& diagram,
                                                          ViewId view) const {
-    const NodeView* node = findNode(diagram, view);
-    const Element* element = node ? project.find(node->element) : nullptr;
-    if (!element || activityOf(project, element->id) != diagram.context || !showsActivity(project, diagram))
+    if (!showsActivity(project, diagram))
         return {};
     const DiagramId id = diagram.id;
+    const MenuAction turn{diagram.leftToRight ? "diagram_activity.menu.top_to_bottom" : "diagram_activity.menu.left_to_right",
+                          [this, id](Transaction& tx) {
+                              turnDiagram(tx, id, *this);
+                              return true;
+                          },
+                          true, false, true};
+    if (!view)
+        return {turn};
+    const NodeView* node = findNode(diagram, view);
+    const Element* element = node ? project.find(node->element) : nullptr;
+    if (!element || activityOf(project, element->id) != diagram.context)
+        return {};
     const ElementId elementId = element->id;
     std::vector<MenuAction> actions;
 
     if (isPartition(element)) {
         const NodeView* around = findNode(diagram, node->parent);
         const ViewId outer = around && isPartition(project.find(around->element)) ? around->id : ViewId{};
-        actions.push_back({kAddPartition, [this, id, view, outer](Transaction& tx) {
+        actions.push_back({diagram.leftToRight ? "diagram_activity.menu.add_partition_below"
+                                               : "diagram_activity.menu.add_partition",
+                           [this, id, view, outer](Transaction& tx) {
                                return static_cast<bool>(createLane(tx, id, *this, {outer, view, {}}));
-                           }});
+                           },
+                           true, false, true});
         actions.push_back({"diagram_activity.menu.add_subpartition", [this, id, view](Transaction& tx) {
                                return static_cast<bool>(createLane(tx, id, *this, {view, {}, {}}));
-                           }});
+                           }, true, false, true});
+        actions.push_back(turn);
         const ElementId current = element->as<PartitionData>().represents;
         if (current)
             actions.push_back({"diagram_activity.menu.represents_nothing", [elementId](Transaction& tx) {
@@ -444,7 +463,7 @@ std::vector<MenuAction> ActivityDiagramType::menuActions(const Project& project,
                                const Rect old = tx.project().get(id).nodes.at(view).bounds;
                                const Vec2 size{old.size.y, old.size.x};
                                return setNodeBounds(tx, id, *this, {{view, {old.center() - size * 0.5f, size}}});
-                           }});
+                           }, true, false, true});
     };
     switch (element->kind) {
     case K::DecisionNode: convert("diagram_activity.menu.to_merge", K::MergeNode); break;

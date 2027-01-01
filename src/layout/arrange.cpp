@@ -497,11 +497,38 @@ ArrangeResult arrangeSequence(const Diagram& diagram, const Project* project) {
     return result;
 }
 
+// The same arrangement with x and y swapped.
+ArrangeResult arrangeLeftToRight(const Diagram& diagram, const ArrangeOptions& options) {
+    Diagram upright = diagram;
+    upright.leftToRight = false;
+    for (auto& [id, node] : upright.nodes)
+        node.bounds = turned(node.bounds);
+    for (auto& [id, edge] : upright.edges)
+        for (Vec2& bend : edge.bends)
+            bend = turned(bend);
+    ArrangeOptions inner = options;
+    if (options.describe)
+        inner.describe = [&](const NodeView& node) {
+            NodeContent content = options.describe(diagram.nodes.at(node.id));
+            content.minSize = turned(content.minSize);
+            return content;
+        };
+    ArrangeResult result = LayeredArrangement(upright, inner).run();
+    for (auto& [id, bounds] : result.nodes)
+        bounds = turned(bounds);
+    for (auto& [id, bends] : result.bends)
+        for (Vec2& bend : bends)
+            bend = turned(bend);
+    return result;
+}
+
 } // namespace
 
 ArrangeResult arrange(const Diagram& diagram, const ArrangeOptions& options) {
     if (diagram.kind == DiagramKind::Sequence)
         return arrangeSequence(diagram, options.project);
+    if (diagram.leftToRight)
+        return arrangeLeftToRight(diagram, options);
     return LayeredArrangement(diagram, options).run();
 }
 
