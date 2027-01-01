@@ -36,6 +36,7 @@ public:
                      ViewId over) const override;
     ViewId dropElement(Transaction& tx, DiagramId diagram, ElementId element, Vec2 position) const override;
     void normalize(Transaction& tx, DiagramId diagram) const override;
+    void viewsRenamed(Transaction& tx, DiagramId diagram, const std::map<ViewId, ViewId>& oldToNew) const override;
 
     // menu.cpp
     std::vector<MenuAction> menuActions(const Project& project, const Diagram& diagram, ViewId view) const override;

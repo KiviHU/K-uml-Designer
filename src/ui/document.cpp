@@ -2,10 +2,12 @@
 
 #include "canvas/canvas_fonts.h"
 #include "canvas/node_bounds.h"
+#include "core/command/merge.h"
 #include "i18n/translator.h"
 #include "io/files.h"
 #include "io/kuml/kuml_file.h"
 #include "io/xmi/xmi_file.h"
+#include "ui/panels/selecting.h"
 
 #include <algorithm>
 #include <exception>
@@ -151,14 +153,13 @@ constexpr std::size_t kMaxNodes = 3000;
 constexpr std::size_t kMaxDiagrams = 200;
 
 // Returns the number of diagrams that were not made.
-std::size_t createDiagrams(AppContext& context) {
+std::size_t createDiagrams(Project& project, const DiagramTypeRegistry& types) {
     const ImGuiTextMeasurer measurer;
-    Transaction tx(context.project);
-    const Project& project = context.project;
+    Transaction tx(project);
     std::size_t made = 0;
     std::size_t skipped = 0;
     for (const DiagramPlan& plan : planDiagrams(project)) {
-        const DiagramType* type = context.diagramTypes.find(plan.kind);
+        const DiagramType* type = types.find(plan.kind);
         if (!type)
             continue;
         if (made == kMaxDiagrams || plan.nodes.size() > kMaxNodes) {
@@ -208,8 +209,18 @@ std::size_t createDiagrams(AppContext& context) {
             arrangeNodes(tx, diagram, *type, measurer);
         type->normalize(tx, diagram);
     }
-    tx.commit(context.stack, "edit.create");
+    CommandStack unused; // the diagrams belong to the import
+    tx.commit(unused, "edit.create");
     return skipped;
+}
+
+// The model of an XMI file, with diagrams.
+XmiImportResult readXmi(const AppContext& context, const std::filesystem::path& file) {
+    XmiImportResult result = importXmi(readFile(file));
+    if (!result.hasLayout)
+        if (const std::size_t skipped = createDiagrams(result.project, context.diagramTypes))
+            result.warnings.push_back({"xmi.import.diagrams_skipped", {{"count", std::to_string(skipped)}}});
+    return result;
 }
 
 } // namespace
@@ -227,6 +238,7 @@ void setProject(AppContext& context, Project project, std::filesystem::path file
     context.openDiagrams.clear();
     context.canvases.clear();
     context.openProperties = {};
+    context.insertion.reset();
 }
 
 bool openDocument(AppContext& context, const std::filesystem::path& file) {
@@ -253,16 +265,8 @@ bool saveDocument(AppContext& context, const std::filesystem::path& file) {
 
 bool importDocument(AppContext& context, const std::filesystem::path& file) {
     try {
-        XmiImportResult result = importXmi(readFile(file));
-        const bool hasLayout = result.hasLayout;
+        XmiImportResult result = readXmi(context, file);
         setProject(context, std::move(result.project));
-        if (!hasLayout) {
-            if (const std::size_t skipped = createDiagrams(context))
-                result.warnings.push_back({"xmi.import.diagrams_skipped", {{"count", std::to_string(skipped)}}});
-            context.stack.clear(); // the diagrams belong to the import
-            if (const auto& diagrams = context.project.diagrams(); !diagrams.empty())
-                context.selection.diagram = diagrams.begin()->first;
-        }
         context.stack.markUnsaved();
         report(context, "app.report.import", file, result.warnings);
         return true;
@@ -270,6 +274,47 @@ bool importDocument(AppContext& context, const std::filesystem::path& file) {
         fail(context, "app.error.import", file, e);
         return false;
     }
+}
+
+bool readForInsertion(AppContext& context, const std::filesystem::path& file) {
+    try {
+        InsertionOffer offer;
+        if (isXmiFile(file)) {
+            XmiImportResult result = readXmi(context, file);
+            offer.project = std::move(result.project);
+            report(context, "app.report.import", file, result.warnings);
+        } else {
+            offer.project = loadKuml(file);
+        }
+        const std::u8string stem = file.stem().u8string();
+        offer.name = {stem.begin(), stem.end()};
+        for (const auto& [id, diagram] : offer.project.diagrams())
+            offer.chosen.insert(id);
+        context.insertion = std::move(offer);
+        return true;
+    } catch (const std::exception& e) {
+        fail(context, "app.error.import", file, e);
+        return false;
+    }
+}
+
+void insertChosen(AppContext& context) {
+    if (!context.insertion)
+        return;
+    const InsertionOffer offer = *std::exchange(context.insertion, std::nullopt);
+    context.stack.breakMerge();
+    Transaction tx(context.project);
+    const MergeResult result = mergeProject(tx, offer.project, offer.chosen, offer.name);
+    for (const DiagramId id : result.diagrams)
+        if (const DiagramType* type = context.diagramTypes.find(context.project.get(id).kind)) {
+            type->viewsRenamed(tx, id, result.views.at(id));
+            type->normalize(tx, id);
+        }
+    tx.commit(context.stack, "app.edit.insert");
+    if (!result.diagrams.empty())
+        selectDiagram(context, result.diagrams.front());
+    else
+        selectElement(context, result.package);
 }
 
 bool exportDocument(AppContext& context, const std::filesystem::path& file) {

@@ -197,6 +197,21 @@ void createDiagram(AppContext& context, DiagramKind kind, ElementId place) {
     selectDiagram(context, created);
 }
 
+void createPackage(AppContext& context, ElementId place) {
+    const Project& project = context.project;
+    const Element* owner = project.find(place);
+    while (owner && owner->kind != ElementKind::Package)
+        owner = project.find(owner->owner);
+    const ElementId package = owner ? owner->id : project.root();
+    ElementId created;
+    commit(context, "app.edit.create_package", [&](Transaction& tx) {
+        created = tx.create(ElementKind::Package, package,
+                            freeChildName(project, package, typeName(ElementKind::Package))).id;
+        return true;
+    });
+    selectElement(context, created);
+}
+
 void deleteDiagram(AppContext& context, DiagramId diagram) {
     commit(context, "edit.delete", [&](Transaction& tx) {
         tx.erase(diagram);

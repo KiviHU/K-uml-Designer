@@ -44,6 +44,11 @@ public:
         // Long names scroll instead of being cut off.
         if (ImGui::BeginChild("tree", {0, 0}, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar))
             drawElement(context, project.get(project.root()));
+        if (ImGui::BeginPopupContextWindow("empty", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
+            if (iconMenuItem(Icon::Package, tr("app.menu.package.new"))) // below the tree
+                action_ = [&context] { createPackage(context, context.project.root()); };
+            ImGui::EndPopup();
+        }
         ImGui::EndChild();
         // Not while the tree is being drawn, as it would change below our feet.
         if (const auto action = std::exchange(action_, nullptr))
@@ -92,6 +97,8 @@ private:
                     action_ = [&context, kind = *kind, id = element.id] { createDiagram(context, kind, id); };
                 ImGui::EndMenu();
             }
+            if (iconMenuItem(Icon::Package, tr("app.menu.package.new")))
+                action_ = [&context, id = element.id] { createPackage(context, id); };
             linkMenu(context, element.id, action_);
             if (ImGui::MenuItem(tr("app.menu.edit.delete"), nullptr, false, !isRoot))
                 action_ = [&context, id = element.id] { deleteElement(context, id); };

@@ -10,10 +10,19 @@
 
 #include <filesystem>
 #include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace kuml {
+
+// Another project, of which the user chooses what comes into the open one.
+struct InsertionOffer {
+    Project project;
+    std::string name; // of the file, for the package that will hold it
+    std::set<DiagramId> chosen;
+};
 
 // The state that all panels share. Owned by the application.
 struct AppContext {
@@ -42,6 +51,8 @@ struct AppContext {
         std::vector<std::string> lines;
     };
     Report report;
+
+    std::optional<InsertionOffer> insertion; // the dialog is open while this is set
 
     ViewId openProperties; // set to open the properties dialog for a view
 };

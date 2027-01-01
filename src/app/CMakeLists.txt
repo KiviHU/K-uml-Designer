@@ -1,4 +1,7 @@
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS "*.cpp" "*.h")
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  list(FILTER sources EXCLUDE REGEX "/setup/")
+endif()
 add_executable(k-uml-designer ${sources})
 target_link_libraries(k-uml-designer PRIVATE kuml_options kuml_ui kuml_imgui_backend nfd::nfd)
 

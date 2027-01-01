@@ -200,4 +200,26 @@ void visitReferences(const Element& element, V&& visit) {
         element.data);
 }
 
+// Calls visit(id) for every reference, also the empty ones; it may change them.
+template <class V>
+void editReferences(ElementData& data, V&& visit) {
+    std::visit(
+        [&](auto& alternative) {
+            visitFields(alternative, [&](const char*, auto& field) {
+                using F = std::remove_cvref_t<decltype(field)>;
+                if constexpr (std::same_as<F, ElementId>) {
+                    visit(field);
+                } else if constexpr (std::same_as<F, std::vector<ElementId>> ||
+                                     std::same_as<F, std::array<ElementId, 2>>) {
+                    for (ElementId& id : field)
+                        visit(id);
+                } else if constexpr (std::same_as<F, std::vector<Trigger>>) {
+                    for (Trigger& trigger : field)
+                        visit(trigger.event);
+                }
+            });
+        },
+        data);
+}
+
 } // namespace kuml

@@ -3,37 +3,7 @@
 #include "core/command/model_edits.h"
 #include "core/model/fields.h"
 
-#include <array>
-#include <concepts>
-#include <type_traits>
-#include <variant>
-
 namespace kuml {
-
-namespace {
-
-// Calls visit(id) for every reference, which it may change.
-template <class V>
-void editReferences(ElementData& data, V&& visit) {
-    std::visit(
-        [&](auto& alternative) {
-            visitFields(alternative, [&](const char*, auto& field) {
-                using F = std::remove_cvref_t<decltype(field)>;
-                if constexpr (std::same_as<F, ElementId>) {
-                    visit(field);
-                } else if constexpr (std::same_as<F, std::vector<ElementId>> || std::same_as<F, std::array<ElementId, 2>>) {
-                    for (ElementId& id : field)
-                        visit(id);
-                } else if constexpr (std::same_as<F, std::vector<Trigger>>) {
-                    for (Trigger& trigger : field)
-                        visit(trigger.event);
-                }
-            });
-        },
-        data);
-}
-
-} // namespace
 
 ProjectDraft::Difference ProjectDraft::difference() const {
     Difference d;

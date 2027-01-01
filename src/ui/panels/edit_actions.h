@@ -21,6 +21,8 @@ void eraseNow(AppContext& context, const Deletion& deletion);
 // elaborates it and belongs to its class, if it has one.
 void createDiagram(AppContext& context, DiagramKind kind, ElementId place);
 void deleteDiagram(AppContext& context, DiagramId diagram);
+// Creates a package in the nearest package around `place`, and selects it.
+void createPackage(AppContext& context, ElementId place);
 // Like Command::Delete, this asks first if the deletion has effects elsewhere.
 void deleteElement(AppContext& context, ElementId element);
 

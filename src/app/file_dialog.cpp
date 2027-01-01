@@ -17,7 +17,8 @@ FileDialog::Result show(const FileDialog::Request& request) {
         const nfdu8filteritem_t filter{request.filterName.c_str(), request.extension.c_str()};
         const char* folder = request.folder.empty() ? nullptr : request.folder.c_str();
         NFD::UniquePathU8 path;
-        const nfdresult_t status = request.mode == FileDialog::Mode::Open
+        const nfdresult_t status = request.mode == FileDialog::Mode::Folder ? NFD::PickFolder(path, folder)
+                                   : request.mode == FileDialog::Mode::Open
                                        ? NFD::OpenDialog(path, &filter, 1, folder)
                                        : NFD::SaveDialog(path, &filter, 1, folder, request.fileName.c_str());
         if (status == NFD_OKAY)

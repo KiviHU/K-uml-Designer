@@ -28,6 +28,16 @@ Options parseOptions(int argc, char** argv) {
             options.frames = std::stoi(value());
         else if (name == "--screenshot")
             options.screenshot = value();
+#ifdef KUML_HAS_SETUP
+        else if (name == "--setup")
+            options.setup = true;
+        else if (name == "--uninstall")
+            options.uninstall = true;
+        else if (name == "--quiet")
+            options.quiet = true;
+        else if (name == "--folder")
+            options.folder = value();
+#endif
         else if (!name.starts_with('-') && options.file.empty())
             options.file = name;
         else
@@ -35,6 +45,11 @@ Options parseOptions(int argc, char** argv) {
     }
     if (!options.theme.empty() && options.theme != "dark" && options.theme != "light")
         throw std::invalid_argument("Unknown theme: " + options.theme);
+    if (options.setup && options.uninstall)
+        throw std::invalid_argument("--setup and --uninstall exclude each other");
+    if ((options.quiet && !options.setup && !options.uninstall) ||
+        (!options.folder.empty() && !(options.setup && options.quiet)))
+        throw std::invalid_argument("--quiet needs --setup or --uninstall, and --folder needs --setup --quiet");
     if (!options.screenshot.empty() && options.frames <= 0)
         options.frames = 5; // windows need a few frames to settle
     return options;
