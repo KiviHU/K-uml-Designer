@@ -111,9 +111,11 @@ private:
 };
 
 template <class Visit> void forEachMessage(const Project& project, Visit&& visit) {
-    for (const auto& [id, element] : project.elements())
+    for (const auto& [id, value] : project.elements()) {
+        const Element& element = value; // GCC 12 does not know the type of `value` in a template
         if (const auto* data = element.tryAs<MessageData>())
             visit(element, *data);
+    }
 }
 
 class LifelineHasClass : public SequenceRule {
