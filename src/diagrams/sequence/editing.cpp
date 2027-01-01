@@ -318,6 +318,26 @@ std::vector<Tool> SequenceDiagramType::tools() const {
     return tools;
 }
 
+void SequenceDiagramType::viewsRenamed(Transaction& tx, DiagramId diagram,
+                                       const std::map<ViewId, ViewId>& oldToNew) const {
+    const std::optional<Record> old = readRecord(tx.project().get(diagram));
+    if (!old)
+        return;
+    const auto mapped = [&](ViewId id) {
+        const auto it = oldToNew.find(id);
+        return it == oldToNew.end() ? ViewId{} : it->second;
+    };
+    Record record;
+    for (const auto& [id, placement] : *old)
+        if (const ViewId view = mapped(id)) {
+            Placement copy = placement;
+            copy.container = mapped(copy.container);
+            copy.previous = mapped(copy.previous);
+            record.emplace(view, copy);
+        }
+    writeRecord(tx, diagram, record);
+}
+
 void SequenceDiagramType::normalize(Transaction& tx, DiagramId diagram) const { tidy(tx, diagram); }
 
 ViewId SequenceDiagramType::createNode(Transaction& tx, DiagramId diagram, const std::string& toolId, Vec2 position,

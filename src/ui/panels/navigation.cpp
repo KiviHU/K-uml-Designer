@@ -17,10 +17,7 @@
 
 namespace kuml {
 
-namespace {
-
 struct NavigationState {
-    const AppContext* owner = nullptr;
     const Element* project = nullptr; // the root package, which only a new project replaces
     std::vector<DiagramId> back;
     std::vector<DiagramId> forward;
@@ -29,14 +26,14 @@ struct NavigationState {
     int drawnFrame = -1;
 };
 
-// There is one AppContext in the program. The history and the pending deletion
-// live here, and are forgotten when it gets another project.
+namespace {
+
+// Forgotten when the context gets another project.
 NavigationState& stateOf(const AppContext& context) {
-    static NavigationState state;
     const Element* root = context.project.find(context.project.root());
-    if (state.owner != &context || state.project != root)
-        state = {&context, root, {}, {}, {}, false, -1};
-    return state;
+    if (!context.navigation || context.navigation->project != root)
+        context.navigation = std::make_shared<NavigationState>(NavigationState{root, {}, {}, {}, false, -1});
+    return *context.navigation;
 }
 
 template <class T>

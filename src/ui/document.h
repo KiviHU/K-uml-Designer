@@ -22,6 +22,12 @@ bool saveDocument(AppContext& context, const std::filesystem::path& file);
 bool importDocument(AppContext& context, const std::filesystem::path& file);
 bool exportDocument(AppContext& context, const std::filesystem::path& file);
 
+// Bringing diagrams of a .kuml or XMI file into the open project: reads the file
+// into context.insertion, where the user chooses. insertChosen() then copies them
+// with the elements they need, as one undo step; see core/command/merge.h.
+bool readForInsertion(AppContext& context, const std::filesystem::path& file);
+void insertChosen(AppContext& context);
+
 // Appends the extension unless the name already ends with it.
 std::filesystem::path withKumlExtension(std::filesystem::path file);
 std::filesystem::path withXmiExtension(std::filesystem::path file); // also accepts .uml and .xml

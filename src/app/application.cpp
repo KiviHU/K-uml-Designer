@@ -3,6 +3,7 @@
 #include "app/dock_layout.h"
 #include "diagrams/common/registry.h"
 #include "i18n/translator.h"
+#include "ui/dialogs/insert_dialog.h"
 #include "ui/dialogs/properties_dialog.h"
 #include "ui/document.h"
 #include "ui/panels/edit_actions.h"
@@ -53,30 +54,48 @@ void Application::run(Command command) {
         break;
     case Command::SaveAs: askForFile(Command::SaveAs); break;
     case Command::Settings: settingsOpen_ = true; break;
-    case Command::ExportXmi: askForFile(Command::ExportXmi); break;
+    case Command::ExportXmi: case Command::Insert: askForFile(command); break;
     default: break; // done by runEditCommand()
     }
 }
 
 void Application::discardAndRun(Command command) {
+    if (command == Command::Open || command == Command::ImportXmi) {
+        askForFile(command);
+        return;
+    }
+    autosave_.forget();
     if (command == Command::Quit)
         quit_ = true;
-    else if (command == Command::Open || command == Command::ImportXmi)
-        askForFile(command);
     else
         setProject(context_, Project::create());
 }
+
+void Application::openFile(const std::filesystem::path& file) {
+    if (isXmiFile(file)) {
+        if (importDocument(context_, file))
+            autosave_.forget();
+    } else if (openDocument(context_, file)) {
+        autosave_.forget();
+        recovery_ = autosave_.offerFor(file);
+    }
+}
+
+void Application::offerRecovery() { recovery_ = autosave_.offerUntitled(); }
 
 void Application::askForFile(Command purpose) {
     if (fileDialog_.isOpen())
         return;
     filePurpose_ = purpose;
     const bool xmi = purpose == Command::ImportXmi || purpose == Command::ExportXmi;
-    const bool open = purpose == Command::Open || purpose == Command::ImportXmi;
+    const bool any = purpose == Command::Insert;
+    const bool open = any || purpose == Command::Open || purpose == Command::ImportXmi;
     const std::u8string folder = context_.projectFile.parent_path().u8string();
     fileDialog_.open({open ? FileDialog::Mode::Open : FileDialog::Mode::Save,
-                      tr(xmi ? "app.file_type.xmi" : "app.file_type"),
-                      !xmi ? "kuml" : open ? "xmi,uml,xml" : "xmi",
+                      tr(any   ? "app.file_type.any"
+                         : xmi ? "app.file_type.xmi"
+                               : "app.file_type"),
+                      any ? "kuml,xmi,uml,xml" : !xmi ? "kuml" : open ? "xmi,uml,xml" : "xmi",
                       {folder.begin(), folder.end()},
                       projectName(context_) + (xmi ? ".xmi" : ".kuml")});
 }
@@ -90,12 +109,12 @@ void Application::fileChosen(const FileDialog::Result& result) {
         saved(false);
         return;
     }
-    if (filePurpose_ == Command::Open) {
-        openDocument(context_, *result.file);
+    if (filePurpose_ == Command::Open || filePurpose_ == Command::ImportXmi) {
+        openFile(*result.file);
         return;
     }
-    if (filePurpose_ == Command::ImportXmi) {
-        importDocument(context_, *result.file);
+    if (filePurpose_ == Command::Insert) {
+        readForInsertion(context_, *result.file);
         return;
     }
     const bool xmi = filePurpose_ == Command::ExportXmi;
@@ -116,6 +135,8 @@ void Application::fileChosen(const FileDialog::Result& result) {
 
 void Application::saved(bool success) {
     const auto next = std::exchange(afterSave_, std::nullopt);
+    if (success)
+        autosave_.forget();
     if (success && next)
         discardAndRun(*next);
 }
@@ -160,6 +181,8 @@ void Application::drawFrame() {
         context_.selection.views.clear();
     }
     validateAfterChanges();
+    if (!ImGui::IsAnyItemActive()) // not in the middle of a drag
+        autosave_.update(context_, ImGui::GetTime());
 
     drawMenu();
     if (const auto command = pressedShortcut(context_))
@@ -167,6 +190,9 @@ void Application::drawFrame() {
     drawPanels();
     drawSettingsWindow(context_, settingsOpen_);
     drawUnsavedDialog();
+    drawRecoveryDialog();
+    if (!waiting_)
+        drawInsertDialog(context_);
     drawFileDialog();
     drawError();
     drawReport();
@@ -218,6 +244,8 @@ void Application::drawMenu() {
         ImGui::Separator();
         item(Command::ImportXmi);
         item(Command::ExportXmi);
+        ImGui::Separator();
+        item(Command::Insert);
         ImGui::Separator();
         item(Command::Settings);
         ImGui::Separator();
@@ -310,6 +338,36 @@ void Application::drawUnsavedDialog() {
         discardAndRun(*confirmed);
     if (save)
         run(Command::Save);
+}
+
+void Application::drawRecoveryDialog() {
+    const std::string title = std::string(tr("app.recovery.title")) + "###recovery";
+    const bool others = waiting_ || !context_.error.empty() || !context_.report.summary.empty();
+    if (recovery_ && !others && !ImGui::IsPopupOpen(title.c_str()))
+        ImGui::OpenPopup(title.c_str());
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (!ImGui::BeginPopupModal(title.c_str(), nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+        return;
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+    ImGui::TextUnformatted(tr(recovery_ && recovery_->project.empty() ? "app.recovery.untitled" : "app.recovery.project",
+                              {{"project", projectName(context_)}}).c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    // No third answer: the next automatic save would replace the file anyway.
+    const bool restore = accentButton(context_.settings, tr("app.recovery.restore"));
+    ImGui::SameLine();
+    const bool discard = ImGui::Button(tr("app.recovery.discard"));
+    if (restore || discard || !recovery_)
+        ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+    if (!recovery_ || (!restore && !discard))
+        return;
+    const Autosave::Offer offer = *std::exchange(recovery_, std::nullopt);
+    if (restore)
+        autosave_.restore(context_, offer);
+    else
+        autosave_.discard(offer);
 }
 
 // Keeps the project unchanged while the dialog of the system is open.

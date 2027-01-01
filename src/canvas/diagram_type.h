@@ -127,6 +127,9 @@ public:
     // updateDiagrams() for all others. For diagrams whose positions carry meaning
     // (the time order of a sequence diagram). A second call must change nothing.
     virtual void normalize(Transaction&, DiagramId) const {}
+    // The diagram is a copy whose views have new ids. For types that keep ids of
+    // views anywhere else than in the usual fields.
+    virtual void viewsRenamed(Transaction&, DiagramId, const std::map<ViewId, ViewId>& /*oldToNew*/) const {}
     // Ids of the rules that the user turned off or does not treat as errors.
     // canConnect() then allows what only such a rule forbids.
     virtual void setRelaxedRules(const std::set<std::string>&) {}

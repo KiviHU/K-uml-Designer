@@ -5,6 +5,7 @@
 #include "canvas/node_bounds.h"
 #include "core/sample.h"
 #include "diagrams/common/registry.h"
+#include "ui/autosave.h"
 #include "ui/document.h"
 #include "ui/panels/edit_actions.h"
 #include "ui/panels/panel.h"
@@ -15,6 +16,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <random>
@@ -323,5 +325,183 @@ TEST_CASE("a file without our layout gets fitting diagrams, and what is missing 
                 CHECK(shown.contains(id));
             }
             }
+    }
+}
+
+TEST_CASE("diagrams of another file come into the open project") {
+    AppContext context;
+    context.diagramTypes = createDiagramTypes();
+    test::Headless ui;
+    const TemporaryFolder folder;
+    setProject(context, makeSampleProject());
+    ui.frame([&] { // places that the diagram types have computed
+        const Project sample = context.project;
+        Transaction tx(context.project);
+        for (const auto& [id, diagram] : sample.diagrams())
+            context.diagramTypes.find(diagram.kind)->normalize(tx, id);
+        tx.commit(context.stack, "test");
+    });
+    const Project source = context.project;
+    std::filesystem::path file = folder.path / u8"bolt-ű.kuml";
+    bool whole = false;
+    SUBCASE("a project") { REQUIRE(saveDocument(context, file)); }
+    SUBCASE("an XMI file") {
+        file = folder.path / u8"bolt-ű.xmi";
+        REQUIRE(exportDocument(context, file));
+    }
+    SUBCASE("an XMI file without diagrams") {
+        file = std::string(KUML_FIXTURES_DIR) + "/xmi/class.xmi";
+        whole = true;
+    }
+
+    setProject(context, makeSampleProject(), folder.path / "mine.kuml");
+    const Project before = context.project;
+    ui.frame([&] { REQUIRE(readForInsertion(context, file)); });
+    REQUIRE(context.insertion);
+    CHECK(context.project == before); // nothing happens before the answer
+    CHECK_FALSE(context.stack.isModified());
+    CHECK_FALSE(context.insertion->chosen.empty());
+    ui.frame([&] { insertChosen(context); });
+    CHECK_FALSE(context.insertion);
+    CHECK(context.projectFile == folder.path / "mine.kuml");
+    CHECK(context.stack.isModified());
+    CHECK(context.project.find(context.selection.diagram));
+    CHECK_FALSE(before.find(context.selection.diagram));
+
+    if (!whole) {
+        REQUIRE(context.project.diagrams().size() == before.diagrams().size() + source.diagrams().size());
+        auto copy = context.project.diagrams().upper_bound(before.diagrams().rbegin()->first);
+        for (const auto& [id, diagram] : source.diagrams()) { // everything is where it was
+            std::vector<std::pair<std::string, Vec2>> was, is;
+            for (const auto& [view, node] : diagram.nodes)
+                was.emplace_back(source.get(node.element).name, node.bounds.pos);
+            for (const auto& [view, node] : copy->second.nodes)
+                is.emplace_back(context.project.get(node.element).name, node.bounds.pos);
+            CHECK(was == is);
+            ++copy;
+        }
+    }
+    const Project inserted = context.project;
+    ui.frame([&] { // the places are final
+        Transaction tx(context.project);
+        for (const auto& [id, diagram] : inserted.diagrams())
+            if (!before.find(id))
+                context.diagramTypes.find(diagram.kind)->normalize(tx, id);
+        CHECK(context.project == inserted);
+    });
+    context.stack.undo(context.project);
+    CHECK(context.project == before);
+}
+
+TEST_CASE("a broken file brings nothing") {
+    Fixture f;
+    const TemporaryFolder folder;
+    std::ofstream(folder.path / "broken.kuml") << "{ no";
+    CHECK_FALSE(readForInsertion(f.context, folder.path / "broken.kuml"));
+    CHECK_FALSE(f.context.insertion);
+    CHECK_FALSE(f.context.error.empty());
+}
+
+TEST_CASE("a package is created in the nearest package") {
+    Fixture f;
+    const Project before = f.context.project;
+    createPackage(f.context, f.named("Customer"));
+    const ElementId first = f.context.selection.element;
+    CHECK(f.context.project.get(first).kind == ElementKind::Package);
+    CHECK(f.context.project.get(first).name == "Package");
+    CHECK(f.context.project.get(first).owner == f.context.project.get(f.named("Customer")).owner);
+    createPackage(f.context, first);
+    CHECK(f.context.project.get(f.context.selection.element).owner == first);
+    f.run(Command::Undo);
+    f.run(Command::Undo);
+    CHECK(f.context.project == before);
+}
+
+TEST_CASE("unsaved changes are written to a file of their own") {
+    Fixture f;
+    const TemporaryFolder folder;
+    const auto unnamed = folder.path / "prefs";
+    const auto project = folder.path / u8"bolt-ű.kuml";
+    const auto saved = folder.path / u8"bolt-ű.autosave.kuml";
+    const auto change = [&] { createPackage(f.context, {}); };
+    double now = 10;
+    Autosave autosave;
+    const auto wait = [&] { autosave.update(f.context, now += Autosave::kInterval + 1); };
+
+    SUBCASE("next to the project, until it is saved") {
+        REQUIRE(saveDocument(f.context, project));
+        autosave.setFolder(unnamed);
+        autosave.update(f.context, now);
+        wait();
+        CHECK_FALSE(std::filesystem::exists(saved)); // nothing to save
+        change();
+        autosave.update(f.context, now + 60);
+        CHECK_FALSE(std::filesystem::exists(saved)); // not yet
+        wait();
+        REQUIRE(std::filesystem::exists(saved));
+        CHECK(f.context.stack.isModified());
+        const Project latest = f.context.project;
+
+        // The program ends here. The next one finds the file.
+        Autosave next;
+        next.setFolder(unnamed);
+        REQUIRE(openDocument(f.context, project));
+        CHECK_FALSE(f.context.project == latest);
+        const auto offer = next.offerFor(project);
+        REQUIRE(offer);
+        SUBCASE("restored") {
+            REQUIRE(next.restore(f.context, *offer));
+            CHECK(f.context.project == latest);
+            CHECK(f.context.projectFile == project);
+            CHECK(f.context.stack.isModified());
+            CHECK(std::filesystem::exists(saved)); // still not in the project file
+            next.forget();
+        }
+        SUBCASE("given up") { next.discard(*offer); }
+        CHECK_FALSE(std::filesystem::exists(saved));
+        CHECK_FALSE(next.offerFor(project));
+    }
+    SUBCASE("an older one is not offered") {
+        REQUIRE(saveDocument(f.context, saved));
+        REQUIRE(saveDocument(f.context, project));
+        std::filesystem::last_write_time(saved, std::filesystem::last_write_time(project) - std::chrono::hours(1));
+        autosave.setFolder(unnamed);
+        CHECK_FALSE(autosave.offerFor(project));
+    }
+    SUBCASE("a project without a name") {
+        autosave.setFolder(unnamed);
+        CHECK_FALSE(autosave.offerUntitled());
+        autosave.update(f.context, now);
+        change();
+        wait();
+        const auto offer = autosave.offerUntitled();
+        REQUIRE(offer);
+        CHECK(offer->project.empty());
+        Autosave other; // a second program uses another file
+        other.setFolder(unnamed);
+        other.update(f.context, now);
+        other.update(f.context, now + Autosave::kInterval + 1);
+        autosave.forget();
+        CHECK(autosave.offerUntitled());
+        other.forget();
+        CHECK_FALSE(autosave.offerUntitled());
+    }
+    SUBCASE("without a folder nothing is written") {
+        REQUIRE(saveDocument(f.context, project));
+        change();
+        autosave.update(f.context, now);
+        wait();
+        CHECK_FALSE(std::filesystem::exists(saved));
+    }
+    SUBCASE("a failure is told once") {
+        std::ofstream(unnamed) << "a file, not a folder";
+        autosave.setFolder(unnamed);
+        autosave.update(f.context, now);
+        change();
+        wait();
+        CHECK_FALSE(f.context.error.empty());
+        f.context.error.clear();
+        wait();
+        CHECK(f.context.error.empty());
     }
 }

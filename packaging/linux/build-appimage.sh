@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Builds build/dist/k-uml-designer-<version>-x86_64.AppImage.
+# Builds two files in build/dist:
+#   k-uml-designer-<version>-x86_64.AppImage     the program, runs without installing
+#   k-uml-designer-<version>-linux-setup.AppImage  the same files, starts the
+#                                                  installation wizard (--setup)
 #
-# Meant for Ubuntu 22.04 (see .github/workflows/package.yml): the result runs on
+# Meant for Ubuntu 22.04 (see .github/workflows/package.yml): the results run on
 # systems with that glibc or a newer one.
 #
-# Inside the AppImage: the program, with SDL2 and libstdc++ linked into it, its
+# Inside: the program, with SDL2 and libstdc++ linked into it, its
 # assets and the licences. Deliberately not inside: glibc, OpenGL and the
 # graphics driver, which have to match the computer, and the X11, Wayland and
 # D-Bus client libraries that every Linux desktop has.
@@ -51,6 +54,13 @@ cp "$share/icons/hicolor/256x256/apps/k-uml-designer.png" "$work/AppDir/"
 ln -s k-uml-designer.png "$work/AppDir/.DirIcon"
 
 version="$(cat "$build/version.txt")"
-# Extract instead of mounting: containers have no FUSE.
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$work/appimagetool" --no-appstream \
-    --runtime-file "$work/runtime" "$work/AppDir" "$dist/k-uml-designer-$version-x86_64.AppImage"
+pack() { # file
+    # Extract instead of mounting: containers have no FUSE.
+    ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$work/appimagetool" --no-appstream \
+        --runtime-file "$work/runtime" "$work/AppDir" "$1"
+}
+pack "$dist/k-uml-designer-$version-x86_64.AppImage"
+
+rm "$work/AppDir/AppRun"
+install -m 755 "$root/packaging/linux/setup-apprun.sh" "$work/AppDir/AppRun"
+pack "$dist/k-uml-designer-$version-linux-setup.AppImage"

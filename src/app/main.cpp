@@ -1,5 +1,8 @@
 #include "app/application.h"
 #include "app/options.h"
+#ifdef KUML_HAS_SETUP
+#include "app/setup/wizard.h"
+#endif
 #include "core/sample.h"
 #include "ui/document.h"
 #include "i18n/translator.h"
@@ -174,6 +177,130 @@ private:
     Settings initial_;
 };
 
+SdlPtr<SDL_Window> openWindow(const char* title, int width, int height) {
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SdlPtr<SDL_Window> window(SDL_CreateWindow(
+        title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
+        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI));
+    if (!window)
+        throw std::runtime_error(std::string("Cannot open a window: ") + SDL_GetError());
+    return window;
+}
+
+// Draws `app` until it wants to end; `title` is asked in every frame.
+template <class App, class Title, class AfterFrame>
+void showUntilDone(SDL_Window* window, SDL_GLContext gl, const Options& options, App& app, Title&& title,
+                   AfterFrame&& afterFrame) {
+    std::string shown;
+    ImGuiIO& io = ImGui::GetIO();
+
+    bool running = true;
+    for (int frame = 1; running; ++frame) {
+        for (SDL_Event event; SDL_PollEvent(&event);) {
+            ImGui_ImplSDL2_ProcessEvent(&event);
+            if (event.type == SDL_QUIT ||
+                (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE &&
+                 event.window.windowID == SDL_GetWindowID(window)))
+                app.requestQuit();
+        }
+
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplSDL2_NewFrame();
+        ImGui::NewFrame();
+        app.drawFrame();
+        ImGui::Render();
+
+        if (std::string wanted = title(); wanted != shown) {
+            shown = std::move(wanted);
+            SDL_SetWindowTitle(window, shown.c_str());
+        }
+        afterFrame();
+
+        glViewport(0, 0, static_cast<int>(io.DisplaySize.x * io.DisplayFramebufferScale.x),
+                   static_cast<int>(io.DisplaySize.y * io.DisplayFramebufferScale.y));
+        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+        const bool last = options.frames > 0 && frame >= options.frames;
+        if (last && !options.screenshot.empty())
+            saveScreenshot(window, options.screenshot);
+
+        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+            ImGui::UpdatePlatformWindows();
+            ImGui::RenderPlatformWindowsDefault();
+            SDL_GL_MakeCurrent(window, gl);
+        }
+        SDL_GL_SwapWindow(window);
+        running = !last && !app.wantsQuit();
+    }
+}
+
+#ifdef KUML_HAS_SETUP
+
+ImTextureID loadLogo(const std::filesystem::path& assets) {
+    const std::string file = (assets / "icons" / "k-uml-designer.bmp").string();
+    const SdlPtr<SDL_Surface> original(SDL_LoadBMP(file.c_str()));
+    const SdlPtr<SDL_Surface> image(original ? SDL_ConvertSurfaceFormat(original.get(), SDL_PIXELFORMAT_RGBA32, 0)
+                                             : nullptr);
+    if (!image)
+        return ImTextureID_Invalid; // the wizard works without it
+    GLuint texture = 0; // lives as long as the window
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image->w, image->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, image->pixels);
+    return texture;
+}
+
+// Installs the program from where it runs now (an AppImage is a folder while it
+// runs), or removes it from there.
+void runSetup(const Options& options) {
+    const std::filesystem::path here =
+        std::filesystem::read_symlink("/proc/self/exe").parent_path().parent_path();
+    const setup::Home home = setup::currentHome();
+    if (options.quiet) {
+        if (options.uninstall) {
+            setup::uninstall(here, home);
+            return;
+        }
+        const std::filesystem::path folder = options.folder.empty()
+                                                 ? setup::defaultFolder(home)
+                                                 : std::filesystem::absolute(options.folder).lexically_normal();
+        setup::Installation installation(here, folder, home, true);
+        try {
+            installation.run();
+        } catch (...) {
+            installation.undo();
+            throw;
+        }
+        return;
+    }
+
+    const SdlSession sdl;
+    const std::filesystem::path assets = findAssets();
+    translator().load(assets / "lang");
+    if (options.language.empty())
+        translator().setLanguage(systemLanguage());
+    else if (!translator().setLanguage(options.language))
+        throw std::invalid_argument("Unknown language: " + options.language);
+    const SdlPtr<SDL_Window> window = openWindow(tr("setup.title"), 760, 480);
+    setWindowIcon(window.get(), assets);
+    const GlContext gl(window.get());
+    const ImGuiSession imgui(window.get(), gl.handle);
+    ImGui::GetIO().IniFilename = nullptr;
+    loadFonts(assets / "fonts");
+    setup::Wizard wizard(options.setup ? setup::Wizard::Task::Install : setup::Wizard::Task::Uninstall, here, home,
+                         loadLogo(assets));
+    showUntilDone(window.get(), gl.handle, options, wizard, [&] { return wizard.title(); }, [] {});
+}
+
+#endif
+
 void run(const Options& options) {
     const SdlSession sdl;
 
@@ -184,15 +311,7 @@ void run(const Options& options) {
     const std::filesystem::path prefs = prefsFolder(options);
     SettingsStore store(prefs, options);
 
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    const SdlPtr<SDL_Window> window(SDL_CreateWindow(
-        tr("app.title"), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 800,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI));
-    if (!window)
-        throw std::runtime_error(std::string("Cannot open a window: ") + SDL_GetError());
+    const SdlPtr<SDL_Window> window = openWindow(tr("app.title"), 1280, 800);
     setWindowIcon(window.get(), assets);
     const GlContext gl(window.get());
     // Before the ImGui session, which saves the layout when it ends.
@@ -205,57 +324,20 @@ void run(const Options& options) {
     loadFonts(assets / "fonts");
 
     Application app(store.initial(), systemLanguage());
+    if (!prefs.empty())
+        app.setAutosaveFolder(prefs / "autosave");
     if (options.sample)
         setProject(app.context(), makeSampleProject());
-    else if (const std::filesystem::path file = toPath(options.file.c_str()); isXmiFile(file))
-        importDocument(app.context(), file);
-    else if (!file.empty())
-        openDocument(app.context(), file);
+    else if (!options.file.empty())
+        app.openFile(toPath(options.file.c_str()));
+    else
+        app.offerRecovery();
     if (options.settings)
         app.run(Command::Settings);
-    std::string title;
-
-    bool running = true;
-    for (int frame = 1; running; ++frame) {
-        for (SDL_Event event; SDL_PollEvent(&event);) {
-            ImGui_ImplSDL2_ProcessEvent(&event);
-            if (event.type == SDL_QUIT ||
-                (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE &&
-                 event.window.windowID == SDL_GetWindowID(window.get())))
-                app.requestQuit();
-        }
-
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplSDL2_NewFrame();
-        ImGui::NewFrame();
-        app.drawFrame();
-        ImGui::Render();
-
-        if (std::string wanted = windowTitle(app.context()); wanted != title) {
-            title = std::move(wanted);
-            SDL_SetWindowTitle(window.get(), title.c_str());
-        }
+    showUntilDone(window.get(), gl.handle, options, app, [&] { return windowTitle(app.context()); }, [&] {
         if (!ImGui::IsAnyItemActive()) // not at every step while a colour is dragged
             store.update(app.context().settings);
-
-        glViewport(0, 0, static_cast<int>(io.DisplaySize.x * io.DisplayFramebufferScale.x),
-                   static_cast<int>(io.DisplaySize.y * io.DisplayFramebufferScale.y));
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        const bool last = options.frames > 0 && frame >= options.frames;
-        if (last && !options.screenshot.empty())
-            saveScreenshot(window.get(), options.screenshot);
-
-        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-            ImGui::UpdatePlatformWindows();
-            ImGui::RenderPlatformWindowsDefault();
-            SDL_GL_MakeCurrent(window.get(), gl.handle);
-        }
-        SDL_GL_SwapWindow(window.get());
-        running = !last && !app.wantsQuit();
-    }
+    });
     store.update(app.context().settings);
 }
 
@@ -265,9 +347,15 @@ int main(int argc, char** argv) {
     try {
         const kuml::Options options = kuml::parseOptions(argc, argv);
         try {
+#ifdef KUML_HAS_SETUP
+            if (options.setup || options.uninstall) {
+                runSetup(options);
+                return 0;
+            }
+#endif
             run(options);
         } catch (const std::exception& e) {
-            if (options.frames <= 0) // nobody would close the box in a test run
+            if (options.frames <= 0 && !options.quiet) // nobody would close the box in a test run
                 SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "K-uml Designer", e.what(), nullptr);
             throw;
         }

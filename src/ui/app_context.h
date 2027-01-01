@@ -10,10 +10,23 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace kuml {
+
+class PropertiesDialog;
+struct NavigationState;
+
+// Another project, of which the user chooses what comes into the open one.
+struct InsertionOffer {
+    Project project;
+    std::string name; // of the file, for the package that will hold it
+    std::set<DiagramId> chosen;
+};
 
 // The state that all panels share. Owned by the application.
 struct AppContext {
@@ -43,7 +56,14 @@ struct AppContext {
     };
     Report report;
 
+    std::optional<InsertionOffer> insertion; // the dialog is open while this is set
+
     ViewId openProperties; // set to open the properties dialog for a view
+
+    // Private to dialogs/properties_dialog.cpp and panels/navigation.cpp. They are
+    // here so that they end with the context; null until needed.
+    std::shared_ptr<PropertiesDialog> propertiesDialog;
+    mutable std::shared_ptr<NavigationState> navigation;
 };
 
 } // namespace kuml

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Renders assets/icons/k-uml-designer.svg into the PNG, ICO and BMP files.
+"""Renders assets/icons/k-uml-designer.svg into the PNG, ICO and BMP files, and the
+picture at the side of the Windows installer.
 
 Needs rsvg-convert and Pillow. The results are committed, so builds do not.
 """
@@ -26,3 +27,9 @@ render(256).save(icons / f"{name}.ico", sizes=[(s, s) for s in sizes],
                  append_images=[render(s) for s in sizes[:-1]])
 # The window icon: SDL reads BMP without another library.
 render(64).save(icons / f"{name}.bmp")
+
+# Twice the basic size of Inno Setup, in the accent colour of the program.
+side = Image.new("RGB", (328, 628), (51, 153, 255))
+logo = render(200)
+side.paste(logo, (64, 72), logo)
+side.save(icons.parent.parent / "packaging" / "windows" / "installer-side.png", optimize=True)

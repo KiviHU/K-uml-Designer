@@ -12,7 +12,9 @@
 namespace kuml {
 
 enum class Command : std::uint8_t {
-    NewProject, Open, Save, SaveAs, ImportXmi, ExportXmi, Settings, Quit, Undo, Redo,
+    NewProject, Open, Save, SaveAs, ImportXmi, ExportXmi,
+    Insert, // diagrams of another file into this project
+    Settings, Quit, Undo, Redo,
     Delete,     // the selected elements, from the model and all diagrams
     RemoveView, // only from this diagram
     FitToContent, Arrange, ZoomToFit,

@@ -683,6 +683,112 @@ TEST_CASE("robustness: closing with unsaved changes asks, also over other window
     CHECK(p.app->wantsQuit());
 }
 
+TEST_CASE("an open dialog ends with its program") {
+    for (int round = 0; round < 2; ++round) { // most likely at the same address
+        Program p;
+        setProject(p.context(), makeSampleProject());
+        p.frames(3);
+        CHECK_FALSE(p.dialogOpen());
+        const auto open = [&] {
+            p.context().openProperties = p.diagram().nodes.begin()->first;
+            p.frames(3);
+            REQUIRE(p.dialogOpen());
+        };
+        open();
+        setProject(p.context(), makeSampleProject()); // nor does it edit another project
+        p.frames(3);
+        CHECK_FALSE(p.dialogOpen());
+        open();
+    }
+}
+
+TEST_CASE("the explorer creates packages with the right button") {
+    Program p;
+    setProject(p.context(), makeSampleProject());
+    p.frames(3);
+    const std::size_t before = p.project().elements().size();
+    const auto menu = [&](ImVec2 at) {
+        p.move(at);
+        ImGui::GetIO().AddMouseButtonEvent(1, true);
+        p.frame();
+        ImGui::GetIO().AddMouseButtonEvent(1, false);
+        p.frames(3);
+        p.clickItem("##Popup", {std::string("###") + tr("app.menu.package.new")});
+        p.frames(2);
+    };
+    ImGuiWindow* tree = Program::window("explorer/tree");
+    REQUIRE(tree);
+    menu({tree->Pos.x + 90, tree->Pos.y + 12}); // on the root
+    CHECK(p.project().elements().size() == before + 1);
+    const ElementId first = p.context().selection.element;
+    CHECK(p.project().get(first).kind == ElementKind::Package);
+    menu({tree->Pos.x + 90, tree->Pos.y + tree->Size.y - 20}); // below the tree, or on something in it
+    CHECK(p.project().elements().size() == before + 2);
+}
+
+TEST_CASE("the user chooses which diagrams to import") {
+    Program p;
+    setProject(p.context(), makeSampleProject());
+    p.frames(3);
+    const auto file = p.folder / "other.kuml";
+    REQUIRE(saveDocument(p.context(), file));
+    const std::size_t before = p.project().diagrams().size();
+    p.frame([&] { REQUIRE(readForInsertion(p.context(), file)); });
+    p.frames(3);
+    p.clickItem("###insert", {tr("app.insert.none")});
+    CHECK(p.context().insertion->chosen.empty());
+    const DiagramId wanted = p.context().insertion->project.diagrams().rbegin()->first;
+    p.context().insertion->chosen = {wanted};
+    p.clickItem("###insert", {tr("app.insert.accept")});
+    p.frames(3);
+    CHECK_FALSE(p.context().insertion);
+    CHECK(Program::window("###insert") == nullptr);
+    CHECK(p.project().diagrams().size() == before + 1);
+
+    // Closing the program while the dialog is open: one question at a time.
+    p.frame([&] { REQUIRE(readForInsertion(p.context(), file)); });
+    p.frames(3);
+    p.app->requestQuit();
+    p.frames(3);
+    p.clickItem("###unsaved", {tr("app.unsaved.cancel")});
+    p.frames(3);
+    p.clickItem("###insert", {tr("app.unsaved.cancel")});
+    p.frames(3);
+    CHECK(p.project().diagrams().size() == before + 1);
+}
+
+TEST_CASE("an automatic save is offered when the project is opened again") {
+    Program p;
+    const auto file = p.folder / "shop.kuml";
+    setProject(p.context(), makeSampleProject());
+    REQUIRE(saveDocument(p.context(), file));
+    p.app->setAutosaveFolder(p.folder / "prefs");
+    p.app->openFile(file);
+    p.frames(3);
+    CHECK(Program::window("###recovery") == nullptr);
+    p.addDiagram(DiagramKind::Class);
+    const Project latest = p.project();
+    ImGui::GetIO().DeltaTime = static_cast<float>(Autosave::kInterval) + 1.0f;
+    p.frames(2);
+    ImGui::GetIO().DeltaTime = 1.0f / 60.0f;
+    REQUIRE(std::filesystem::exists(autosavePath(file)));
+
+    const auto copy = p.folder / "copy.kuml"; // as after a crash
+    std::filesystem::copy_file(file, copy);
+    std::filesystem::copy_file(autosavePath(file), autosavePath(copy));
+    p.app->openFile(copy);
+    CHECK_FALSE(std::filesystem::exists(autosavePath(file))); // that project was given up
+    p.frames(3);
+    p.clickItem("###recovery", {tr("app.recovery.restore")});
+    p.frames(3);
+    CHECK(p.project() == latest);
+    CHECK(p.context().projectFile == copy);
+    p.key(ImGuiMod_Ctrl | ImGuiKey_S);
+    p.frames(2);
+    CHECK_FALSE(p.context().stack.isModified());
+    CHECK_FALSE(std::filesystem::exists(autosavePath(copy)));
+}
+
 TEST_CASE("robustness: the active diagram disappears while a dialog is open") {
     Program p;
     setProject(p.context(), makeSampleProject());

@@ -126,6 +126,8 @@ cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ```
 
 - Beadás előtt ugyanez az `asan` presettel is.
+- Ha egy diagramtípus a szokásos mezőkön kívül is tárol nézetazonosítót (mint a szekvencia a rekordjában), írja felül a `DiagramType::viewsRenamed()` függvényt, különben az importált diagramja hibás lesz.
+- Telepítő Linuxon: `k-uml-designer --setup` és `--uninstall`, ablak nélkül `--quiet`. A windowsos a `packaging/windows/installer.iss`.
 - Projekt megnyitása: `k-uml-designer fajl.kuml`; XMI importálása ugyanígy: `k-uml-designer fajl.xmi`.
 - Képernyőkép: `k-uml-designer --sample --lang hu --screenshot kep.bmp`. Ilyenkor a program nem olvassa és nem írja a felhasználó mentett elrendezését.
 - Párhuzamos munkánál a `KUML_DEPS_DIR` környezeti változó mutasson egy közös mappára, benne az `imgui`, `pugixml`, `json`, `doctest` és `nfd` kicsomagolt forrásával. Ezt senki nem módosíthatja.

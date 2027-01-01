@@ -11,7 +11,7 @@ namespace kuml {
 // window that stops answering meanwhile is reported as frozen by the desktop.
 class FileDialog {
 public:
-    enum class Mode { Open, Save };
+    enum class Mode { Open, Save, Folder }; // Folder ignores the filter
     struct Request {
         Mode mode = Mode::Open;
         std::string filterName; // "K-uml project"

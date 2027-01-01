@@ -18,20 +18,12 @@
 
 namespace kuml {
 
-namespace {
-
 class PropertiesDialog {
 public:
     PropertiesDialog(const AppContext& context, ElementId element)
-        : owner_(&context), element_(element), draft_(context.project) {}
-
-    // False for the dialog of a context or ImGui session that has ended.
-    bool belongsTo(const AppContext& context) const {
-        return owner_ == &context && ImGui::GetFrameCount() - frame_ <= 1;
-    }
+        : element_(element), draft_(context.project) {}
 
     bool draw(AppContext& context) { // false: closed
-        frame_ = ImGui::GetFrameCount();
         const Element* shown = draft_.project().find(element_);
         const std::string name = displayName(draft_.project(), element_);
         const std::string title = (shown ? typeName(shown->kind) : std::string(tr("panel.properties"))) +
@@ -163,14 +155,14 @@ private:
         return true;
     }
 
-    const AppContext* owner_;
     ElementId element_;
     ProjectDraft draft_;
     FormState state_;
-    int frame_ = ImGui::GetFrameCount();
     bool conflict_ = false;
     bool wasBusy_ = true; // a field or a list had the keyboard in the previous frame
 };
+
+namespace {
 
 ElementId elementOf(const Project& project, ViewId view) {
     for (const auto& [id, diagram] : project.diagrams()) { // view ids are unique in the project
@@ -185,13 +177,10 @@ ElementId elementOf(const Project& project, ViewId view) {
 } // namespace
 
 void drawPropertiesDialog(AppContext& context) {
-    // Only one can be open, as it is modal. The context has no place for it.
-    static std::optional<PropertiesDialog> dialog;
-    if (dialog && !dialog->belongsTo(context))
-        dialog.reset();
+    std::shared_ptr<PropertiesDialog>& dialog = context.propertiesDialog; // only one, as it is modal
     if (const ViewId view = std::exchange(context.openProperties, {}); view && !dialog)
         if (const ElementId element = elementOf(context.project, view); context.project.find(element))
-            dialog.emplace(context, element);
+            dialog = std::make_shared<PropertiesDialog>(context, element);
     if (dialog && !dialog->draw(context))
         dialog.reset();
 }

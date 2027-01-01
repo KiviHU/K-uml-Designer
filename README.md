@@ -21,15 +21,27 @@ UML 2.5.1 modellező program Linuxra és Windowsra · A UML 2.5.1 modelling tool
 
 ### Telepítés
 
-**Linux (x86_64).** Töltsd le a `k-uml-designer-<verzió>-x86_64.AppImage` fájlt, tedd futtathatóvá, és indítsd el:
+**Windows (64 bites).** Indítsd el a `k-uml-designer-<verzió>-windows-setup.exe` telepítőt, és kövesd a varázslót. Alapból a `C:\Program Files (x86)\K-uml-Designer` mappába települ, de másikat is tallózhatsz. Eltávolítani a Windows alkalmazáslistájából lehet. A telepítő nincs digitálisan aláírva, ezért a Windows SmartScreen figyelmeztethet („A Windows megvédte a számítógépet”): **További információ** → **Futtatás mindenképpen**. Csak a saját forrásból származó fájllal tedd ezt.
+
+**Linux (x86_64).** Tedd futtathatóvá, és indítsd el a telepítőt:
 
 ```bash
-chmod +x k-uml-designer-*.AppImage && ./k-uml-designer-*.AppImage
+chmod +x k-uml-designer-*-linux-setup.AppImage && ./k-uml-designer-*-linux-setup.AppImage
 ```
+
+Alapból a saját mappádba, a `~/K-uml-Designer` mappába települ, rendszergazdai jog nélkül; másik mappát is tallózhatsz. Eltávolítani a programindító ikonjának jobb gombos menüjéből, vagy a `~/K-uml-Designer/bin/k-uml-designer --uninstall` paranccsal lehet. Ablak nélkül: `--quiet`, és ha kell, `--folder <mappa>`.
 
 Ubuntu 22.04 vagy újabb, illetve legalább ilyen friss (glibc 2.35) rendszer kell, OpenGL 3.3-as videomeghajtóval. Ha a rendszeren nincs FUSE, indítsd `--appimage-extract-and-run` kapcsolóval.
 
-**Windows (64 bites).** Csomagold ki a `k-uml-designer-<verzió>-windows-x64.zip` fájlt, és indítsd el a `k-uml-designer.exe` programot. A program nincs digitálisan aláírva, ezért a Windows SmartScreen az első indításkor figyelmeztethet („A Windows megvédte a számítógépet”): **További információ** → **Futtatás mindenképpen**. Csak a saját forrásból származó fájllal tedd ezt.
+**Telepítés nélkül.** Linuxon a `k-uml-designer-<verzió>-x86_64.AppImage`, Windowson a kicsomagolt `k-uml-designer-<verzió>-windows-x64.zip` programja közvetlenül indítható.
+
+### Automatikus mentés
+
+A nem mentett változásokat a program 2 percenként külön fájlba menti: a `bolt.kuml` mellé a `bolt.autosave.kuml` fájlba, a még soha nem mentett projektet a saját beállításmappájába. A projektfájlt ez nem módosítja. Mentéskor és szabályos kilépéskor az automatikus mentés törlődik; ha a program váratlanul állt le, a következő megnyitáskor felajánlja a visszaállítást.
+
+### Diagramok átvétele másik fájlból
+
+A **Fájl → Importálás ebbe a projektbe…** menüponttal `.kuml` és XMI fájlból is átvehetsz diagramokat a megnyitott projektbe. Az elemeikkel együtt új csomagba kerülnek, és egy lépésben visszavonható.
 
 ### Billentyűk és egér
 
@@ -96,15 +108,27 @@ cmake -B build -A x64 && cmake --build build --config Release
 
 ### Installing
 
-**Linux (x86_64).** Download `k-uml-designer-<version>-x86_64.AppImage`, make it executable and start it:
+**Windows (64 bit).** Start the installer `k-uml-designer-<version>-windows-setup.exe` and follow the wizard. It installs into `C:\Program Files (x86)\K-uml-Designer` unless you choose another folder. Uninstall it from the list of apps in Windows. The installer is not signed, so Windows SmartScreen may warn (“Windows protected your PC”): **More info** → **Run anyway**. Do this only with a file from a source you trust.
+
+**Linux (x86_64).** Make the installer executable and start it:
 
 ```bash
-chmod +x k-uml-designer-*.AppImage && ./k-uml-designer-*.AppImage
+chmod +x k-uml-designer-*-linux-setup.AppImage && ./k-uml-designer-*-linux-setup.AppImage
 ```
+
+It installs into `~/K-uml-Designer`, without administrator rights, unless you choose another folder. Uninstall it from the right-click menu of its launcher icon, or with `~/K-uml-Designer/bin/k-uml-designer --uninstall`. Without a window: `--quiet`, and `--folder <folder>` if needed.
 
 It needs Ubuntu 22.04 or newer, or another system with glibc 2.35 or newer, and a graphics driver with OpenGL 3.3. Without FUSE, start it with `--appimage-extract-and-run`.
 
-**Windows (64 bit).** Unpack `k-uml-designer-<version>-windows-x64.zip` and start `k-uml-designer.exe`. The program is not signed, so Windows SmartScreen may warn at the first start (“Windows protected your PC”): **More info** → **Run anyway**. Do this only with a file from a source you trust.
+**Without installing.** On Linux, start `k-uml-designer-<version>-x86_64.AppImage`; on Windows, unpack `k-uml-designer-<version>-windows-x64.zip` and start the program in it.
+
+### Automatic saving
+
+Every 2 minutes, unsaved changes go to a file of their own: for `shop.kuml` it is `shop.autosave.kuml` next to it; a project that was never saved goes to the settings folder of the program. The project file itself is not touched. Saving and quitting normally delete the automatic save. After an unexpected end, the program offers to restore it when the project is opened again.
+
+### Taking diagrams from another file
+
+**File → Import into this project…** brings diagrams of a `.kuml` or XMI file into the open project. They arrive with their elements in a new package, as one step that can be undone.
 
 ### Keys and mouse
 
@@ -132,7 +156,7 @@ CMake 3.25, Ninja (on Linux) and a C++20 compiler are required; CMake downloads 
 
 ### Packages
 
-The `Package` workflow (`.github/workflows/package.yml`) builds the AppImage and the Windows zip. It runs for tags `v*` and by hand, and keeps them as artifacts of the run; nothing is released automatically. The version number is in `CMakeLists.txt`.
+The `Package` workflow (`.github/workflows/package.yml`) builds the installers for Linux and Windows, the AppImage and the Windows zip, and tries the installers out. It runs for tags `v*` and by hand, and keeps them as artifacts of the run; nothing is released automatically. The version number is in `CMakeLists.txt`.
 
 ## Documents · Dokumentáció
 
