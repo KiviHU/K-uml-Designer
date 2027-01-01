@@ -19,9 +19,11 @@ std::vector<ElementId> pathTo(const Project& project, ElementId id) {
 template <class Matches>
 std::vector<ElementId> transitionsWhere(const Project& project, Matches&& matches) {
     std::vector<ElementId> result;
-    for (const auto& [id, element] : project.elements())
+    for (const auto& [id, value] : project.elements()) {
+        const Element& element = value; // GCC 12 does not know the type of `value` in a template
         if (const auto* t = element.tryAs<TransitionData>(); t && matches(*t))
             result.push_back(id);
+    }
     return result;
 }
 

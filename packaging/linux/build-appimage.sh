@@ -34,7 +34,7 @@ fetch https://github.com/AppImage/type2-runtime/releases/download/20251108/runti
 chmod +x "$work/appimagetool"
 
 cmake --preset package-linux
-cmake --build --preset package-linux
+cmake --build --preset package-linux -- -k 0 # show all errors, not only the first
 rm -rf "$work/AppDir"
 cmake --install "$build" --prefix "$work/AppDir/usr" --strip
 
