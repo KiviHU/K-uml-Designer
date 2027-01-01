@@ -462,13 +462,10 @@ ViewId SequenceDiagramType::createEdge(Transaction& tx, DiagramId diagram, const
         finishExecution(tx, answered.receiveEvent, data.sendEvent);
     } else if (sort == MessageSort::SynchCall) {
         const ElementId bar = tx.create(K::ExecutionSpecification, view.context).id;
-        ElementId finish = receive;
-        if (from != to) {
-            const ElementId reply = addMessage(tx, view.context, MessageSort::Reply, to, from);
-            tx.edit(reply).as<MessageData>().replyTo = id;
-            finish = project.get(reply).as<MessageData>().sendEvent;
-            tx.addEdge(diagram, reply, toView, fromView); // no place yet: directly behind the call
-        }
+        const ElementId reply = addMessage(tx, view.context, MessageSort::Reply, to, from);
+        tx.edit(reply).as<MessageData>().replyTo = id;
+        const ElementId finish = project.get(reply).as<MessageData>().sendEvent;
+        tx.addEdge(diagram, reply, toView, fromView); // no place yet: directly behind the call
         tx.edit(bar).as<ExecutionData>() = {to, receive, finish};
         tx.addNode(diagram, bar, {});
     } else if (sort == MessageSort::AsynchCall && from && to) {

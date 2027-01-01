@@ -138,6 +138,90 @@ TEST_CASE_FIXTURE(SequenceEditor, "an asynchronous call starts an execution with
     }
 }
 
+TEST_CASE_FIXTURE(SequenceEditor, "a call to the same lifeline returns as well") {
+    const ViewId a = lifeline(100);
+    const ViewId call = connect("sync", a, a, 140);
+    const ViewId reply = replyTo(call);
+    REQUIRE(reply);
+    REQUIRE(all(K::ExecutionSpecification).size() == 1);
+    const ElementId bar = all(K::ExecutionSpecification)[0];
+    CHECK(project.get(bar).as<ExecutionData>().start == message(call).receiveEvent);
+    CHECK(project.get(bar).as<ExecutionData>().finish == message(reply).sendEvent);
+    const Rect box = bounds(viewOf(bar));
+    CHECK(box.min().y == doctest::Approx(edge(call).bends.back().y));
+    CHECK(box.max().y == doctest::Approx(height(reply)));
+    CHECK(type.edgeAppearance(project, edge(reply)).dashed);
+    CHECK(edge(reply).bends.back().y > height(reply));
+}
+
+TEST_CASE_FIXTURE(SequenceEditor, "an execution is resized at its own edges") {
+    const ViewId a = lifeline(100), b = lifeline(300);
+    const auto resize = [&](ViewId box, float top, float bottom) {
+        edit([&](Transaction& tx) {
+            NodeView& node = tx.edit(diagram).nodes.at(box);
+            node.bounds.pos.y += top;
+            node.bounds.size.y += bottom - top;
+            node.autoSize = false;
+            return true;
+        });
+    };
+    const auto bar = [&] { return viewOf(all(K::ExecutionSpecification).at(0)); };
+
+    SUBCASE("the messages of a call follow") {
+        ViewId to = b;
+        SUBCASE("from another lifeline") {}
+        SUBCASE("from the same lifeline") { to = a; }
+        const ViewId call = connect("sync", a, to, 140), reply = replyTo(call);
+        const Rect old = bounds(bar());
+        resize(bar(), 0, 100);
+        CHECK(bounds(bar()).max().y == doctest::Approx(old.max().y + 100));
+        CHECK(bounds(bar()).min().y == doctest::Approx(old.min().y));
+        CHECK(height(reply) == doctest::Approx(old.max().y + 100));
+        resize(bar(), 40, 0);
+        CHECK(bounds(bar()).min().y == doctest::Approx(old.min().y + 40));
+        CHECK(bounds(bar()).max().y == doctest::Approx(old.max().y + 100));
+        CHECK(edge(call).bends.back().y == doctest::Approx(old.min().y + 40));
+        resize(bar(), 0, -50);
+        CHECK(height(reply) == doctest::Approx(old.max().y + 50));
+        CHECK(project.get(elementOf(bar())).as<ExecutionData>().finish == message(reply).sendEvent);
+    }
+    SUBCASE("beyond the last event") {
+        connect("async", a, b, 140);
+        const ViewId next = connect("async", b, a, 200);
+        resize(bar(), 0, 160);
+        CHECK(project.get(elementOf(bar())).as<ExecutionData>().finish == message(next).sendEvent);
+        const float end = bounds(bar()).max().y;
+        CHECK(end > height(next) + 50);
+        drag(next, {0, 20});
+        CHECK(bounds(bar()).max().y == doctest::Approx(end + 20)); // as long after it as before
+    }
+    SUBCASE("beside a whole fragment, or only up to it") {
+        connect("async", a, b, 140);
+        const ViewId alt = node("alt", {90, 260});
+        const float start = bounds(bar()).min().y;
+        CHECK(bounds(bar()).max().y < bounds(alt).min().y);
+        resize(bar(), 0, bounds(alt).max().y + 30 - bounds(bar()).max().y);
+        CHECK(bounds(bar()).max().y == doctest::Approx(bounds(alt).max().y + 30));
+        resize(bar(), 0, start + 50 - bounds(bar()).max().y);
+        CHECK(bounds(bar()).size.y == doctest::Approx(50));
+    }
+    SUBCASE("inside a fragment, which makes room") {
+        const ViewId opt = node("opt", {90, 140});
+        connect("async", a, b, bounds(opt).center().y + 10);
+        resize(bar(), 0, 150);
+        CHECK(bounds(bar()).size.y > 150);
+        CHECK(bounds(opt).max().y > bounds(bar()).max().y);
+    }
+    SUBCASE("without any message") {
+        const ViewId box = node("execution", {axis(b), 150});
+        for (const float by : {120.0f, -60.0f}) {
+            const float before = bounds(box).size.y;
+            resize(box, 0, by);
+            CHECK(bounds(box).size.y == doctest::Approx(before + by));
+        }
+    }
+}
+
 TEST_CASE_FIXTURE(SequenceEditor, "dragging a message changes the time order") {
     const ViewId a = lifeline(100), b = lifeline(300);
     const ViewId first = connect("async", a, b, 130);

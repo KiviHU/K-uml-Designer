@@ -142,3 +142,17 @@ TEST_CASE_FIXTURE(Mouse, "moving the head of a lifeline down with the mouse") {
     CHECK(bounds(a).min().y == top);
     CHECK(height(line) > bounds(b).min().y + 32);
 }
+
+TEST_CASE_FIXTURE(Mouse, "pulling the lower edge of an execution with the mouse") {
+    const ViewId a = lifeline(100), b = lifeline(400);
+    const ViewId call = connect("sync", a, b, 140);
+    const ViewId reply = replyTo(call);
+    const ViewId bar = viewOf(all(K::ExecutionSpecification).at(0));
+    frame();
+    const Rect old = bounds(bar);
+    pull(old.center(), old.center()); // selects it, which shows the handles
+    pull({old.center().x, old.max().y}, {old.center().x, old.max().y + 90});
+    CHECK(height(reply) == doctest::Approx(old.max().y + 90).epsilon(0.05));
+    CHECK(bounds(bar).max().y == doctest::Approx(height(reply)));
+    CHECK(bounds(bar).min().y == doctest::Approx(old.min().y));
+}
