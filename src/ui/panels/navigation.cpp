@@ -6,6 +6,7 @@
 #include "i18n/translator.h"
 #include "ui/panels/edit_actions.h"
 #include "ui/panels/selecting.h"
+#include "ui/theme/icons.h"
 
 #include <imgui.h>
 
@@ -253,7 +254,7 @@ void newLinkedDiagramMenu(AppContext& context, ElementId element, std::function<
     if (!ImGui::BeginMenu(tr("navigation.new_diagram")))
         return;
     for (const DiagramKind kind : {DiagramKind::StateMachine, DiagramKind::Activity, DiagramKind::Sequence})
-        if (ImGui::MenuItem(typeName(kind).c_str()))
+        if (iconMenuItem(iconFor(kind), typeName(kind)))
             action = [&context, kind, element] { createDiagram(context, kind, element); };
     ImGui::EndMenu();
 }

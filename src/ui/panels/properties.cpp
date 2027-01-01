@@ -2,6 +2,7 @@
 #include "ui/dialogs/element_form.h"
 #include "ui/panels/panel.h"
 #include "ui/panels/selecting.h"
+#include "ui/theme/icons.h"
 #include "ui/theme/theme.h"
 
 #include <imgui.h>
@@ -22,12 +23,12 @@ public:
         form.drawNotice();
         if (const Element* element = project.find(context.selection.element)) {
             const std::string name = displayName(project, element->id);
-            title(typeName(element->kind) + (name.empty() ? "" : ": " + name));
+            title(iconFor(project, *element), typeName(element->kind) + (name.empty() ? "" : ": " + name));
             drawElementForm(form, element->id);
         } else if (!context.selection.views.empty()) {
             form.hint(context.selection.views.size() > 1 ? "properties.several" : "properties.no_element");
         } else if (const Diagram* diagram = project.find(context.selection.diagram)) {
-            title(typeName(diagram->kind));
+            title(iconFor(diagram->kind), typeName(diagram->kind));
             drawDiagramForm(form, diagram->id);
         } else {
             form.hint("properties.nothing");
@@ -36,10 +37,12 @@ public:
     }
 
 private:
-    static void title(const std::string& text) {
+    static void title(Icon icon, const std::string& text) {
         ImGui::PushFont(fontFor(FontStyle::Bold), 0.0f);
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextUnformatted(text.c_str());
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        ImGui::TextUnformatted(iconLabel(text).c_str());
+        iconAt(icon, at, ImGui::GetColorU32(ImGuiCol_Text));
         ImGui::PopTextWrapPos();
         ImGui::PopFont();
     }
