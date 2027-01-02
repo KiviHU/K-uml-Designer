@@ -61,7 +61,7 @@ A **Fájl → Importálás ebbe a projektbe…** menüponttal `.kuml` és XMI f�
 
 ### XMI-csere a Modelióval (kísérleti)
 
-Az XMI-csere a [Modelio](https://www.modelio.org) programhoz igazodik, de **futó Modelióval még nincs kipróbálva**. Az XMI nem tartalmazza a teljes projektet, ezért mindig mentsd `.kuml` fájlba is. A feltevések: [docs/xmi-modelio.md](docs/xmi-modelio.md).
+Az XMI-csere a [Modelio](https://www.modelio.org) programhoz igazodik. Az XMI nem tartalmazza a teljes projektet, ezért mindig mentsd `.kuml` fájlba is. A feltevések: [docs/xmi-modelio.md](docs/xmi-modelio.md).
 
 ### Fordítás forrásból
 
